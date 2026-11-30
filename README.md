@@ -24,6 +24,24 @@ npm run build                                     # production build in dist/
 Add `?reveal=after-check` to the page URL (or set `VITE_REVEAL=after-check`) to hold each answer
 back behind placeholder bars until the output guardrail has passed it, instead of streaming it.
 
+### Container image and `/config.json`
+
+CI builds `ghcr.io/bdc-assist/bdc-assist-client:sha-<commit>` on every push to `main`
+(`.github/workflows/ci.yml`): the production build served by nginx on port `8080` as UID `10001`
+(`deploy/nginx.conf`; health: `GET /healthz`). The same image runs in every environment: at startup the
+app reads `/config.json`, which a deployment mounts, so nothing environment-specific is built in.
+
+```json
+{ "apiUrl": "https://bdc-assist.example.org", "reveal": "stream" }
+```
+
+`apiUrl` is the bdc-assist server; `reveal` (`stream` or `after-check`) is optional. Without the file
+(`npm run dev`) the app falls back to `VITE_API_URL` / `VITE_REVEAL`, then `http://127.0.0.1:8010`.
+
+```bash
+docker run -p 8080:8080 -v "$PWD/config.json:/usr/share/nginx/html/config.json:ro" <image>
+```
+
 ### Without real services
 
 bdc-assist has a stub server that serves its real API with a scripted agent. From a bdc-assist
