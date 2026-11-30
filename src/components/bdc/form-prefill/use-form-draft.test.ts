@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { FormDef } from '@/lib/forms'
 import { Busy } from '@/lib/side-panel'
 
-import { chatBody, failureText } from './use-form-draft'
+import { chatBody, failureText, mainChatText } from './use-form-draft'
 
 const GH: FormDef = {
   id: 'get-help',
@@ -23,6 +23,17 @@ describe('chatBody', () => {
     const body = chatBody(GH, draft, messages, { summary: 'S', question: 'Q' })
     expect(body).toEqual({ values: { cf_subject: 'Login' }, edited: ['cf_subject'], messages, summary: 'S', question: 'Q' })
     expect(JSON.stringify(body)).not.toContain('a@b.org')
+  })
+})
+
+describe('mainChatText', () => {
+  it('is the main chat as text, its latest part: what later turns carry when the first draft failed', () => {
+    const history = [
+      { role: 'user' as const, content: 'my login loops' },
+      { role: 'assistant' as const, content: 'Use Get Help.' },
+    ]
+    expect(mainChatText(history)).toBe('User: my login loops\nAssistant: Use Get Help.')
+    expect(mainChatText([{ role: 'user', content: 'x'.repeat(5000) }])).toHaveLength(4000)
   })
 })
 

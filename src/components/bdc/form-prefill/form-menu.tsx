@@ -1,4 +1,4 @@
-import { useAui, useAuiState } from '@assistant-ui/react'
+import { useAui } from '@assistant-ui/react'
 import { CheckIcon, MessageCircleQuestionMarkIcon } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
@@ -105,14 +105,14 @@ function HeaderDraft({
   onState: (id: string, s: DraftState) => void
 }) {
   const d = useFormDraft(form)
-  const messages = useAuiState((s) => s.thread.messages)
+  const aui = useAui() // the messages are read on pick: subscribing would re-render every draft on each streamed token
   const isOpen = d.tool.isOpen
-  // every render, so the menu always calls this render's (latest messages); not state, so no re-render
+  // every render, so the menu always calls this render's; not state, so no re-render
   useEffect(() => {
     controls.current.set(form.id, {
       pick: () => {
         if (isOpen) return
-        if (d.stage === 'none') void d.prefill({ history: toHistory(messages), question: null })
+        if (d.stage === 'none') void d.prefill({ history: toHistory(aui.thread().getState().messages), question: null })
         else d.tool.open()
       },
     })

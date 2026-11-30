@@ -21,6 +21,14 @@ export const chatBody = (form: FormDef, draft: Draft, messages: ToolMessage[], c
   question: context.question,
 })
 
+/** The main chat as text, its last 4000 characters: what later turns carry as the summary when the first draft
+ * failed (it writes the summary), so they still know what the main chat was about. */
+export const mainChatText = (history: MainMessage[]) =>
+  history
+    .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
+    .join('\n')
+    .slice(-4000)
+
 /** The panel chat's line when bdc-side-panel can't help: busy, or failed. The fields still work by hand. */
 export function failureText(err: unknown, first: boolean): string {
   const what = err instanceof Busy ? 'The form helper is busy right now.' : "The form helper couldn't do that."
@@ -53,7 +61,7 @@ export function useFormDraft(form: FormDef) {
       setChat([{ role: 'tool', text: first.reply }])
     } catch (err) {
       console.error('bdc-side-panel open failed', err)
-      setContext({ summary: '', question: start.question })
+      setContext({ summary: mainChatText(start.history), question: start.question })
       change({ values: {}, changed: [], edited: [] })
       setChat([{ role: 'tool', text: failureText(err, true) }])
     }

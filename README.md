@@ -76,7 +76,8 @@ whole conversation (blank in a new one) on its first pick; the menu marks the op
 - The form definitions come from bdc-side-panel's `GET /tools`, loaded once at startup (`src/lib/side-panel.ts`,
   `src/lib/forms.ts`). If it's down then, there are no form cards and no Get help menu.
 - The panel chat is its own conversation: its first draft gets the main chat up to the answer, later turns a
-  summary of it (from the first draft) and the question, never the main chat itself.
+  summary of it (from the first draft) and the question, never the main chat itself. If the first draft fails,
+  later turns carry the main chat's last 4000 characters in place of the summary.
 - **Personal fields** (name, email) are filled in by hand only: their values never leave the browser except in the
   Open on BDC link, and the drafter never fills them. Fields the user completes on the real form (consent) aren't
   in the definitions at all.

@@ -25,6 +25,12 @@ describe('loadForms', () => {
     await loadForms('http://sp', (() => json({ detail: 'no forms loaded' }, 503)) as unknown as typeof fetch)
     expect(currentForms()).toEqual([])
   })
+
+  it('leaves no forms when bdc-side-panel answers without a form list', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await loadForms('http://sp', (() => json({})) as unknown as typeof fetch)
+    expect(currentForms()).toEqual([])
+  })
 })
 
 describe('drafting', () => {
