@@ -1,4 +1,4 @@
-import { useAuiState } from '@assistant-ui/react'
+import { useAui, useAuiState } from '@assistant-ui/react'
 import { LoaderIcon } from 'lucide-react'
 
 import { ToolCard } from '@/components/bdc/tool-view'
@@ -18,7 +18,7 @@ import { useFormDraft } from './use-form-draft'
 
 export function FormPrefill({ form, question }: { form: FormDef; question: string | null }) {
   const d = useFormDraft(form)
-  const messages = useAuiState((s) => s.thread.messages)
+  const aui = useAui() // the messages are read on open: subscribing would re-render on every streamed token
   const index = useAuiState((s) => s.message.index)
 
   // the offer is the same card, before there's a draft: opening it drafts the form in the tool view
@@ -29,7 +29,9 @@ export function FormPrefill({ form, question }: { form: FormDef; question: strin
         name={form.title}
         summary="bdc-assist can fill this in from the conversation. Open it in the side panel to start."
         isOpen={false}
-        onOpen={() => void d.prefill({ history: toHistory(messages.slice(0, index + 1)), question })}
+        onOpen={() =>
+          void d.prefill({ history: toHistory(aui.thread().getState().messages.slice(0, index + 1)), question })
+        }
       />
     )
 

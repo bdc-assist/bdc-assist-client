@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import formMenu from '@/config/form-menu.json'
+
 // BDC site forms the side panel can prefill (bdc-assist#64): their definitions come from bdc-side-panel's
 // GET /tools (lib/side-panel.ts loads them at startup), built from bdc-llm's form blocks. Fields the user
 // completes on the real form (consent) aren't in them; personal ones (name, email) are filled in by hand only.
@@ -81,17 +83,17 @@ export function draftSummary(form: FormDef, values: FormValues): string | null {
   return filled.length ? filled.slice(0, 2).map((f) => values[f.name]).join(' · ') : null
 }
 
-/** The forms the header's menu lists under "Support"; the rest go under "Other BDC forms". Not in the form data
- * (a web team question), so kept here by id: a new form bdc-side-panel lists goes under Other until it's added. */
-export const HELP_FORMS = ['get-help', 'contact-bdc']
+/** The header menu's groups, by form id; a form in none goes under `other` (src/config/form-menu.json). */
+export type FormMenu = { groups: { label: string; forms: string[] }[]; other: string }
 
 export type FormGroup = { label: string; forms: FormDef[] }
 
-/** The header menu's groups: help forms, then the others, each in bdc-side-panel's order; an empty group left out. */
-export function groupForms(forms: FormDef[]): FormGroup[] {
-  const groups = [
-    { label: 'Support', forms: forms.filter((f) => HELP_FORMS.includes(f.id)) },
-    { label: 'Other BDC forms', forms: forms.filter((f) => !HELP_FORMS.includes(f.id)) },
-  ]
-  return groups.filter((g) => g.forms.length > 0)
+/** The header menu's groups: each configured group, then the other forms, each in bdc-side-panel's order; an empty
+ * group left out. */
+export function groupForms(forms: FormDef[], menu: FormMenu = formMenu): FormGroup[] {
+  const grouped = new Set(menu.groups.flatMap((g) => g.forms))
+  return [
+    ...menu.groups.map((g) => ({ label: g.label, forms: forms.filter((f) => g.forms.includes(f.id)) })),
+    { label: menu.other, forms: forms.filter((f) => !grouped.has(f.id)) },
+  ].filter((g) => g.forms.length > 0)
 }

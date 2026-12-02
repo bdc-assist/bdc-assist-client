@@ -20,7 +20,9 @@ export async function loadForms(url = SIDE_PANEL_URL, fetchImpl: typeof fetch = 
   try {
     const resp = await fetchImpl(`${url}/tools`)
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
-    setForms(((await resp.json()) as { form: FormDef[] }).form)
+    const { form } = (await resp.json()) as { form?: unknown }
+    if (!Array.isArray(form)) throw new Error('no form list in its /tools')
+    setForms(form as FormDef[])
   } catch (err) {
     console.warn(`bdc-side-panel at ${url} listed no forms: no form prefill`, err)
   }

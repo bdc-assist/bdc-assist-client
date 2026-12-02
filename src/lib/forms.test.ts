@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { draftSummary, formUrl, groupForms, mergeReply, shownFields, withoutPersonal, type FormDef } from '@/lib/forms'
+import formMenu from '@/config/form-menu.json'
+import {
+  draftSummary,
+  formUrl,
+  groupForms,
+  mergeReply,
+  shownFields,
+  withoutPersonal,
+  type FormDef,
+  type FormMenu,
+} from '@/lib/forms'
 
 // a Get Help–like definition, as bdc-side-panel's GET /tools serves it
 const GH: FormDef = {
@@ -124,24 +134,29 @@ describe('draftSummary', () => {
 
 describe('groupForms', () => {
   const form = (id: string): FormDef => ({ id, title: id, url: `https://example.org/${id}/`, fields: [] })
-  const ids = (forms: FormDef[]) => groupForms(forms).map((g) => [g.label, g.forms.map((f) => f.id)])
+  const menu = { groups: [{ label: 'Help', forms: ['get-help', 'contact-bdc'] }], other: 'Other' }
+  const ids = (forms: FormDef[], m: FormMenu = menu) => groupForms(forms, m).map((g) => [g.label, g.forms.map((f) => f.id)])
 
-  it('puts the help forms first, the rest after, each in the order given', () => {
+  it("puts each group's forms first, the rest after, each in the order given", () => {
     expect(ids(['costs', 'contact-bdc', 'stay-connected', 'get-help'].map(form))).toEqual([
-      ['Support', ['contact-bdc', 'get-help']],
-      ['Other BDC forms', ['costs', 'stay-connected']],
+      ['Help', ['contact-bdc', 'get-help']],
+      ['Other', ['costs', 'stay-connected']],
     ])
   })
 
-  it('puts a form it does not know under Other', () => {
+  it('puts a form no group lists under other', () => {
     expect(ids(['get-help', 'new-form'].map(form))).toEqual([
-      ['Support', ['get-help']],
-      ['Other BDC forms', ['new-form']],
+      ['Help', ['get-help']],
+      ['Other', ['new-form']],
     ])
   })
 
   it('leaves out an empty group', () => {
-    expect(ids(['costs'].map(form))).toEqual([['Other BDC forms', ['costs']]])
+    expect(ids(['costs'].map(form))).toEqual([['Other', ['costs']]])
     expect(ids([])).toEqual([])
+  })
+
+  it('reads src/config/form-menu.json by default', () => {
+    expect(groupForms([form('get-help')])[0].label).toBe(formMenu.groups[0].label)
   })
 })
