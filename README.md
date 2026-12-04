@@ -37,6 +37,9 @@ app reads `/config.json`, which a deployment mounts, so nothing environment-spec
 
 `apiUrl` is the bdc-assist server; `reveal` (`stream` or `after-check`) is optional. Without the file
 (`npm run dev`) the app falls back to `VITE_API_URL` / `VITE_REVEAL`, then `http://127.0.0.1:8010`.
+Outside dev, a missing file, a reply that isn't a JSON object, or no answer within 3 s also falls back,
+with a console warning. Browsers never cache the file, but a running pod only serves a changed one after a
+restart (a ConfigMap file mounted with `subPath` doesn't update), so the chart restarts the pod on a config change.
 
 ```bash
 docker run -p 8080:8080 -v "$PWD/config.json:/usr/share/nginx/html/config.json:ro" <image>
