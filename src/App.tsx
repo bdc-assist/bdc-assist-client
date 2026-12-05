@@ -32,12 +32,13 @@ import {
   STORAGE_PREFIX,
 } from '@/lib/conversation-storage'
 import { loadForms, SIDE_PANEL_URL } from '@/lib/side-panel'
+import { config } from '@/lib/runtime-config'
 
-// demo_services.sh runs bdc-assist on :8010; the stub server is on :8011
-const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'
-// ?reveal=after-check (or VITE_REVEAL) holds the answer back until it's checked
+// from /config.json (see runtime-config.ts)
+const API_URL: string = config.apiUrl
+// ?reveal=after-check (or "reveal" in /config.json) holds the answer back until it's checked
 const REVEAL: Reveal =
-  (new URLSearchParams(location.search).get('reveal') ?? import.meta.env.VITE_REVEAL) ===
+  (new URLSearchParams(location.search).get('reveal') ?? config.reveal) ===
   'after-check'
     ? 'after-check'
     : 'stream'
