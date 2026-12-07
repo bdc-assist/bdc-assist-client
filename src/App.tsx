@@ -19,6 +19,7 @@ import { ConversationSwitch } from '@/components/bdc/conversation-switch'
 import { EmailDialog } from '@/components/bdc/email-conversation'
 import { useSidebarOpen } from '@/components/bdc/sidebar-toggle'
 import { StorageFullDialog } from '@/components/bdc/storage-full-dialog'
+import { ToolSplit, ToolViewProvider } from '@/components/bdc/tool-view'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -30,6 +31,7 @@ import {
   saveOpenConversation,
   STORAGE_PREFIX,
 } from '@/lib/conversation-storage'
+import { loadForms, SIDE_PANEL_URL } from '@/lib/side-panel'
 import { config } from '@/lib/runtime-config'
 
 // from /config.json (see runtime-config.ts)
@@ -41,6 +43,9 @@ const REVEAL: Reveal =
     ? 'after-check'
     : 'stream'
 const adapter = createBdcAdapter(API_URL, { reveal: REVEAL })
+// the forms the side panel can prefill (bdc-side-panel, "sidePanelUrl" in /config.json); none when it's set
+// empty or down
+if (SIDE_PANEL_URL) void loadForms()
 // several conversations, saved in this browser; each is titled with its first question
 const storage = browserStorage()
 const conversationStorage = createConversationStorage(storage)
@@ -90,15 +95,27 @@ export default function App() {
       <BdcMessageParts />
       <Starters>
         <TooltipProvider>
-          <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
-            <ThreadListSidebar />
+          <SidebarProvider
+            open={sidebarOpen}
+            onOpenChange={setSidebarOpen}
+            className="h-dvh min-h-0 flex-col"
+          >
             <ConversationSwitch />
-            <SidebarInset className="h-dvh">
+            {/* the header opens a tool too (Get help) */}
+            <ToolViewProvider>
+              {/* full width; the sidebar slides in below it */}
               <ChatHeader />
-              <div className="min-h-0 flex-1">
-                <Thread />
+              <div className="flex min-h-0 flex-1">
+                <ThreadListSidebar />
+                <SidebarInset className="min-h-0">
+                  <div className="min-h-0 flex-1">
+                    <ToolSplit>
+                      <Thread />
+                    </ToolSplit>
+                  </div>
+                </SidebarInset>
               </div>
-            </SidebarInset>
+            </ToolViewProvider>
             <StorageFullDialog storage={conversationStorage} />
             <EmailDialog />
           </SidebarProvider>

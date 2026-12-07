@@ -1,0 +1,5 @@
+{
+  "$comment": "The header's form menu (design/form-picker.html, option A2): each group lists bdc-side-panel form ids (a bdc-llm page's file name), shown first in bdc-side-panel's order; every other form it lists goes under `other`. An id it doesn't list is skipped, and an empty group left out. The form data doesn't say which forms reach the BDC team (a web team question), so it's set here. The label is the BDC site's own page for both forms: Contact and Support (/help/contact-and-support).",
+  "groups": [{ "label": "Contact and support", "forms": ["get-help", "contact-bdc"] }],
+  "other": "Other BDC forms"
+}

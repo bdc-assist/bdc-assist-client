@@ -6,11 +6,14 @@ import {
   createBdcAdapter,
   DRAFT_PART,
   FOLLOWUPS_PART,
+  FORM_PART,
   GRAPH_PART,
   REJECTED_PART,
   RELATED_PART,
   SOURCES_PART,
   STATUS_PART,
+  toClientState,
+  toHistory,
   toRequest,
   UNAVAILABLE_PART,
   type Reveal,
@@ -75,6 +78,70 @@ describe('toRequest', () => {
   it('drops empty turns (e.g. a cancelled reply)', () => {
     const req = toRequest([msg('user', 'q1'), msg('assistant', ''), msg('user', 'q2')])
     expect(req.chat_history).toEqual([{ role: 'user', content: 'q1' }])
+  })
+
+  it('sends the forms earlier answers offered as client_state', () => {
+    const req = toRequest([msg('user', 'q1'), offering('a1', { form: 'get-help', question: 'Login loop?' }), msg('user', 'q2')])
+    expect(req.client_state).toEqual({ offered_forms: [{ id: 'get-help', question: 'Login loop?' }] })
+  })
+})
+
+/** An answer with form offer parts (FormPartData). */
+const offering = (text: string, ...forms: object[]) =>
+  ({
+    role: 'assistant',
+    content: [{ type: 'text', text }, ...forms.map((data) => ({ type: 'data', name: FORM_PART, data }))],
+  }) as unknown as ThreadMessage
+
+describe('toClientState', () => {
+  it('is empty without offers', () => {
+    expect(toClientState([msg('user', 'q1'), msg('assistant', 'a1')])).toEqual({})
+  })
+
+  it('lists every offer in order, the same form twice too', () => {
+    expect(
+      toClientState([
+        msg('user', 'q1'),
+        offering('a1', { form: 'get-help', question: 'Q1' }),
+        msg('user', 'q2'),
+        offering('a2', { form: 'costs', question: 'Q2' }),
+        msg('user', 'q3'),
+        offering('a3', { form: 'get-help', question: 'Q3' }),
+      ]),
+    ).toEqual({
+      offered_forms: [
+        { id: 'get-help', question: 'Q1' },
+        { id: 'costs', question: 'Q2' },
+        { id: 'get-help', question: 'Q3' },
+      ],
+    })
+  })
+
+  it('sends a null question for offers saved before the server sent one', () => {
+    expect(toClientState([offering('a1', { form: 'get-help' })])).toEqual({
+      offered_forms: [{ id: 'get-help', question: null }],
+    })
+  })
+
+  it('ignores other data parts', () => {
+    const assistant = {
+      role: 'assistant',
+      content: [
+        { type: 'text', text: 'a1' },
+        { type: 'data', name: SOURCES_PART, data: {} },
+      ],
+    } as unknown as ThreadMessage
+    expect(toClientState([assistant])).toEqual({})
+  })
+})
+
+describe('toHistory', () => {
+  it('is every text turn, empty ones dropped', () => {
+    expect(toHistory([msg('user', 'q1'), msg('assistant', ''), msg('assistant', 'a1'), msg('user', 'q2')])).toEqual([
+      { role: 'user', content: 'q1' },
+      { role: 'assistant', content: 'a1' },
+      { role: 'user', content: 'q2' },
+    ])
   })
 })
 
@@ -311,6 +378,31 @@ describe('data parts', () => {
       'asthma concept graph',
       'copd concept graph',
     ])
+  })
+
+  it('offers each form in form_offer once done, with its question, before the follow-ups', async () => {
+    const form_offer = {
+      question: 'Who fixes my login loop?',
+      forms: [
+        { id: 'get-help', title: 'Get Help', url: 'https://bdc/help/get-help/' },
+        { id: 'contact-bdc', title: 'Contact BDC', url: 'https://bdc/help/contact-bdc/' },
+      ],
+    }
+    const { yields } = await run(sse({ type: 'node', node: 'output_guardrail' }, done({ form_offer })))
+    expect(names(yields[0])).not.toContain(FORM_PART) // not done yet
+    const last = partsOf(yields.at(-1)!)
+    expect(last.filter((p) => p.name === FORM_PART).map((p) => p.data)).toEqual([
+      { form: 'get-help', question: 'Who fixes my login loop?' },
+      { form: 'contact-bdc', question: 'Who fixes my login loop?' },
+    ])
+    expect(last.map((p) => p.name).slice(-3)).toEqual([FORM_PART, FORM_PART, FOLLOWUPS_PART])
+  })
+
+  it('offers no form without form_offer, or for a refused question', async () => {
+    expect(names((await run(sse(done()))).yields[0])).not.toContain(FORM_PART)
+    expect(names((await run(sse(done({ form_offer: null })))).yields[0])).not.toContain(FORM_PART)
+    const form_offer = { question: 'Q', forms: [{ id: 'get-help', title: 'Get Help', url: 'https://bdc/help/get-help/' }] }
+    expect(names((await run(sse(done({ form_offer, blocked: 'input' })))).yields[0])).not.toContain(FORM_PART)
   })
 
   it('adds the follow-ups last, once done', async () => {

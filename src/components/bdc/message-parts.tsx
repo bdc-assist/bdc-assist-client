@@ -23,6 +23,8 @@ import {
   BLOCKED_PART,
   DRAFT_PART,
   FOLLOWUPS_PART,
+  FORM_PART,
+  type FormPartData,
   GRAPH_PART,
   type GraphPartData,
   REJECTED_PART,
@@ -35,6 +37,8 @@ import {
   type Sources,
   type StatusPartData,
 } from '@/lib/bdc-adapter'
+import { FormPrefill } from '@/components/bdc/form-prefill'
+import { useForm } from '@/lib/forms'
 
 // Renderers for the `data` parts bdc-adapter appends after the answer text.
 // Each makeAssistantDataUI component registers its renderer while mounted.
@@ -315,6 +319,17 @@ const RelatedUI = makeAssistantDataUI<Source[]>({
 
 // Some MCP servers (e.g. the knowledge graph) were down: the answer had to do without
 // them. The server names are for whoever runs it, so they're only in the tooltip.
+// a form the server offers to fill in (bdc-side-panel drafts it); none until bdc-side-panel lists it
+function FormOffer({ data }: { data: FormPartData }) {
+  const form = useForm(data.form)
+  return form && <FormPrefill form={form} question={data.question ?? null} />
+}
+
+const FormUI = makeAssistantDataUI<FormPartData>({
+  name: FORM_PART,
+  render: ({ data }) => <FormOffer data={data} />,
+})
+
 const UnavailableUI = makeAssistantDataUI<string[]>({
   name: UNAVAILABLE_PART,
   render: ({ data }: { data: string[] }) => (
@@ -336,6 +351,7 @@ export function BdcMessageParts() {
       <RejectedUI />
       <UnavailableUI />
       <GraphUI />
+      <FormUI />
       <RelatedUI />
       <FollowupsUI />
     </>

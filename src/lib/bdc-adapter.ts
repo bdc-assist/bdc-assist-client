@@ -6,6 +6,8 @@ import { readSSE } from '@/lib/sse'
 // Wire format of POST /chat/stream (bdc-assist: stream_chat in r_assist/api.py; its README's API section).
 export type Source = { title: string; link: string; type: string }
 export type Sources = Record<string, Source[]> // {"bdc-doc": [...]}, deduplicated
+/** BDC site forms the answer offers to prefill in the side panel, and the question (contextualized) to draft from. */
+export type FormOffer = { question: string; forms: { id: string; title: string; url: string }[] }
 
 type StreamEvent =
   | { type: 'node'; node: string; label?: string } // label: the server config's text for the step (a node's label in project.yaml)
@@ -26,6 +28,7 @@ type StreamEvent =
       // related_work's papers ({"artie": [...]}): found after answering, so not among the sources (the
       // answer isn't based on them) and never one it cites; null when none, or on a reject; older servers omit it
       related?: Sources | null
+      form_offer?: FormOffer | null // BDC config's form_offer node: forms to offer to prefill (bdc-side-panel)
     }
   | { type: 'error' } // the run failed; last event, no done
 
@@ -41,6 +44,7 @@ export type BdcMessageMeta = {
   unavailable: string[] // MCP servers that were down, by name (from mcp_errors)
   followups: string[]
   related: Source[] // related papers (done's related), all keys in one list
+  offer: FormOffer | null // forms the answer offers to prefill; null until done, or none
   blocked: boolean // input guardrail refused the question
   rejected: boolean // output guardrail replaced the streamed draft
   done: boolean
@@ -64,6 +68,11 @@ export type GraphPartData = { graph: KgGraph; parts: KgPart[] }
 export const FOLLOWUPS_PART = 'bdc-followups' // data: string[]
 export const UNAVAILABLE_PART = 'bdc-unavailable' // data: string[] (MCP server names)
 export const RELATED_PART = 'bdc-related' // data: Source[]
+export const FORM_PART = 'bdc-form' // data: FormPartData
+
+/** The form part's data: a BDC site form the answer offers to fill in (lib/forms.ts), and the question its draft
+ * starts from. Conversations saved before the offer came from the server have no question. */
+export type FormPartData = { form: string; question?: string | null }
 
 export type StatusPartData = { node: string | null; status: string | null; label?: string }
 export type DraftPartData = { words: number }
@@ -77,8 +86,8 @@ type StreamState = {
 const data = (name: string, data: object) => ({ type: 'data' as const, name, data })
 
 /** The message content for the current state: the text first, then data parts
- * for message-parts.tsx to draw. History only sends text parts, so the data
- * parts never reach the server. */
+ * for message-parts.tsx to draw. History only sends text parts; of the data
+ * parts, only the form offers reach the server (toClientState). */
 export function toContent({ text, streaming, meta }: StreamState, reveal: Reveal) {
   const hold = reveal === 'after-check' && !meta.done
   const parts = []
@@ -103,6 +112,10 @@ export function toContent({ text, streaming, meta }: StreamState, reveal: Reveal
   if (reveal === 'stream' && meta.rejected) parts.push(data(REJECTED_PART, {}))
   if (meta.blocked) parts.push(data(BLOCKED_PART, {}))
   if (meta.done && meta.unavailable.length) parts.push(data(UNAVAILABLE_PART, meta.unavailable))
+  // forms the server offers to fill in (bdc-assist's BDC config: form_offer), one card each
+  if (meta.done && !meta.blocked && meta.offer)
+    for (const f of meta.offer.forms)
+      parts.push(data(FORM_PART, { form: f.id, question: meta.offer.question } satisfies FormPartData))
   // the server sends neither for a blocked question; checked anyway, they'd make no sense there.
   // Related papers just before the follow-ups: background reading, with the next questions last
   if (meta.done && !meta.blocked && meta.related.length) parts.push(data(RELATED_PART, meta.related))
@@ -116,17 +129,45 @@ const textOf = (m: ThreadMessage) =>
     .map((p) => p.text)
     .join('')
 
-/** The server is stateless: send the last user message as `input` and every
- * earlier text turn as `chat_history`. */
+/** The messages as the server's chat history: every text turn, empty ones dropped. */
+export function toHistory(messages: readonly ThreadMessage[]): { role: 'user' | 'assistant'; content: string }[] {
+  return messages
+    .filter((m) => m.role === 'user' || m.role === 'assistant')
+    .map((m) => ({ role: m.role as 'user' | 'assistant', content: textOf(m) }))
+    .filter((m) => m.content)
+}
+
+/** What the client sends back about itself (the request's `client_state`), for bdc-assist's config nodes. Each key
+ * is one node's, documented with it in bdc-assist's README; the server keeps nothing between requests.
+ * - offered_forms (BDC config's form_offer): the forms earlier answers offered, in order, with the question each
+ *   was offered for (null in conversations saved before the server sent it); one offered before is offered again
+ *   only for a new request. The header menu's drafts are not offers, so not here. */
+export type ClientState = { offered_forms?: { id: string; question: string | null }[] }
+
+export function toClientState(messages: readonly ThreadMessage[]): ClientState {
+  const offered_forms = messages
+    .filter((m) => m.role === 'assistant')
+    .flatMap((m) => m.content)
+    .filter((p) => p.type === 'data' && p.name === FORM_PART)
+    .map((p) => {
+      const { form, question } = (p as { data: FormPartData }).data
+      return { id: form, question: question ?? null }
+    })
+  return offered_forms.length ? { offered_forms } : {}
+}
+
+/** The server is stateless: send the last user message as `input`, every earlier text turn as `chat_history`, and
+ * what the client knows about itself as `client_state` (left out when there's nothing to say). */
 export function toRequest(messages: readonly ThreadMessage[]) {
   const last = messages.at(-1)
   if (last?.role !== 'user') throw new Error('last message must be from the user')
-  const chat_history = messages
-    .slice(0, -1)
-    .filter((m) => m.role === 'user' || m.role === 'assistant')
-    .map((m) => ({ role: m.role, content: textOf(m) }))
-    .filter((m) => m.content)
-  return { input: textOf(last), chat_history }
+  const earlier = messages.slice(0, -1)
+  const client_state = toClientState(earlier)
+  return {
+    input: textOf(last),
+    chat_history: toHistory(earlier),
+    ...(Object.keys(client_state).length ? { client_state } : {}),
+  }
 }
 
 export type BdcAdapterOptions = {
@@ -152,6 +193,7 @@ export function createBdcAdapter(
           unavailable: [],
           followups: [],
           related: [],
+          offer: null,
           blocked: false,
           rejected: false,
           done: false,
@@ -214,7 +256,7 @@ export function createBdcAdapter(
             case 'done': {
               // authoritative: rejects, disclaimers and canned replies replace
               // the streamed text, a rejected answer has no sources or graph, and
-              // related papers (related_work's, beside the sources) arrive here.
+              // related papers (related_work's, beside the sources) and form offers arrive here.
               // blocked says which guardrail stopped it: the input one refused the
               // question; the output one rejected the streamed draft (a reject)
               meta.rejected = ev.blocked === 'output'
@@ -226,6 +268,7 @@ export function createBdcAdapter(
               meta.unavailable = [...new Set((ev.mcp_errors ?? []).map((e) => e.split(':')[0].trim()))]
               meta.followups = ev.followups
               meta.related = Object.values(ev.related ?? {}).flat()
+              meta.offer = ev.form_offer ?? null
               meta.node = null
               meta.label = undefined
               meta.status = null

@@ -1,8 +1,13 @@
-import { Maximize2Icon } from 'lucide-react'
+import { Redo2Icon, Undo2Icon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { TooltipIconButton } from '@/components/assistant-ui/elements/tooltip-icon-button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import {
+  ToolCard,
+  ToolViewFrame,
+  useToolView,
+  type ToolMessage,
+} from '@/components/bdc/tool-view'
 import {
   bridges,
   drawnGraph,
@@ -16,14 +21,15 @@ import {
 
 import { setShownGraph } from '@/lib/shown-graphs'
 
+import { demoEdit, demoSuggestion, GRAPH_CHAT } from './demo-edits'
 import { GraphBody } from './graph-body'
 
 // The demo's wrapper around src/kg (loaded on demand: see GraphUI in message-parts.tsx):
-// a collapsible panel under the answer with the graph, or the same as a list, and
-// the selected node's details, plus a button to show it all in a large dialog.
+// a card under the answer with the graph, or the same as a list, and the selected node's details,
+// plus a button to show it all in the tool view beside the conversation (../tool-view/).
 // Another host would write its own wrapper around mountGraph and studyList;
 // nothing in src/kg depends on this folder.
-// Here: the panel and the dialog, with the state they share. graph-body.tsx: one copy
+// Here: the card and the tool view, with the state they share. graph-body.tsx: one copy
 // of the views, toolbar and details; legend, pickers, details, study-list: its parts;
 // marks.tsx and shared.ts: what those parts share.
 
@@ -43,28 +49,46 @@ function summary(g: KgGraph) {
 
 /** `graph`: the answer's graphs merged; `parts`: each tool call's, when there are several. */
 export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart[] }) {
-  const [maximized, setMaximized] = useState(false)
-  // shared by the panel and the dialog
+  // the large copy goes in the tool view beside the conversation
+  const tool = useToolView('graph')
+  // shared by the card and the tool view
   const [picked, setPicked] = useState<KgViewName>('force') // the user's pick, kept across Show
   const [sharedOnlyWanted, setSharedOnly] = useState(false)
   const [grouped, setGrouped] = useState(true) // versions and synonyms merged, as the views do by default
   const [variables, setVariables] = useState(false) // each variable, not bundles, as mountGraph does by default
   const [source, setSource] = useState(-1) // which graph: -1 all merged, else parts[source]
-  const current = (source >= 0 && parts[source]?.graph) || graph
+  // changes made in the tool view's chat. states[at] is the graph shown, null the answer's own;
+  // Undo and Redo move `at`, a new change drops what was undone. Reset to original is a change too (undoable).
+  // The answer shows the changed graph as well, marked. In memory only: a reload loses them
+  const [edits, setEdits] = useState<{ states: (KgGraph | null)[]; at: number }>({ states: [null], at: 0 })
+  const edited = edits.states[edits.at]
+  const change = (next: KgGraph | null) =>
+    setEdits((e) => ({ states: [...e.states.slice(0, e.at + 1), next], at: e.at + 1 }))
+  const [chat, setChat] = useState<ToolMessage[]>([])
+  const [busy, setBusy] = useState(false)
+  const current = edited ?? ((source >= 0 && parts[source]?.graph) || graph)
+  const send = async (text: string) => {
+    setChat((c) => [...c, { role: 'user', text }])
+    setBusy(true)
+    const result = await demoEdit(text, current)
+    if (result.graph !== current) change(result.graph)
+    setChat((c) => [...c, { role: 'tool', text: result.reply }])
+    setBusy(false)
+  }
   // the message is re-rendered on every stream event, and done delivers the same
   // graph again as a new object: redraw only when the content changes, so compare it as
   // JSON, worked out only when the object changes (not on every event). A new source is
   // a new graph too, so the views start over (and the focus clears).
   const json = useMemo(() => JSON.stringify(current), [current])
   const raw = useMemo(() => JSON.parse(json) as KgGraph, [json])
-  // Force's positions, shared by the panel and the dialog so maximizing keeps the layout;
+  // Force's positions, shared by the card and the tool view so opening it keeps the layout;
   // a new graph starts afresh (React redoes the render before showing it). State, not
-  // useMemo: React may drop a memo (it does on every hot reload), and the panel would
-  // keep the old Map while the dialog got a new one
+  // useMemo: React may drop a memo (it does on every hot reload), and the card would
+  // keep the old Map while the tool view got a new one
   const [positions, setPositions] = useState(() => ({ json, map: new Map<string, { x: number; y: number }>() }))
   if (positions.json !== json) setPositions({ json, map: new Map() })
   const forcePositions = positions.map
-  // what's picked (a node or a concept × study pair), in both: maximizing keeps it.
+  // what's picked (a node or a concept × study pair), in both: opening the tool view keeps it.
   // For this graph only: another starts with nothing picked
   const [picks, setPicks] = useState<{ json: string; focus: KgFocus | null }>({ json, focus: null })
   const focus = picks.json === json ? picks.focus : null
@@ -99,15 +123,10 @@ export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart
   }, [graph, raw, choice, grouped, sharedOnly, variables, forcePositions])
   // what was asked about, in this graph (all results, or the one call shown)
   const asked = merged.nodes.filter((n) => n.seed).map((n) => n.label)
-  const title = (
-    <>
-      <span className="text-foreground font-medium">
-        Knowledge graph{asked.length > 0 && `: ${asked.join(', ')}`}
-      </span>{' '}
-      · {summary(merged)}
-      {sharedStudies > 0 && ` · ${sharedStudies} shared`}
-    </>
-  )
+  // the card's and the tool header's summary line
+  const summaryLine = [asked.join(', '), summary(merged), ...(sharedStudies > 0 ? [`${sharedStudies} shared`] : [])]
+    .filter(Boolean)
+    .join(' · ')
   const filter = {
     grouped,
     onGrouped: setGrouped,
@@ -117,65 +136,93 @@ export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart
     sharedOnly,
     onSharedOnly: setSharedOnly,
     canShare: sharedStudies > 0,
-    sources: parts.map((p) => p.label),
+    sources: edited ? [] : parts.map((p) => p.label), // a changed graph is one graph
     source,
     onSource: setSource,
     focus,
     onFocus,
   }
 
+  // the large copy in the tool view (a portal, so where it's rendered from doesn't matter)
+  const toolFrame = tool.isOpen && (
+    <ToolViewFrame
+      kind="graph"
+      // the canned demo chat only with ?graph-chat=demo; without a chat nothing edits the graph, so no Undo/Redo
+      chat={
+        GRAPH_CHAT
+          ? {
+              what: 'graph',
+              messages: chat,
+              suggestion: edited ? null : demoSuggestion(current),
+              busy,
+              onSend: (t) => void send(t),
+            }
+          : undefined
+      }
+      summary={summaryLine}
+      edited={Boolean(edited)}
+      onReset={() => change(null)}
+      actions={
+        GRAPH_CHAT && (
+          <>
+            <TooltipIconButton
+              tooltip="Undo"
+              side="bottom"
+              className="size-7 p-1.5"
+              disabled={edits.at === 0 || busy}
+              onClick={() => setEdits((e) => ({ ...e, at: e.at - 1 }))}
+            >
+              <Undo2Icon />
+            </TooltipIconButton>
+            <TooltipIconButton
+              tooltip="Redo"
+              side="bottom"
+              className="size-7 p-1.5"
+              disabled={edits.at === edits.states.length - 1 || busy}
+              onClick={() => setEdits((e) => ({ ...e, at: e.at + 1 }))}
+            >
+              <Redo2Icon />
+            </TooltipIconButton>
+          </>
+        )
+      }
+    >
+      <GraphBody
+        raw={raw}
+        shown={shown}
+        canvasClass="min-h-0 flex-1"
+        choice={choice}
+        onChoice={setPicked}
+        views={choices.views}
+        {...filter}
+        forcePositions={forcePositions}
+        zoomGestures
+        detailsStrip
+      />
+    </ToolViewFrame>
+  )
+
+  // the card every tool's object has (../tool-view/card.tsx), with the graph under it while its tool is
+  // closed; open, the card alone stays in its place: one live graph on screen. Closing the tool brings the graph
+  // back, with the positions and pick from the tool view
   return (
     <>
-      <details open className="my-3 rounded-lg border text-xs">
-        <summary className="text-muted-foreground flex cursor-pointer items-center gap-2 px-3 py-1.5 select-none">
-          <span className="flex-1">{title}</span>
-          <TooltipIconButton
-            tooltip="Maximize"
-            side="left"
-            className="size-7 p-1.5"
-            onClick={(e) => {
-              e.preventDefault() // a click in <summary> would also fold the panel
-              setMaximized(true)
-            }}
-          >
-            <Maximize2Icon />
-          </TooltipIconButton>
-        </summary>
-        <GraphBody
-          raw={raw}
-          shown={shown}
-          canvasClass="h-72"
-          choice={choice}
-          onChoice={setPicked}
-          views={choices.views}
-          {...filter}
-          forcePositions={forcePositions}
-          covered={maximized}
-          zoomGestures="modifier"
-        />
-      </details>
-      <Dialog open={maximized} onOpenChange={setMaximized}>
-        <DialogContent
-          aria-describedby={undefined}
-          className="flex h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-none flex-col gap-0 p-0 sm:max-w-none"
-        >
-          <DialogTitle className="text-muted-foreground px-3 py-2.5 pr-12 text-xs font-normal">{title}</DialogTitle>
-          {maximized && (
-            <GraphBody
-              raw={raw}
-              shown={shown}
-              canvasClass="min-h-0 flex-1"
-              choice={choice}
-              onChoice={setPicked}
-              views={choices.views}
-              {...filter}
-              forcePositions={forcePositions}
-              zoomGestures
-              detailsBeside
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <ToolCard kind="graph" summary={summaryLine} edited={Boolean(edited)} isOpen={tool.isOpen} onOpen={tool.open}>
+        <div className="border-t text-xs">
+          <GraphBody
+            raw={raw}
+            shown={shown}
+            canvasClass="h-72"
+            choice={choice}
+            onChoice={setPicked}
+            views={choices.views}
+            {...filter}
+            forcePositions={forcePositions}
+            zoomGestures="modifier"
+          />
+        </div>
+      </ToolCard>
+      {toolFrame}
     </>
   )
 }

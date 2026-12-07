@@ -66,6 +66,7 @@
 }
 
 :root {
+    color-scheme: light;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -101,6 +102,8 @@
 }
 
 .dark {
+    /* native parts (scrollbars, form controls) follow the app's theme, not the system's */
+    color-scheme: dark;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
@@ -156,6 +159,12 @@
   label:has(> input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
     cursor: pointer;
   }
+  /* Tooltips let the pointer through (pointer-events inherits from Radix's positioning wrapper to the tooltip and
+     its arrow). They close when the pointer leaves their trigger (disableHoverableContent, ui/tooltip.tsx), so one
+     that overlaps its trigger's edge (the arrow, or the slide-in) would otherwise take the pointer, close, and flicker. */
+  [data-radix-popper-content-wrapper]:has(> [data-slot="tooltip-content"]) {
+    pointer-events: none;
+  }
 }
 
 @custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
@@ -195,10 +204,13 @@
 }
 
 /* BDC links in answer text (src/components/bdc/markdown-link.tsx): docs in this red, tools
-   also on its tint. #ac3041 is about 3:1 on the dark background, so dark mode lightens it. */
+   also on its tint. #ac3041 is about 3:1 on the dark background, so dark mode lightens it.
+   --bdc-button: a filled button into BDC (the form tool's Open on BDC), the same red in both themes:
+   white on it is about 6.5:1 on either background. */
 :root {
   --bdc-link: #ac3041;
   --bdc-link-bg: #f8e9eb;
+  --bdc-button: #ac3041;
 }
 
 .dark {
