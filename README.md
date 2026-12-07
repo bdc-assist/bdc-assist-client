@@ -34,11 +34,13 @@ CI builds `ghcr.io/bdc-assist/bdc-assist-client:sha-<commit>` on every push to `
 app reads `/config.json`, which a deployment mounts, so nothing environment-specific is built in.
 
 ```json
-{ "apiUrl": "https://bdc-assist.example.org", "reveal": "stream" }
+{ "apiUrl": "https://bdc-assist.example.org", "reveal": "stream", "sidePanelUrl": "https://bdc-side-panel.example.org" }
 ```
 
-`apiUrl` is the bdc-assist server; `reveal` (`stream` or `after-check`) is optional. Without the file
-(`npm run dev`) the app falls back to `VITE_API_URL` / `VITE_REVEAL`, then `http://127.0.0.1:8010`.
+`apiUrl` is the bdc-assist server; `reveal` (`stream` or `after-check`) is optional; `sidePanelUrl` is
+bdc-side-panel, which drafts the BDC site's forms (`""`, or left out of a deployment's file, for no form
+prefill). Without the file (`npm run dev`) the app falls back to `VITE_API_URL` / `VITE_REVEAL` /
+`VITE_SIDE_PANEL_URL`, then `http://127.0.0.1:8010` and `http://127.0.0.1:8012`.
 Outside dev, a missing file, a reply that isn't a JSON object, or no answer within 3 s also falls back,
 with a console warning. Browsers never cache the file, but a running pod only serves a changed one after a
 restart (a ConfigMap file mounted with `subPath` doesn't update), so the chart restarts the pod on a config change.
@@ -83,8 +85,8 @@ card and chat every tool shares).
 
 ## Form prefill
 
-With bdc-side-panel running (its own service: drafts the BDC site's forms; `VITE_SIDE_PANEL_URL`, default
-`http://127.0.0.1:8012`, empty for none), an answer the
+With bdc-side-panel running (its own service: drafts the BDC site's forms; `sidePanelUrl` in `/config.json`, or
+`VITE_SIDE_PANEL_URL` in dev, default `http://127.0.0.1:8012` in dev only, empty for none), an answer the
 server offers a form under gets the form's card (bdc-assist's BDC config, `form_offer` in the `done` event:
 `{question, forms: [{id, title, url}]}`). Opening it drafts the form in the side panel, from the conversation up
 to that answer and its question. Refine the draft by its chat or by clicking a value; *Open on BDC* (in a bar above the fields) goes to the
