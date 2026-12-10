@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
 import { toElements } from '../views/elements'
-import { asthmaCopd, asthmaCopdKg, chd, chdKg, count, relatedKg, searchKg } from '../test-fixtures'
+import { asthmaCopd, asthmaCopdKg, chd, chdKg, count, current, currentKg, relatedKg, searchKg } from '../test-fixtures'
 import type { KgGraph } from './types'
-import { fromKgList, kgLabel, kgParts } from './wire'
+import { fromKgList, kgLabel, kgParts, type KgWireEntry } from './wire'
 
 describe('fromKgList', () => {
   it("merges the interceptor's per-call graphs into the same graph as before", () => {
-    for (const [wire, before] of [
+    expect(Object.keys(current).sort()).toEqual(Object.keys(currentKg).sort()) // each of today's results, merged
+    expect(Object.keys(current)).toContain('find_studies')
+    const pairs: [KgWireEntry[], KgGraph][] = [
       [chdKg, chd],
       [asthmaCopdKg, asthmaCopd],
-    ] as const) {
+      ...Object.keys(current).map((tool): [KgWireEntry[], KgGraph] => [currentKg[tool], current[tool]]),
+    ]
+    for (const [wire, b] of pairs) {
       const g = fromKgList(wire)!
-      const b = before as KgGraph
       expect(['concept', 'variable', 'study'].map((t) => count(g, t))).toEqual(
         ['concept', 'variable', 'study'].map((t) => count(b, t)),
       )

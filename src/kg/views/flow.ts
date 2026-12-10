@@ -20,7 +20,7 @@ export type FlowData = { nodes: FlowNode[]; links: FlowLink[] }
  * concepts counts in both. Only studies with variables appear; concepts and links
  * keep graph order. Variables whose study isn't provided (studylessVariables) flow to the
  * "No study provided" placeholder, last, but only alongside real studies: with none
- * (e.g. search_concepts) there's nothing to draw.
+ * (e.g. the previous server's search_concepts) there's nothing to draw.
  */
 export function flowData(graph: KgGraph): FlowData {
   const all = bundles(graph)

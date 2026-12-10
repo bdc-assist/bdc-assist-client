@@ -1,4 +1,4 @@
-import { edgeId, type KgEdge, type KgGraph, type KgNode, type KgNodeType } from './types'
+import { edgeId, type KgEdge, type KgGraph, type KgNode, type KgNodeType } from './types.ts' // .ts: npm run fixtures runs this file in plain Node
 
 // The API's `kg` field (the `sources` and `done` events, POST /chat): one graph per
 // tool call, attached by the Dug interceptor (bdc-assist: examples/bdc/interceptors.py).
@@ -52,7 +52,7 @@ export function fromKgList(value: unknown): KgGraph | null {
       if (!n?.id) continue
       const seen = nodes.get(n.id)
       if (seen) {
-        // a call may know a node only by id (get_concept_connections names the
+        // a call may know a node only by id (the previous server's get_concept_connections names the
         // neighbours, not the concept asked about): take a real name from another
         if (seen.label === n.id && n.name && n.name !== n.id) seen.label = n.name
         if (!seen.description && n.description) seen.description = n.description
@@ -91,8 +91,9 @@ const words = (v: unknown) => (Array.isArray(v) ? v : [v]).filter((x) => typeof 
 
 /**
  * A graph entry in the user's terms, never a tool name: its `label` if the server
- * sent one, else made from the tool and its arguments ("asthma concept graph",
- * "asthma + COPD cohort variables"); a concept id is named from the entry's nodes.
+ * sent one (today's server always does), else made from the tool and its arguments, as the
+ * previous server's entries need ("asthma concept graph", "asthma + COPD cohort variables");
+ * a concept id is named from the entry's nodes.
  */
 export function kgLabel(entry: KgWireEntry): string {
   if (entry.label) return entry.label
@@ -119,8 +120,8 @@ export function kgLabel(entry: KgWireEntry): string {
 }
 
 /** Each entry of the API's `kg` that has something to draw, labelled (kgLabel). A
- * call may know a concept only by id (get_concept_connections doesn't name the one it
- * was asked about): if another call names it, the label uses the name. */
+ * call may know a concept only by id (the previous server's get_concept_connections doesn't name the one it
+ * was asked about; explain_concept does): if another call names it, the label uses the name. */
 export function kgParts(value: unknown): KgPart[] {
   if (!Array.isArray(value)) return []
   const named = new Map((fromKgList(value)?.nodes ?? []).filter((n) => n.label !== n.id).map((n) => [n.id, n.label]))

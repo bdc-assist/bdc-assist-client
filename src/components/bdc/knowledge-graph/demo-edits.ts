@@ -1,7 +1,7 @@
 import { edgeId, fromKgList, type KgEdge, type KgGraph, type KgNode } from '@/kg'
 
 // A stand-in for the agent that would change a graph from the tool view's chat. It knows one
-// edit, "expand asthma": add asthma's related concepts, from the stub server's concept_connections fixture (a
+// edit, "expand asthma": add asthma's related concepts, from the stub server's explain_concept fixture (a
 // real Dug result). Loaded on first use. A test fixture, not src/kg's API, hence the relative import.
 
 /** The graph's side panel has this chat only with ?graph-chat=demo in the page URL, until a real one exists
@@ -25,9 +25,9 @@ export async function demoEdit(text: string, graph: KgGraph): Promise<{ graph: K
       graph,
       reply: asthma
         ? `This demo knows one change: "${EXPAND_ASTHMA}".`
-        : 'This demo can only expand asthma: try it on a graph with asthma (the stub keyword concept_graph_2).',
+        : 'This demo can only expand asthma: try it on a graph with asthma (the stub keyword find_studies).',
     }
-  const { kg } = await import('../../../kg/fixtures/kg/concept_connections.json')
+  const { kg } = await import('../../../kg/fixtures/kg/explain_concept.json')
   const related = fromKgList(kg)
   if (!related) return { graph, reply: "Couldn't load the demo's related concepts." }
   const merged = merge(graph, related)

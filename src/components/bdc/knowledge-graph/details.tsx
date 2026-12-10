@@ -33,7 +33,7 @@ function ExternalLink({ link }: { link: KgLink }) {
 // release of a study or variable (merged releases list each versioned ID).
 function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
   if (node.type === 'term') {
-    // find_cohort_variables reports the words it searched for, not concept ids
+    // the previous server's find_cohort_variables reports the words it searched for, not concept ids
     return (
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
         <dt className="text-muted-foreground">Search term</dt>
@@ -93,7 +93,7 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
       {node.type === 'variable' && !all.length && (
         <>
           <dt className="text-muted-foreground">dbGaP</dt>
-          {/* its dbGaP page needs the study, and e.g. search_concepts doesn't give it */}
+          {/* its dbGaP page needs the study, and e.g. the previous server's search_concepts doesn't give it */}
           <dd className="text-muted-foreground">No study provided</dd>
         </>
       )}

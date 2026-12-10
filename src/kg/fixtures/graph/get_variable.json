@@ -1,0 +1,40 @@
+{
+ "nodes": [
+  {
+   "id": "phv00000479.v1.p1",
+   "label": "MF4",
+   "type": "variable",
+   "description": "relative weight, exam 1",
+   "seed": true
+  },
+  {
+   "id": "phs000007.v35.p1",
+   "label": "Framingham Cohort",
+   "type": "study"
+  },
+  {
+   "id": "UMLS:C4284036",
+   "label": "Exam",
+   "type": "concept"
+  },
+  {
+   "id": "UMLS:C4321457",
+   "label": "Examination",
+   "type": "concept"
+  }
+ ],
+ "edges": [
+  {
+   "source": "phv00000479.v1.p1",
+   "target": "phs000007.v35.p1"
+  },
+  {
+   "source": "phv00000479.v1.p1",
+   "target": "UMLS:C4284036"
+  },
+  {
+   "source": "phv00000479.v1.p1",
+   "target": "UMLS:C4321457"
+  }
+ ]
+}
