@@ -1,9 +1,20 @@
 "use client";
 
 // bdc-assist local edits (redo after re-pulling): "conversation" wording instead of
-// "thread"/"chat" in labels, no Archive item (no archived view to get one back), and a
-// tooltip with the full title on items whose title is cut off.
+// "thread"/"chat" in labels, no Archive item (no archived view to get one back), a
+// tooltip with the full title on items whose title is cut off, an Export item in an
+// item's menu, which right-clicking the item also opens, select mode (tick boxes instead
+// of opening, no New conversation or item menus, a bar to export the ticked ones; Esc leaves),
+// date groups (Today ... months) by the latest saved message, read from storage, a
+// Regenerate title item in the item menu, and the first question as the label until the
+// model titles a new conversation.
 
+import { exportConversations } from "@/components/bdc/conversation-transfer";
+import { dateGroupLabel, lastActivity } from "@/lib/conversation-dates";
+import { messagesKey } from "@/lib/conversation-storage";
+import { conversationStorage, regenerateTitle } from "@/lib/conversations";
+import { untitledLabel } from "@/lib/title";
+import { useConversationSelection } from "@/lib/conversation-selection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,10 +33,12 @@ import {
   useAuiState,
 } from "@assistant-ui/react";
 import {
+  DownloadIcon,
   Loader2Icon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  RefreshCwIcon,
   SearchIcon,
   TrashIcon,
 } from "lucide-react";
@@ -44,15 +57,61 @@ import {
 export const ThreadList: FC = () => {
   const [search, setSearch] = useState("");
   const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0);
+  const selecting = useConversationSelection((s) => s.selecting);
 
   return (
     <ThreadListRoot>
-      <ThreadListNew />
+      {!selecting && <ThreadListNew />}
       {hasThreads && (
         <ThreadListSearch value={search} onValueChange={setSearch} />
       )}
       <ThreadListItems searchQuery={hasThreads ? search : ""} />
+      {selecting && <ThreadListSelectBar />}
     </ThreadListRoot>
+  );
+};
+
+// bdc-assist local edit: select mode's bar, under the list. Ticks hidden by the search count
+// too; Esc leaves select mode.
+const ThreadListSelectBar: FC = () => {
+  const selected = useConversationSelection((s) => s.selected);
+  const cancel = useConversationSelection((s) => s.cancel);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") cancel();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [cancel]);
+
+  const action =
+    "hover:bg-background/15 hover:text-background h-6 px-2 text-xs";
+  return (
+    <div
+      role="toolbar"
+      aria-label="Selected conversations"
+      className="bg-foreground text-background sticky bottom-1 mt-1.5 flex items-center justify-between rounded-md ps-2.5 pe-1 py-1 text-xs"
+    >
+      <span aria-live="polite">{selected.length} selected</span>
+      <span className="flex gap-0.5">
+        <Button
+          variant="ghost"
+          size="sm"
+          className={action}
+          disabled={!selected.length}
+          onClick={() => {
+            exportConversations(selected);
+            cancel();
+          }}
+        >
+          Export
+        </Button>
+        <Button variant="ghost" size="sm" className={action} onClick={cancel}>
+          Cancel
+        </Button>
+      </span>
+    </div>
   );
 };
 
@@ -116,16 +175,6 @@ export const ThreadListItems: FC<
   );
 };
 
-const dateGroupLabel = (
-  date: Date | undefined,
-  startOfToday: number,
-  startOfYesterday: number,
-): string => {
-  if (!date || date.getTime() >= startOfToday) return "Today";
-  if (date.getTime() >= startOfYesterday) return "Yesterday";
-  return "Earlier";
-};
-
 const startOfLocalDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
@@ -164,20 +213,38 @@ export type ThreadListGroup = { label: string; indices: number[] };
 
 /**
  * Filters the thread list by title and buckets the matches by last activity
- * (Today, Yesterday, Earlier). `groups` is null when no thread carries a date
+ * (Today, Yesterday, ... months). `groups` is null when no thread carries a date
  * or while the local day start is unknown during server render and hydration,
  * in which case `filteredIndices` keeps the runtime order.
  */
 export const useThreadListGroups = (searchQuery = "") => {
   const threadIds = useAuiState((s) => s.threads.threadIds);
   const threadItems = useAuiState((s) => s.threads.threadItems);
+  // bdc-assist local edit: dates come from storage, which saves a moment after these change,
+  // so a message added or a run ending re-reads (now, and again once the save has landed)
+  const isRunning = useAuiState((s) => s.thread.isRunning);
+  const messageCount = useAuiState((s) => s.thread.messages.length);
+  const [saved, setSaved] = useState(0);
+  useEffect(() => {
+    if (isRunning) return;
+    const timeout = window.setTimeout(() => setSaved((n) => n + 1), 500);
+    return () => window.clearTimeout(timeout);
+  }, [isRunning, messageCount]);
 
   const query = searchQuery.trim().toLowerCase();
   const startOfToday = useStartOfToday();
 
   return useMemo(() => {
     const itemsById = new Map(threadItems.map((item) => [item.id, item]));
-    const dates = threadIds.map((id) => itemsById.get(id)?.lastMessageAt);
+    const dates = threadIds.map((id) => {
+      const remoteId = itemsById.get(id)?.remoteId;
+      return remoteId
+        ? lastActivity(
+            remoteId,
+            conversationStorage.peek(messagesKey(remoteId)),
+          )
+        : undefined;
+    });
     const filteredIndices = threadIds
       .map((id, index) => ({ id, index }))
       .filter(
@@ -195,20 +262,14 @@ export const useThreadListGroups = (searchQuery = "") => {
       return { threadIds, filteredIndices, groups: null };
     }
 
-    const yesterday = new Date(startOfToday);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const startOfYesterday = yesterday.getTime();
+    const now = new Date(startOfToday);
     const time = (index: number) =>
       dates[index]?.getTime() ?? Number.MAX_SAFE_INTEGER;
     const sorted = [...filteredIndices].sort((a, b) => time(b) - time(a));
 
     const result: ThreadListGroup[] = [];
     for (const index of sorted) {
-      const label = dateGroupLabel(
-        dates[index],
-        startOfToday,
-        startOfYesterday,
-      );
+      const label = dateGroupLabel(dates[index], now);
       const lastGroup = result[result.length - 1];
       if (lastGroup?.label === label) {
         lastGroup.indices.push(index);
@@ -217,7 +278,7 @@ export const useThreadListGroups = (searchQuery = "") => {
       }
     }
     return { threadIds, filteredIndices, groups: result };
-  }, [threadIds, threadItems, query, startOfToday]);
+  }, [threadIds, threadItems, query, startOfToday, isRunning, messageCount, saved]);
 };
 
 const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
@@ -337,6 +398,15 @@ export const ThreadListItem: FC = () => {
   const [showTitle, setShowTitle] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef(false);
+  // bdc-assist local edit: right-click opens the item's menu too
+  const [menuOpen, setMenuOpen] = useState(false);
+  const selecting = useConversationSelection((s) => s.selecting);
+  // bdc-assist local edit: until the model titles it (after the first answer), the first question
+  const remoteId = useAuiState((s) => s.threadListItem.remoteId);
+  const untitled =
+    !title && remoteId
+      ? untitledLabel(conversationStorage.peek(messagesKey(remoteId)))
+      : undefined;
 
   useEffect(() => {
     if (isRenaming || !restoreFocusRef.current) return;
@@ -344,10 +414,17 @@ export const ThreadListItem: FC = () => {
     triggerRef.current?.focus();
   }, [isRenaming]);
 
+  if (selecting) return <ThreadListItemTick />;
+
   return (
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
       className="group hover:bg-muted focus-visible:bg-muted data-active:bg-muted has-focus-visible:bg-muted has-data-[state=open]:bg-muted relative flex h-8 items-center rounded-md transition-colors focus-visible:outline-none"
+      onContextMenu={(event) => {
+        if (isRenaming) return; // the input keeps the browser's own menu
+        event.preventDefault();
+        setMenuOpen(true);
+      }}
     >
       {isRenaming ? (
         <ThreadListItemRename
@@ -382,7 +459,9 @@ export const ThreadListItem: FC = () => {
                 data-slot="aui_thread-list-item-title"
                 className="min-w-0 flex-1 truncate"
               >
-                <ThreadListItemPrimitive.Title fallback="New conversation" />
+                <ThreadListItemPrimitive.Title
+                  fallback={untitled ?? "New conversation"}
+                />
               </span>
               {isRunning && <span className="sr-only">Running</span>}
             </ThreadListItemPrimitive.Trigger>
@@ -392,7 +471,11 @@ export const ThreadListItem: FC = () => {
           </TooltipContent>
         </Tooltip>
       )}
-      <ThreadListItemMore onRename={() => setIsRenaming(true)} />
+      <ThreadListItemMore
+        onRename={() => setIsRenaming(true)}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+      />
     </ThreadListItemPrimitive.Root>
   );
 };
@@ -463,9 +546,51 @@ const ThreadListItemRename: FC<{
   );
 };
 
-const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
+// bdc-assist local edit: an item in select mode, a tick box; clicking ticks instead of opening.
+// A new conversation has nothing saved to export yet.
+const ThreadListItemTick: FC = () => {
+  const remoteId = useAuiState((s) => s.threadListItem.remoteId);
+  const ticked = useConversationSelection(
+    (s) => !!remoteId && s.selected.includes(remoteId),
+  );
+  const toggle = useConversationSelection((s) => s.toggle);
   return (
-    <ThreadListItemMorePrimitive.Root sharedFocusGroup>
+    <label
+      data-slot="aui_thread-list-item"
+      className={cn(
+        "hover:bg-muted flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm",
+        !remoteId && "cursor-default opacity-50",
+      )}
+    >
+      <input
+        type="checkbox"
+        className="accent-foreground size-3.5 shrink-0"
+        checked={ticked}
+        disabled={!remoteId}
+        onChange={() => remoteId && toggle(remoteId)}
+      />
+      <span className="min-w-0 flex-1 truncate">
+        <ThreadListItemPrimitive.Title fallback="New conversation" />
+      </span>
+    </label>
+  );
+};
+
+const ThreadListItemMore: FC<{
+  onRename: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}> = ({ onRename, open, onOpenChange }) => {
+  // bdc-assist local edit: Regenerate title and Export; a new conversation has nothing saved
+  // to title or export yet
+  const remoteId = useAuiState((s) => s.threadListItem.remoteId);
+  const aui = useAui();
+  return (
+    <ThreadListItemMorePrimitive.Root
+      sharedFocusGroup
+      open={open}
+      onOpenChange={onOpenChange}
+    >
       <ThreadListItemMorePrimitive.Trigger asChild>
         <Button
           variant="ghost"
@@ -492,6 +617,30 @@ const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
           <PencilIcon className="size-4" />
           Rename
         </ThreadListItemMorePrimitive.Item>
+        {remoteId && (
+          <ThreadListItemMorePrimitive.Item
+            data-slot="aui_thread-list-item-more-item"
+            className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
+            onSelect={() =>
+              void regenerateTitle(remoteId, (title) =>
+                aui.threadListItem.rename(title),
+              )
+            }
+          >
+            <RefreshCwIcon className="size-4" />
+            Regenerate title
+          </ThreadListItemMorePrimitive.Item>
+        )}
+        {remoteId && (
+          <ThreadListItemMorePrimitive.Item
+            data-slot="aui_thread-list-item-more-item"
+            className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
+            onSelect={() => exportConversations([remoteId])}
+          >
+            <DownloadIcon className="size-4" />
+            Export
+          </ThreadListItemMorePrimitive.Item>
+        )}
         <ThreadListItemPrimitive.Delete asChild>
           <ThreadListItemMorePrimitive.Item
             data-slot="aui_thread-list-item-more-item"
