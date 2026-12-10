@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# helm dependency build
+chart/charts/
+chart/Chart.lock
