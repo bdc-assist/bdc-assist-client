@@ -40,6 +40,13 @@ describe('historyOf', () => {
     expect(historyOf([long])[0].content).toHaveLength(20_000)
     expect(historyOf(Array.from({ length: 300 }, () => q))).toHaveLength(200)
   })
+
+  it('over 200 messages, keeps the first question and the latest 199', () => {
+    const turns = Array.from({ length: 300 }, (_, i) => msg(i % 2 ? 'assistant' : 'user', { type: 'text', text: `m${i}` }))
+    const history = historyOf(turns)
+    expect(history).toHaveLength(200)
+    expect(history.map((m) => m.content)).toEqual(['m0', ...Array.from({ length: 199 }, (_, i) => `m${101 + i}`)])
+  })
 })
 
 describe('requestTitle', () => {

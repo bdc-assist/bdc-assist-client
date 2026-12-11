@@ -15,9 +15,11 @@ const MAX_CHARS = 20_000
 const MAX_MESSAGES = 200
 
 /** The request's chat history: each user and assistant message's text parts joined, none for
- * data parts; messages without text are left out. */
+ * data parts; messages without text are left out. Over the server's limit, the first question
+ * and the latest messages: the server keeps the last ones, and titles from the first question
+ * and the latest. */
 export function historyOf(messages: readonly TitleMessage[]) {
-  return messages
+  const history = messages
     .filter((m) => m.role === 'user' || m.role === 'assistant')
     .map((m) => ({
       role: m.role,
@@ -27,7 +29,10 @@ export function historyOf(messages: readonly TitleMessage[]) {
         .slice(0, MAX_CHARS),
     }))
     .filter((m) => m.content.trim())
-    .slice(0, MAX_MESSAGES)
+  if (history.length <= MAX_MESSAGES) return history
+  const first = history.findIndex((m) => m.role === 'user')
+  const latest = history.slice(-(MAX_MESSAGES - 1))
+  return first === -1 || first >= history.length - latest.length ? history.slice(-MAX_MESSAGES) : [history[first], ...latest]
 }
 
 /** The model's title for `messages`; throws when there's none to be had. */
