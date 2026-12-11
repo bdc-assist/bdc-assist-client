@@ -6,13 +6,14 @@ documents the API as it is; this file is the target it moves towards. Items mark
 
 ## 1. What the data guarantees
 
-Four node types and three edge types, nothing else:
+Four node types and three edge types, nothing else (today's Dug server never sends a
+`term`; saved conversations from the previous one still hold them):
 
 | Edge | Stated by |
 |---|---|
-| variable → concept (or term) | concept_graph, cohort_variables, search_concepts |
-| variable → study | concept_graph, cohort_variables |
-| concept → concept, with predicates: an **inter-concept link** | concept_connections |
+| variable → concept (or term) | find_studies, find_cohort, find_variables, get_variable; previous server: get_concept_graph, find_cohort_variables, search_concepts |
+| variable → study | find_studies, find_cohort, find_variables, get_variable; previous server: get_concept_graph, find_cohort_variables |
+| concept → concept, with predicates: an **inter-concept link** | explain_concept; previous server: get_concept_connections |
 
 So a concept reaches a study **only** through variables, and a study is never linked to
 anything but variables. Views can rely on this.
@@ -28,7 +29,7 @@ inference. The rules:
   when several calls returned it
 
 Whether a view shows a particular collapse is a design choice, not a correctness one.
-Example: concept–concept bundles are meaningless for search_concepts (every concept
+Example: concept–concept bundles are meaningless for the previous Dug server's search_concepts (every concept
 shares almost every variable), which is why those concepts are grouped instead.
 
 ## 2. Shape model
@@ -49,10 +50,11 @@ Computed on the graph being shown (the source picked, grouped or not), **before*
 
 | Typical shape | From | seeds | variables | studies | inter-concept links |
 |---|---|---|---|---|---|
-| Concept → variable → study | concept_graph | 1+ concepts | ✓ | ✓ | |
-| Same, with search terms | cohort_variables | 2+ terms | ✓ | ✓ | |
-| Concepts and variables | search_concepts | 0 | ✓ | | |
-| Concept star | concept_connections | 1 | | | ✓ |
+| Concept → variable → study | find_studies, find_variables, find_cohort (concepts as seeds) | 1+ concepts | ✓ | ✓ | |
+| Variable → its study and concepts | get_variable | 1 variable | ✓ | ✓ | |
+| Same, with search terms | previous server: find_cohort_variables | 2+ terms | ✓ | ✓ | |
+| Concepts and variables | previous server: search_concepts | 0 | ✓ | | |
+| Concept star | explain_concept (previous server: get_concept_connections) | 1 | | | ✓ |
 | Mixed | several calls in "All results" | any | any | any | any |
 
 `viewChoices(graph) → { views: Record<View, true | reason>, default: View }`
@@ -121,7 +123,7 @@ in views/graph.ts):
 on what it leaves out (the notes were dropped 2026-10-15). Only Radial and
 Force show inter-concept links.
 
-**Terms:** a term is a search word from find_cohort_variables. Dug links variables to a
+**Terms:** a term is a search word from the previous Dug server's find_cohort_variables. Dug links variables to a
 term just as it links them to a concept, so a term goes wherever a view places
 concepts (`isConceptOrTerm`) and is drawn tinted: a pale amber fill with an amber
 border (§4). Terms are always seeds, so they also get the seed marks.
@@ -151,7 +153,7 @@ the variables between them.
 - **Clicking a bundle** focuses the concept × study pair, the same as a Flow band, and the details list its variables. A bundle doesn't expand in place:
   that would add nodes and move the layout. The toggle is how you see all variables.
 - **Variables without a study** bundle to the "No study provided" placeholder.
-- **Graphs without studies** (search_concepts) bundle too: every concept links to the
+- **Graphs without studies** (the previous server's search_concepts) bundle too: every concept links to the
   placeholder, as wide as its variables. Same behaviour everywhere (decided 2026-10-14,
   over showing variables with the checkbox greyed out).
 - **Not drawn by default:** the blue ramp (variable weight) and halos on shared
@@ -191,7 +193,7 @@ the variables between them.
     studies come first. Shared rows get the halo on their header.
   - Clicking a cell focuses that concept × study pair; clicking a header focuses that
     study or concept.
-  - Concepts with no variables (e.g. from concept_connections) aren't drawn and get a
+  - Concepts with no variables (e.g. from explain_concept) aren't drawn and get a
     "not shown" note.
 
 ## 4. Visual grammar
@@ -312,10 +314,11 @@ type KgFocus = { node: string } | { concept: string; study: string }
   calls' seeds. "Show" picks one call's graph or the merged "All results".
 - **Shape:** worked out from the graph shown (§2). Views are never chosen per tool.
 - **A search term and a concept are separate seeds,** even when they mean the same
-  thing. A cohort_variables call plus a concept_graph call give four seeds (`asthma`,
+  thing. A previous-server find_cohort_variables call plus a get_concept_graph call give four seeds (`asthma`,
   `COPD`, asthma, chronic obstructive pulmonary disease). A study is then "shared"
-  between the term asthma and the concept asthma. The fix is to ask Dug which concept
-  each search term resolved to; until then, "shared" stays as it is. Matching on labels
+  between the term asthma and the concept asthma. Today's server has no terms: find_cohort seeds the concepts its search words resolved to,
+  so this only shows in saved conversations. The fix was to ask Dug which concept
+  each search term resolved to; for those saved ones, "shared" stays as it is. Matching on labels
   isn't an option: "COPD" ≠ "chronic obstructive pulmonary disease", and terms are never
   merged by name.
   - **Meanwhile:** the bundle between the term and the concept already shows their
@@ -329,8 +332,8 @@ type KgFocus = { node: string } | { concept: string; study: string }
       goes against keeping terms separate.
 
     The lean is (a): it keeps both nodes and states only what Dug says.
-- **Disconnected parts:** separate calls can give separate pieces (e.g. concept_graph
-  with concept_connections). Radial gives each piece its own centre, its seeds (or,
+- **Disconnected parts:** separate calls can give separate pieces (e.g. find_variables
+  with explain_concept: body mass index and asthma share no node). Radial gives each piece its own centre, its seeds (or,
   without seeds, its concepts), and puts the pieces side by side: seeded pieces first,
   then the bigger, each as wide as √(its nodes) (`arrangeRadial`, views/radial.ts). Force
   starts from that and packs its pieces side by side the same way.
@@ -341,11 +344,12 @@ type KgFocus = { node: string } | { concept: string; study: string }
 
 ## 7. Questions for Dug
 
-- `study_id` for search_concepts variables.
+- `study_id` for the previous server's search_concepts variables. (Today's server gives every variable a study.)
 - Real concept categories.
 - Which concept or concepts each find_cohort_variables search term resolved to (§6).
-- get_concept_connections' seed has its id as its label (check the real API against the
-  stub).
+  (Answered: today's find_cohort returns its resolved concepts as seeds.)
+- get_concept_connections' seed has its id as its label. (Answered: today's explain_concept
+  names its seed.)
 - Are results capped per call, and how?
 
 ## 8. Build order

@@ -70,7 +70,7 @@ export function studyList(graph: KgGraph): ListStudy[] {
 }
 
 /** The graph's concepts and search terms, the ones asked about (seeds) first, then in
- * graph order: the list for a graph without variables (e.g. get_concept_connections),
+ * graph order: the list for a graph without variables (e.g. explain_concept),
  * where studyList has nothing. */
 export function conceptList(graph: KgGraph): KgNode[] {
   const concepts = graph.nodes.filter((n) => isConceptOrTerm(n.type))

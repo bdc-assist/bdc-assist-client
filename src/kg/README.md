@@ -55,10 +55,10 @@ type KgNode = {
   id: string                       // concept CURIE, search word, dbGaP variable or study accession (with version)
   label: string
   type: 'concept' | 'term' | 'variable' | 'study'  // term: a search word standing in for a concept
-                                                   // (find_cohort_variables): no link, no category
+                                                   // (the previous server's find_cohort_variables): no link, no category
   concept_type?: string            // concepts: Dug's biolink category, verbatim
   seed?: true                      // a call asked about it (any call's `seeds`): what the user asked about
-  description?: string             // Dug's, verbatim (search_concepts variables have one)
+  description?: string             // Dug's, verbatim (the previous server's search_concepts variables have one)
   related_concepts_count?: number  // variables: how many other concepts it links to
   grouped?: KgNode[]               // after groupSynonyms: the concepts merged into this node
   versions?: string[]              // after collapseVersions: the versioned ids merged into this node

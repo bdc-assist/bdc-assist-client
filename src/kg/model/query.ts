@@ -54,7 +54,7 @@ export function lookup(graph: KgGraph): Lookup {
 }
 
 /** The concept → concept edges: relationships between concepts (e.g. from
- * get_concept_connections), as opposed to variables' links. */
+ * explain_concept), as opposed to variables' links. */
 export function relations(graph: KgGraph): KgEdge[] {
   const { type } = lookup(graph)
   return graph.edges.filter((e) => type.get(e.source) === 'concept' && type.get(e.target) === 'concept')

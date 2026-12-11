@@ -106,7 +106,7 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
   )
 
   if (!groups.length) {
-    // no variables (e.g. concept_connections): just the concepts, the ones asked about first
+    // no variables (e.g. explain_concept): just the concepts, the ones asked about first
     return (
       <ul aria-label="Concepts" className="divide-y">
         {conceptList(graph).map((concept) => (
@@ -126,7 +126,7 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
   }
 
   if (groups.length === 1 && !groups[0].study) {
-    // no studies at all (e.g. search_concepts): a heading per concept instead
+    // no studies at all (e.g. the previous server's search_concepts): a heading per concept instead
     return (
       <ul aria-label="Concepts and their variables" className="divide-y">
         {groups[0].byConcept.map(({ concept, variables: vs }) => {
@@ -159,7 +159,7 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
   return (
     <ul aria-label="Studies, their concepts and variables" className="divide-y">
       {groups.map(({ study: real, variables, byConcept }) => {
-        // variables whose study Dug didn't provide (e.g. search_concepts): the "No study provided"
+        // variables whose study Dug didn't provide (e.g. the previous server's search_concepts): the "No study provided"
         // placeholder, last, outlined in grey; it focuses like a study
         const study = real ?? NO_STUDY_NODE
         return (

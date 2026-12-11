@@ -1,5 +1,7 @@
 import type { AsyncStorageLike } from '@assistant-ui/core/react'
 
+import type { ExportedConversation, StoredMessages, StoredThread } from '@/lib/conversation-export'
+
 // Saved conversations stay in the browser. assistant-ui's localStorage thread-list adapter keeps
 // the list at `${STORAGE_PREFIX}threads` and each conversation's messages at
 // `${STORAGE_PREFIX}messages:<id>`; this is the storage it writes through.
@@ -155,4 +157,61 @@ export function createConversationStorage(storage: Storage | null): Conversation
       return n
     },
   }
+}
+
+/** The list of saved conversations (the adapter's key for it). */
+export const THREADS_KEY = `${STORAGE_PREFIX}threads`
+
+/** What import needs of the thread-list adapter: `initialize` lists a conversation first,
+ * `rename` titles it. Going through it queues these writes with the adapter's own. */
+export type ThreadAdapter = {
+  initialize(remoteId: string): Promise<unknown>
+  rename(remoteId: string, title: string): Promise<void>
+}
+
+const parsed = (raw: string | null): unknown => {
+  try {
+    return raw === null ? null : JSON.parse(raw)
+  } catch {
+    return null
+  }
+}
+const savedList = (storage: Pick<ConversationStorage, 'peek'>): StoredThread[] => {
+  const list = parsed(storage.peek(THREADS_KEY))
+  return Array.isArray(list) ? list.filter((t) => typeof t?.remoteId === 'string') : []
+}
+
+/** Saved conversations with their messages, as export takes them: all of them in list order, or
+ * `remoteIds` in that order. Left out: archived ones (the app has no view of them) and ones with
+ * no saved messages. Unsaved values count, so what's exported is what's shown. */
+export function readConversations(
+  storage: Pick<ConversationStorage, 'peek'>,
+  remoteIds?: readonly string[],
+): ExportedConversation[] {
+  const list = savedList(storage).filter((t) => (t.status ?? 'regular') === 'regular')
+  const threads = remoteIds ? remoteIds.flatMap((id) => list.find((t) => t.remoteId === id) ?? []) : list
+  return threads.flatMap((thread) => {
+    const messages = parsed(storage.peek(messagesKey(thread.remoteId))) as StoredMessages | null
+    return Array.isArray(messages?.messages) ? [{ thread, messages }] : []
+  })
+}
+
+/** Saves the conversations that aren't here yet (by id, archived ones included) at the top of
+ * the list, in their order, and counts what was added and skipped. Each one's messages are
+ * written before its list entry, so a listed conversation has them. A full storage keeps the
+ * writes in memory, as for any other. */
+export async function importConversations(
+  storage: ConversationStorage,
+  adapter: ThreadAdapter,
+  conversations: readonly ExportedConversation[],
+): Promise<{ added: number; skipped: number }> {
+  const here = new Set(savedList(storage).map((t) => t.remoteId))
+  const added = conversations.filter((c) => !here.has(c.thread.remoteId))
+  // initialize puts each one first, so the last goes in first
+  for (const { thread, messages } of [...added].reverse()) {
+    await storage.setItem(messagesKey(thread.remoteId), JSON.stringify(messages))
+    await adapter.initialize(thread.remoteId)
+    if (thread.title) await adapter.rename(thread.remoteId, thread.title)
+  }
+  return { added: added.length, skipped: conversations.length - added.length }
 }

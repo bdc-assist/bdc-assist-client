@@ -1,7 +1,7 @@
 // The knowledge graph the views draw: the API's per-call `kg` graphs merged into one
 // (see fromKgList in wire.ts).
 
-/** A term is a search word standing in for a concept (find_cohort_variables): its id is
+/** A term is a search word standing in for a concept (the previous server's find_cohort_variables): its id is
  * the word, and it has no link or category. */
 export type KgNodeType = 'concept' | 'term' | 'variable' | 'study'
 
@@ -14,14 +14,14 @@ export type KgNode = {
   type: KgNodeType
   concept_type?: string // concepts: Dug's category, verbatim
   seed?: true // a call asked about it (the API's `seeds`): what the user asked about, not what came back
-  description?: string // Dug's, verbatim (search_concepts variables have one)
+  description?: string // Dug's, verbatim (the previous server's search_concepts variables have one)
   related_concepts_count?: number // variables: other concepts it links to (Dug: rough relevance signal)
   grouped?: KgNode[] // after groupSynonyms: the concepts merged into this node, first first
   versions?: string[] // after collapseVersions: the versioned ids merged into this node
 }
 
 /** variable → concept, variable → study, and concept → concept (e.g. from
- * get_concept_connections) with Dug's predicates: two concepts can be related in
+ * explain_concept) with Dug's predicates: two concepts can be related in
  * more than one way (asthma — ameliorates condition, applied to treat — epinephrine). */
 export type KgEdge = { source: string; target: string; predicates?: string[] }
 
