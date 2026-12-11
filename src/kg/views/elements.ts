@@ -12,12 +12,13 @@ import { edgeId, type KgGraph } from '../model/types'
  *
  * `bundled`: no variables; instead one edge per concept and study (class `bundle`,
  * id "bundle:concept->study", data `concept`, `study`, its `variables` and their `count`).
- * A bundle's `weight` is its count over `largest` (0..1): its
- * width, in proportion. `largest` defaults to the graph's own largest bundle; pass
- * another graph's (largestBundle) to keep widths when a filter hides some.
+ * A bundle's `weight` is its count over the largest (0..1): its width, in proportion; when
+ * every bundle has the same count, there's nothing to compare, so they're all EVEN_WEIGHT
+ * (not all the widest). `range` defaults to the graph's own (bundleRange); pass another
+ * graph's to keep widths when a filter hides some.
  */
-export function toElements(graph: KgGraph, bundled = false, largest?: number): ElementDefinition[] {
-  if (bundled) return bundledElements(graph, largest ?? largestBundle(graph))
+export function toElements(graph: KgGraph, bundled = false, range?: BundleRange): ElementDefinition[] {
+  if (bundled) return bundledElements(graph, range ?? bundleRange(graph))
   const { studyOf } = lookup(graph)
   const related = new Set(relations(graph))
   const order = (id: string, type: string) => (type === 'variable' ? `${studyOf.get(id) ?? ''} ${id}` : id)
@@ -44,12 +45,24 @@ export function toElements(graph: KgGraph, bundled = false, largest?: number): E
   ]
 }
 
-/** The most variables in one bundle (concept × study) of `graph`; 0 without variables. */
-export function largestBundle(graph: KgGraph): number {
-  return bundles(graph).reduce((most, b) => Math.max(most, b.variables.length), 0)
+/** Bundles' weight when they all have the same count: the middle of the widths. */
+export const EVEN_WEIGHT = 0.5
+
+/** The fewest and most variables in one bundle (concept × study); 0 and 0 without variables. */
+export type BundleRange = { smallest: number; largest: number }
+
+/** `graph`'s BundleRange. */
+export function bundleRange(graph: KgGraph): BundleRange {
+  const counts = bundles(graph).map((b) => b.variables.length)
+  // a loop, not Math.min(...counts): spreading a very long list overflows the stack
+  let [smallest, largest] = [Infinity, 0]
+  for (const c of counts) [smallest, largest] = [Math.min(smallest, c), Math.max(largest, c)]
+  return { smallest: counts.length ? smallest : 0, largest }
 }
 
-function bundledElements(graph: KgGraph, largest: number): ElementDefinition[] {
+function bundledElements(graph: KgGraph, { smallest, largest }: BundleRange): ElementDefinition[] {
+  const weight = (count: number) =>
+    largest <= 0 ? 1 : smallest === largest ? EVEN_WEIGHT : Math.min(1, count / largest)
   const all = bundles(graph)
   const variables = new Set(graph.nodes.filter((n) => n.type === 'variable').map((n) => n.id))
   const rest: KgGraph = {
@@ -68,7 +81,7 @@ function bundledElements(graph: KgGraph, largest: number): ElementDefinition[] {
         study: b.study,
         variables: b.variables,
         count: b.variables.length,
-        weight: largest > 0 ? Math.min(1, b.variables.length / largest) : 1,
+        weight: weight(b.variables.length),
       },
       classes: 'bundle',
     })),

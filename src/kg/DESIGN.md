@@ -183,7 +183,7 @@ Each meaning gets one encoding, and each encoding means one thing in every view.
 | Category | Mid-blue `--kg-band` | a bundle: a summary of variables | Flow bands, node-link bundles |
 | Category | Solid grey line | a stated variable edge | node-link |
 | Category | Solid light-amber line (amber mixed towards the background) | an inter-concept link: concept → concept, with Dug's predicates | node-link |
-| Amount | Size / width | variable count (bundles only) | Flow band width, node-link bundle width (in proportion: the graph's largest bundle before Shared only at 1.5 × a study's radius, 12px; never below 1.5px) |
+| Amount | Size / width | variable count (bundles only) | Flow band width, node-link bundle width (in proportion: the graph's largest bundle before Shared only at 1.5 × a study's radius, 12px; never below 1.5px; all mid-width, 6px, when every bundle has the same count. A fixed scale, e.g. 2px × √count, is the alternative if relative widths keep misleading) |
 | Query | Wide halo `--kg-halo` | seed: what a call asked about, of any type | all |
 | Query | Highlighted label: `--kg-halo` behind the label text | seed | node-link, Flow, List |
 | Query | Narrow halo `--kg-halo` | shared: connects two or more seeds | node-link, Flow, List (on the swatch) |

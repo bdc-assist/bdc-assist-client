@@ -5,7 +5,7 @@ import { AMOUNTS, HALO_PAD, resolvedColors } from './marks'
 // node sizes (px across): a bundle's width is scaled from them
 const SIZE = { concept: 24, study: 16, variable: 12 } as const
 // a bundle (toElements' `weight`, 0..1): in proportion to its variables, the graph's largest at
-// 1.5 × a study's radius (bundles end at studies, the smaller of their two nodes); never below
+// 1.5 × a study's radius (when all have the same count, half that) (bundles end at studies, the smaller of their two nodes); never below
 // `min`, so a thin one is still visible, clickable, and wider than a plain edge
 const BUNDLE_WIDTH = { min: 1.5, max: (SIZE.study / 2) * 1.5 } as const
 

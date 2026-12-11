@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { largestBundle, toElements } from './elements'
+import { bundleRange, EVEN_WEIGHT, toElements } from './elements'
 import { ASTHMA, CAMP, STUDIES } from '../test-fixtures'
 import type { KgGraph } from '../model/types'
 
@@ -74,14 +74,22 @@ describe('toElements', () => {
 
     it('weights bundles in proportion: their variables over the largest bundle', () => {
       const weight = (es: typeof els, id: string) => es.find((e) => e.data.id === id)?.data.weight
-      expect(largestBundle(graph)).toBe(2)
+      expect(bundleRange(graph)).toEqual({ smallest: 1, largest: 2 })
       expect(weight(els, 'bundle:C->S')).toBe(1) // 2 variables: the largest
       expect(weight(els, 'bundle:C->T')).toBe(0.5) // 1 variable: half
-      // another graph's largest (before a filter): this graph's bundles scale to it
-      expect(weight(toElements(graph, true, 8), 'bundle:C->S')).toBe(0.25)
-      // every bundle one variable: all the largest
+      // another graph's range (before a filter): this graph's bundles scale to it
+      expect(weight(toElements(graph, true, { smallest: 1, largest: 8 }), 'bundle:C->S')).toBe(0.25)
+    })
+
+    it('draws bundles mid-width when they all have the same count: nothing to compare', () => {
+      const bundleWeights = (es: typeof els) => es.filter((e) => e.classes === 'bundle').map((e) => e.data.weight)
       const single = toElements({ ...graph, edges: graph.edges.filter((e) => e.source !== 'w') }, true)
-      expect(single.filter((e) => e.classes === 'bundle').map((e) => e.data.weight)).toEqual([1, 1])
+      expect(bundleWeights(single)).toEqual([EVEN_WEIGHT, EVEN_WEIGHT])
+      // real asthma studies: 3 variables each
+      expect(new Set(bundleWeights(toElements(STUDIES, true)))).toEqual(new Set([EVEN_WEIGHT]))
+      // even before a filter, so still even after it
+      expect(bundleWeights(toElements(graph, true, { smallest: 2, largest: 2 }))).toEqual([EVEN_WEIGHT, EVEN_WEIGHT])
+      expect(bundleRange({ nodes: [], edges: [] })).toEqual({ smallest: 0, largest: 0 })
     })
   })
 })
