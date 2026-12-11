@@ -1,5 +1,5 @@
 import { lookup, variableWeights } from './query'
-import { isConceptOrTerm, type KgGraph, type KgNode } from './types'
+import { type KgGraph, type KgNode } from './types'
 
 export type ListVariable = {
   variable: KgNode
@@ -29,7 +29,7 @@ export type ListStudy = {
  */
 export function studyList(graph: KgGraph): ListStudy[] {
   const { byId, studyOf, conceptsOf: conceptIdsOf } = lookup(graph)
-  const conceptOrder = new Map(graph.nodes.filter((n) => isConceptOrTerm(n.type)).map((n, i) => [n.id, i]))
+  const conceptOrder = new Map(graph.nodes.filter((n) => n.type === 'concept').map((n, i) => [n.id, i]))
   const weights = variableWeights(graph)
   const conceptsOf = (id: string) => (conceptIdsOf.get(id) ?? []).map((c) => byId.get(c)!)
   const inOrder = (cs: KgNode[]) => [...new Set(cs)].sort((a, b) => conceptOrder.get(a.id)! - conceptOrder.get(b.id)!)
@@ -69,10 +69,10 @@ export function studyList(graph: KgGraph): ListStudy[] {
     )
 }
 
-/** The graph's concepts and search terms, the ones asked about (seeds) first, then in
+/** The graph's concepts, the ones asked about (seeds) first, then in
  * graph order: the list for a graph without variables (e.g. explain_concept),
  * where studyList has nothing. */
 export function conceptList(graph: KgGraph): KgNode[] {
-  const concepts = graph.nodes.filter((n) => isConceptOrTerm(n.type))
+  const concepts = graph.nodes.filter((n) => n.type === 'concept')
   return [...concepts.filter((n) => n.seed), ...concepts.filter((n) => !n.seed)]
 }

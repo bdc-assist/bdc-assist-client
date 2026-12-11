@@ -38,10 +38,8 @@ const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one 
 // counts what the views draw: grouped (versions and synonyms merged) or not
 function summary(g: KgGraph) {
   const count = (t: KgNode['type']) => g.nodes.filter((n) => n.type === t).length
-  const [concepts, terms] = [count('concept'), count('term')]
   return [
-    ...(concepts || !terms ? [counted(concepts, 'concept', 'concepts')] : []),
-    ...(terms ? [counted(terms, 'search term', 'search terms')] : []),
+    counted(count('concept'), 'concept', 'concepts'),
     counted(count('variable'), 'variable', 'variables'),
     counted(count('study'), 'study', 'studies'),
   ].join(' · ')

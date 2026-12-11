@@ -12,7 +12,6 @@ export {
   type KgWireNode,
 } from './model/wire'
 export {
-  isConceptOrTerm,
   NO_STUDY,
   NO_STUDY_LABEL,
   NO_STUDY_NODE,

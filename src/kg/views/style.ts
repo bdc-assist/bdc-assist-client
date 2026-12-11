@@ -33,7 +33,7 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       },
     },
     {
-      selector: 'node[type = "concept"], node[type = "term"]',
+      selector: 'node[type = "concept"]',
       style: {
         'background-color': c.concept,
         width: SIZE.concept,
@@ -42,11 +42,6 @@ export function styleFor(el: HTMLElement): StylesheetJson {
         'font-weight': 'bold',
         'text-max-width': '200px',
       },
-    },
-    {
-      // a search word standing in for a concept: tinted, with a border in the concept colour
-      selector: 'node[type = "term"]',
-      style: { 'background-color': c.term, 'border-width': 2, 'border-color': c.concept },
     },
     {
       selector: 'node[type = "variable"]',
@@ -117,7 +112,7 @@ export function styleFor(el: HTMLElement): StylesheetJson {
     { selector: 'node.bridge[type = "study"], node[?seed][type = "study"]', style: { 'underlay-shape': 'round-rectangle' } },
     { selector: '.faded', style: { opacity: AMOUNTS.faded } },
     {
-      // the focus: a ring outside the node, leaving the border to the node's type (terms)
+      // the focus: a ring outside the node
       selector: 'node:selected',
       style: { 'outline-width': 2, 'outline-color': c.selected, 'outline-offset': 3, 'outline-opacity': 1 },
     },

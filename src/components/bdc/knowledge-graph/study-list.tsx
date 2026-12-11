@@ -88,7 +88,7 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
     </ul>
   )
   // a concept's row: picks `pick` (the concept, or its pair with a study); its mark, its
-  // name ("(search term)" for a term), then `after`
+  // name, then `after`
   const conceptButton = (
     concept: KgNode,
     pick: KgFocus,
@@ -98,9 +98,8 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
     { title, heading = false }: { title?: string; heading?: boolean } = {},
   ) => (
     <button type="button" title={title} onClick={() => onPick(pick)} aria-current={selected || undefined} {...row(selected, dim)}>
-      <ConceptMark concept={concept} shared={shared.has(concept.id)} />
+      <ConceptMark shared={shared.has(concept.id)} />
       <NodeLabel node={concept} className={heading ? 'truncate font-medium' : ''} />
-      {concept.type === 'term' && <span className="text-muted-foreground shrink-0">(search term)</span>}
       {after}
     </button>
   )

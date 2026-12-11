@@ -6,7 +6,7 @@ import { edgeId, type KgEdge, type KgGraph, type KgNode, type KgNodeType } from 
 export type KgWireNode = {
   id: string
   name?: string
-  type?: string // the node's role (concept | term | variable | study)
+  type?: string // the node's role (concept | variable | study)
   category?: string // today: "Study" | "StudyVariable" for those, else the concept's category
   description?: string
   attributes?: { related_concepts_count?: number } & Record<string, unknown> // proposed
@@ -23,7 +23,7 @@ export type KgWireEntry = {
   edges: KgWireEdge[]
 }
 
-const TYPES: readonly string[] = ['concept', 'term', 'variable', 'study'] satisfies KgNodeType[]
+const TYPES: readonly string[] = ['concept', 'variable', 'study'] satisfies KgNodeType[]
 
 /** The role of a wire node: its `type` if it names one we draw, else from
  * `category` ("Study", "StudyVariable"); anything else is a concept. */

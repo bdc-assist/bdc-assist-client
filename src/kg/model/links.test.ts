@@ -3,15 +3,30 @@ import { describe, expect, it } from 'vitest'
 // every CURIE prefix Dug can return, per biolink category (from the Dug team)
 import dugPrefixes from '../fixtures/dug_curie_prefixes.json'
 import { conceptLink, nodeLinks } from './links'
-import { CHD as COLLAPSED, chd as RAW } from '../test-fixtures'
+import { collapseVersions } from './collapse'
+import { ASTHMA, CAMP, MF4, STUDIES } from '../test-fixtures'
 import type { KgGraph } from './types'
 const DBGAP = 'https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin'
 const node = (g: KgGraph, id: string) => g.nodes.find((n) => n.id === id)!
 
+// a variable and its study in two releases (participant sets p15 and p12), merged
+const COLLAPSED = collapseVersions({
+  nodes: [
+    { id: 'phv00001546.v1.p15', label: 'FC219', type: 'variable' },
+    { id: 'phv00001546.v1.p12', label: 'FC219', type: 'variable' },
+    { id: 'phs000007.v34.p15', label: 'Framingham Cohort', type: 'study' },
+    { id: 'phs000007.v31.p12', label: 'Framingham Cohort', type: 'study' },
+  ],
+  edges: [
+    { source: 'phv00001546.v1.p15', target: 'phs000007.v34.p15' },
+    { source: 'phv00001546.v1.p12', target: 'phs000007.v31.p12' },
+  ],
+})
+
 describe('nodeLinks', () => {
-  it('links a study release to its study page', () => {
-    expect(nodeLinks(node(RAW, 'phs000007.v34.p15'), RAW)).toEqual([
-      { label: 'phs000007.v34.p15', url: `${DBGAP}/study.cgi?study_id=phs000007.v34.p15` },
+  it('links a study release to its study page (real asthma studies)', () => {
+    expect(nodeLinks(node(STUDIES, CAMP), STUDIES)).toEqual([
+      { label: CAMP, url: `${DBGAP}/study.cgi?study_id=${CAMP}` },
     ])
   })
 
@@ -22,9 +37,9 @@ describe('nodeLinks', () => {
     ])
   })
 
-  it('links a variable to its page in its study release', () => {
-    expect(nodeLinks(node(RAW, 'phv00001546.v1.p12'), RAW)).toEqual([
-      { label: 'phv00001546.v1.p12', url: `${DBGAP}/variable.cgi?study_id=phs000007.v31.p12&phv=1546` },
+  it('links a variable to its page in its study release (real MF4)', () => {
+    expect(nodeLinks(node(MF4, 'phv00000479.v1.p1'), MF4)).toEqual([
+      { label: 'phv00000479.v1.p1', url: `${DBGAP}/variable.cgi?study_id=phs000007.v35.p1&phv=479` },
     ])
   })
 
@@ -52,15 +67,10 @@ describe('nodeLinks', () => {
     ])
   })
 
-  it('links a concept to its ontology page', () => {
-    expect(nodeLinks(node(RAW, 'MONDO:0005453'), RAW)).toEqual([
-      { label: 'MONDO:0005453', url: 'https://purl.obolibrary.org/obo/MONDO_0005453' },
+  it('links a concept to its ontology page (real asthma studies)', () => {
+    expect(nodeLinks(node(STUDIES, ASTHMA), STUDIES)).toEqual([
+      { label: ASTHMA, url: 'https://purl.obolibrary.org/obo/MONDO_0004979' },
     ])
-  })
-
-  it('gives a search term no link', () => {
-    const term = { id: 'asthma', label: 'asthma', type: 'term' as const }
-    expect(nodeLinks(term, { nodes: [term], edges: [] })).toEqual([])
   })
 })
 

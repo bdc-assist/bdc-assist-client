@@ -1,27 +1,32 @@
 import { describe, expect, it } from 'vitest'
 
 import { flowData } from './flow'
-import { CHD, SEARCH, TWO } from '../test-fixtures'
+import { ASTHMA, CAMP, COPD, COPD_EARLY, ICARE, MIXED, ROMICAT, STUDIES } from '../test-fixtures'
 import { NO_STUDY } from '../model/types'
 
 describe('flowData', () => {
-  it('one concept: a link to each study, as wide as its variables', () => {
-    const { nodes, links } = flowData(CHD)
-    expect(nodes.map((n) => n.node.type).filter((t) => t === 'study')).toHaveLength(7)
-    expect(links).toHaveLength(7)
-    expect(links.every((l) => l.source === 'MONDO:0005453')).toBe(true)
+  it('one concept: a link to each study, as wide as its variables (real asthma studies)', () => {
+    const { nodes, links } = flowData(STUDIES)
+    expect(nodes.map((n) => n.node.type).filter((t) => t === 'study')).toHaveLength(5)
+    expect(links).toHaveLength(5)
+    expect(links.every((l) => l.source === ASTHMA)).toBe(true)
     expect(links.reduce((a, l) => a + l.variables.length, 0)).toBe(15)
-    expect(links.find((l) => l.target === 'phs000007')?.variables.sort()).toEqual(['phv00001350', 'phv00001546'])
+    expect(links.find((l) => l.target === CAMP)?.variables.sort()).toEqual([
+      'phs004733_AA129.v1.p1',
+      'phs004733_AA131.v1.p1',
+      'phs004733_AA141C.v1.p1',
+    ])
   })
 
-  it('two concepts: shared studies get a link from each', () => {
-    const { links } = flowData(TWO)
+  it('several concepts: shared studies get a link from each (real asthma + COPD)', () => {
+    const { links } = flowData(MIXED)
     const into = (study: string) => links.filter((l) => l.target === study).map((l) => l.source).sort()
-    expect(into('phs000007')).toEqual(['MONDO:0004979', 'MONDO:0005002'])
-    expect(into('phs000280')).toEqual(['MONDO:0004979', 'MONDO:0005002'])
+    expect(into(ROMICAT)).toEqual([ASTHMA, COPD])
+    expect(into(ICARE)).toEqual([ASTHMA, COPD_EARLY])
+    expect(into(CAMP)).toEqual([ASTHMA])
     // every variable–concept edge is counted once
-    const type = new Map(TWO.nodes.map((n) => [n.id, n.type]))
-    const onConcepts = TWO.edges.filter((e) => type.get(e.target) === 'concept').length
+    const type = new Map(MIXED.nodes.map((n) => [n.id, n.type]))
+    const onConcepts = MIXED.edges.filter((e) => type.get(e.target) === 'concept').length
     expect(links.reduce((a, l) => a + l.variables.length, 0)).toBe(onConcepts)
   })
 
@@ -41,8 +46,14 @@ describe('flowData', () => {
     expect(nodes.map((n) => n.id)).toEqual(['C', 'S'])
   })
 
-  it('without any real study, draws nothing (real BMI search)', () => {
-    const { nodes, links } = flowData(SEARCH)
+  it('without any real study, draws nothing', () => {
+    const { nodes, links } = flowData({
+      nodes: [
+        { id: 'C', label: 'c', type: 'concept' },
+        { id: 'v', label: 'v', type: 'variable' },
+      ],
+      edges: [{ source: 'v', target: 'C' }],
+    })
     expect(links).toEqual([])
     expect(nodes).toEqual([])
   })

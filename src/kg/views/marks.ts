@@ -25,7 +25,6 @@ const HALO_OPACITY = ['--kg-halo-opacity', 0.45] as const
 
 /** How much of what: mixes (0..1 of the second colour) and opacities. */
 export const AMOUNTS = {
-  term: 0.3, // a search term's fill: concept colour over the background (its border is full)
   relation: 0.55, // an inter-concept link: the same
   band: 0.5, // a bundle of variables: the middle of the variable ramp
   flowBand: 0.45, // Flow's bands overlap: this opaque
@@ -48,7 +47,6 @@ const band = variable(AMOUNTS.band)
  * match the views. They follow the --kg-* properties wherever they're used. */
 export const KG_CSS = {
   concept: v('concept'),
-  term: `color-mix(in srgb, ${v('concept')} ${percent(AMOUNTS.term)}, transparent)`, // with a concept-colour border
   study: v('study'),
   label: v('label'),
   selected: v('selected'),
@@ -83,7 +81,6 @@ export function resolvedColors(el: HTMLElement) {
     label: color('label'),
     selected: color('selected'),
     // the concept colour mixed into the background
-    term: mix(background, concept, AMOUNTS.term),
     relation: mix(background, concept, AMOUNTS.relation),
     variable: (weight: number) => mix(low, high, weight),
     band: mix(low, high, AMOUNTS.band),

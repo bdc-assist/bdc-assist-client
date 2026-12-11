@@ -1,47 +1,54 @@
 import { describe, expect, it } from 'vitest'
 
 import { largestBundle, toElements } from './elements'
-import { CHD } from '../test-fixtures'
+import { ASTHMA, CAMP, STUDIES } from '../test-fixtures'
 import { NO_STUDY, type KgGraph } from '../model/types'
 
 describe('toElements', () => {
   it('makes one element per node and edge', () => {
-    const els = toElements(CHD)
-    expect(els.filter((e) => e.group === 'nodes')).toHaveLength(CHD.nodes.length)
-    expect(els.filter((e) => e.group === 'edges')).toHaveLength(CHD.edges.length)
-    expect(els.find((e) => e.data.id === 'phs000007')?.data).toEqual({
-      id: 'phs000007',
-      label: 'Framingham Cohort',
+    const els = toElements(STUDIES)
+    expect(els.filter((e) => e.group === 'nodes')).toHaveLength(STUDIES.nodes.length)
+    expect(els.filter((e) => e.group === 'edges')).toHaveLength(STUDIES.edges.length)
+    expect(els.find((e) => e.data.id === CAMP)?.data).toEqual({
+      id: CAMP,
+      label: 'Childhood Asthma Management Program (CAMP-BioLINCC)',
       type: 'study',
-      order: 'phs000007',
+      order: CAMP,
     })
   })
 
-  it('marks the seed (real CHD graph: congenital heart disease was asked about)', () => {
-    const seeds = toElements(CHD).filter((e) => e.data.seed)
-    expect(seeds.map((e) => e.data.id)).toEqual(['MONDO:0005453'])
+  it('marks the seed (real asthma studies: asthma was asked about)', () => {
+    const seeds = toElements(STUDIES).filter((e) => e.data.seed)
+    expect(seeds.map((e) => e.data.id)).toEqual([ASTHMA])
   })
 
   it("orders variables by their study, so they sit next to it", () => {
-    const order = (id: string) => toElements(CHD).find((e) => e.data.id === id)?.data.order
-    expect(order('phv00001546')).toBe('phs000007 phv00001546') // FC219, Framingham
-    const sorted = toElements(CHD)
+    const order = (id: string) => toElements(STUDIES).find((e) => e.data.id === id)?.data.order
+    expect(order('phs004733_AA129.v1.p1')).toBe(`${CAMP} phs004733_AA129.v1.p1`) // a CAMP variable
+    const sorted = toElements(STUDIES)
       .filter((e) => e.data.type === 'variable')
       .map((e) => String(e.data.order))
       .sort()
-    // Framingham's variables come first: phs000007 sorts before every other study
-    expect(sorted.slice(0, 2).every((o) => o.startsWith('phs000007 '))).toBe(true)
+    // the asthma SNP study's variables come first: phs000166 sorts before every other study
+    expect(sorted.slice(0, 3).every((o) => o.startsWith('phs000166.v2.p1 '))).toBe(true)
+  })
+
+  it('weights variables 1 when Dug sends no counts (real asthma studies), studies not at all', () => {
+    const els = toElements(STUDIES)
+    expect(els.filter((e) => e.data.type === 'variable').every((e) => e.data.weight === 1)).toBe(true)
+    expect(els.find((e) => e.data.type === 'study')?.data.weight).toBeUndefined()
   })
 
   it('weights variables by related_concepts_count, highest 1, lowest 0', () => {
-    const weights = toElements(CHD)
-      .filter((e) => e.data.type === 'variable')
-      .map((e) => [e.data.label, e.data.weight])
-    const w = Object.fromEntries(weights)
-    expect(w['F33ANGHRTHSPDY']).toBe(1) // 35, the most
-    expect(w['HEARTDIS']).toBe(0) // 9, the fewest
-    expect(w['FC219']).toBeCloseTo((12 - 9) / (35 - 9))
-    expect(toElements(CHD).find((e) => e.data.type === 'study')?.data.weight).toBeUndefined()
+    const g: KgGraph = {
+      nodes: [
+        { id: 'a', label: 'a', type: 'variable', related_concepts_count: 9 },
+        { id: 'b', label: 'b', type: 'variable', related_concepts_count: 12 },
+        { id: 'c', label: 'c', type: 'variable', related_concepts_count: 35 },
+      ],
+      edges: [],
+    }
+    expect(toElements(g).map((e) => e.data.weight)).toEqual([0, (12 - 9) / (35 - 9), 1])
   })
 
   it('weights every variable 1 when the counts are equal or missing', () => {
@@ -60,7 +67,7 @@ describe('toElements', () => {
   })
 
   it('gives edges stable ids', () => {
-    const edge = toElements(CHD).find((e) => e.group === 'edges')!
+    const edge = toElements(STUDIES).find((e) => e.group === 'edges')!
     expect(edge.data.id).toBe(`${edge.data.source}->${edge.data.target}`)
   })
 

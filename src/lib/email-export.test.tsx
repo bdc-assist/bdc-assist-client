@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { drawnGraph, studyList } from '@/kg'
-import { asthmaCopd, related } from '@/kg/test-fixtures'
+import { MIXED, RELATED } from '@/kg/test-fixtures'
 import {
   BLOCKED_PART,
   FOLLOWUPS_PART,
@@ -25,7 +25,7 @@ import {
 
 const text = (t: string): AnswerPart => ({ type: 'text', text: t })
 const data = (name: string, d: unknown = {}): AnswerPart => ({ type: 'data', name, data: d })
-const graphPart = data(GRAPH_PART, { graph: asthmaCopd, parts: [] } satisfies GraphPartData)
+const graphPart = data(GRAPH_PART, { graph: MIXED, parts: [] } satisfies GraphPartData)
 
 const DATE = new Date(2026, 9, 30)
 const options = (over: Partial<EmailOptions> = {}): EmailOptions => ({ title: 'Asthma studies', date: DATE, graphs: true, ...over })
@@ -110,9 +110,9 @@ describe('toEmail', () => {
     const graph = vi.fn()
     const { html, text: plain } = toEmail([turn('Q?', text('A.'), graphPart)], options({ graphs: false, graph }))
     expect(graph).not.toHaveBeenCalled()
-    expect(html).toContain(`A knowledge graph of ${graphSummary(asthmaCopd)} was shown here in BDC Assist.`)
+    expect(html).toContain(`A knowledge graph of ${graphSummary(MIXED)} was shown here in BDC Assist.`)
     expect(html).not.toContain('<img')
-    expect(plain).toContain(`[Knowledge graph: ${graphSummary(asthmaCopd)}]`)
+    expect(plain).toContain(`[Knowledge graph: ${graphSummary(MIXED)}]`)
   })
 
   it('puts in a graph image, at most 640 wide, with its view in the caption', () => {
@@ -121,13 +121,13 @@ describe('toEmail', () => {
       [turn('Q?', text('A.'), graphPart)],
       options({ graph: () => ({ image: { src, width: 1280, height: 800 }, view: 'force' }) }),
     )
-    expect(html).toContain(`<img src="${src}" width="640" height="400" alt="Knowledge graph: ${graphSummary(asthmaCopd)}"`)
-    expect(html).toContain(`Knowledge graph (Force view): ${graphSummary(asthmaCopd)}`)
+    expect(html).toContain(`<img src="${src}" width="640" height="400" alt="Knowledge graph: ${graphSummary(MIXED)}"`)
+    expect(html).toContain(`Knowledge graph (Force view): ${graphSummary(MIXED)}`)
   })
 
   it("puts in a List view's graph as a table of its studies", () => {
     const { html } = toEmail([turn('Q?', text('A.'), graphPart)], options({ graph: () => ({ table: true }) }))
-    const studies = studyList(drawnGraph(asthmaCopd))
+    const studies = studyList(drawnGraph(MIXED))
     expect(html.match(/<tr>/g)).toHaveLength(studies.length + 1) // + the header row
     expect(html).toContain(studies[0].study!.id)
   })
@@ -139,8 +139,8 @@ describe('toEmail', () => {
   })
 
   it('reads graphs saved before per-call graphs (just the graph)', () => {
-    const { html } = toEmail([turn('Q?', data(GRAPH_PART, asthmaCopd))], options({ graphs: false }))
-    expect(html).toContain(graphSummary(asthmaCopd))
+    const { html } = toEmail([turn('Q?', data(GRAPH_PART, MIXED))], options({ graphs: false }))
+    expect(html).toContain(graphSummary(MIXED))
   })
 
   it('keeps the markdown as it is in the plain text', () => {
@@ -183,9 +183,9 @@ describe('turnsOf', () => {
   })
 
   it('lists the graphs, by the answer graph objects the panels are keyed by', () => {
-    const old = data(GRAPH_PART, related) // saved before per-call graphs: just the graph
-    expect(graphsOf([turn('A?', graphPart), turn('B?', old)])).toEqual([asthmaCopd, related])
-    expect(graphsOf([turn('A?', graphPart)])[0]).toBe(asthmaCopd)
+    const old = data(GRAPH_PART, RELATED) // saved before per-call graphs: just the graph
+    expect(graphsOf([turn('A?', graphPart), turn('B?', old)])).toEqual([MIXED, RELATED])
+    expect(graphsOf([turn('A?', graphPart)])[0]).toBe(MIXED)
   })
 
   it('counts the graphs', () => {
@@ -199,10 +199,10 @@ const textOfTurn = (t: EmailTurn) => t.answer.map((p) => p.text).join('')
 
 describe('graphSummary', () => {
   it('counts studies and variables as drawn, and names what was asked about', () => {
-    const drawn = drawnGraph(asthmaCopd)
+    const drawn = drawnGraph(MIXED)
     const n = (type: string) => drawn.nodes.filter((x) => x.type === type).length
     const asked = drawn.nodes.filter((x) => x.seed).map((x) => x.label)
     expect(asked.length).toBeGreaterThan(0)
-    expect(graphSummary(asthmaCopd)).toBe(`${n('study')} studies, ${n('variable')} variables (${asked.join(', ')})`)
+    expect(graphSummary(MIXED)).toBe(`${n('study')} studies, ${n('variable')} variables (${asked.join(', ')})`)
   })
 })

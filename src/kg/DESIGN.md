@@ -6,14 +6,13 @@ documents the API as it is; this file is the target it moves towards. Items mark
 
 ## 1. What the data guarantees
 
-Four node types and three edge types, nothing else (today's Dug server never sends a
-`term`; saved conversations from the previous one still hold them):
+Three node types and three edge types, nothing else:
 
 | Edge | Stated by |
 |---|---|
-| variable → concept (or term) | find_studies, find_cohort, find_variables, get_variable; previous server: get_concept_graph, find_cohort_variables, search_concepts |
-| variable → study | find_studies, find_cohort, find_variables, get_variable; previous server: get_concept_graph, find_cohort_variables |
-| concept → concept, with predicates: an **inter-concept link** | explain_concept; previous server: get_concept_connections |
+| variable → concept | find_studies, find_cohort, find_variables, get_variable |
+| variable → study | find_studies, find_cohort, find_variables, get_variable |
+| concept → concept, with predicates: an **inter-concept link** | explain_concept |
 
 So a concept reaches a study **only** through variables, and a study is never linked to
 anything but variables. Views can rely on this.
@@ -52,9 +51,8 @@ Computed on the graph being shown (the source picked, grouped or not), **before*
 |---|---|---|---|---|---|
 | Concept → variable → study | find_studies, find_variables, find_cohort (concepts as seeds) | 1+ concepts | ✓ | ✓ | |
 | Variable → its study and concepts | get_variable | 1 variable | ✓ | ✓ | |
-| Same, with search terms | previous server: find_cohort_variables | 2+ terms | ✓ | ✓ | |
 | Concepts and variables | previous server: search_concepts | 0 | ✓ | | |
-| Concept star | explain_concept (previous server: get_concept_connections) | 1 | | | ✓ |
+| Concept star | explain_concept | 1 | | | ✓ |
 | Mixed | several calls in "All results" | any | any | any | any |
 
 `viewChoices(graph) → { views: Record<View, true | reason>, default: View }`
@@ -123,25 +121,6 @@ in views/graph.ts):
 on what it leaves out (the notes were dropped 2026-10-15). Only Radial and
 Force show inter-concept links.
 
-**Terms:** a term is a search word from the previous Dug server's find_cohort_variables. Dug links variables to a
-term just as it links them to a concept, so a term goes wherever a view places
-concepts (`isConceptOrTerm`) and is drawn tinted: a pale amber fill with an amber
-border (§4). Terms are always seeds, so they also get the seed marks.
-
-| View | A term is shown as |
-|---|---|
-| Radial | a seed in the centre |
-| Force | a tinted node |
-| Flow | a tinted bar on the left |
-| List | a tinted swatch, with "(search term)" |
-
-A term differs from a concept only where the concept's identity is used:
-
-- **Details:** a term has no link and no category, and is labelled "Search term".
-- **Grouping:** terms are never merged into a group.
-- **Inter-concept links:** a term never has one, since Dug doesn't relate search words.
-  So a concept star never includes terms.
-
 ### Collapsed links in node-link
 
 Radial and Force draw bundles by default: one link per concept and study, instead of
@@ -181,11 +160,11 @@ the variables between them.
   seed by predicate. It's the node-link version of the List grouped by predicate.
 - **Matrix** (built, then parked 2026-10-15: little benefit over Flow and List with the
   data we have; worth another look with many studies per answer). The design:
-  - Rows are studies, then the "No study provided" placeholder; columns are concepts and
-    terms, seeds first. With no studies at all, rows
+  - Rows are studies, then the "No study provided" placeholder; columns are concepts,
+    seeds first. With no studies at all, rows
     are variables and each cell is just filled or empty: grouped concepts show up as
     matching columns.
-  - A term's column has a tinted header mark, and seed columns get the seed marks (§4).
+  - Seed columns get the seed marks (§4).
   - Each cell is a circle whose **area** shows the variable count, with the largest
     filling the cell. It's solid flat mid-blue (the bundle colour). The count appears only
     in the native tooltip: "asthma × phs000001: 7 variables".
@@ -216,7 +195,6 @@ Each meaning gets one encoding, and each encoding means one thing in every view.
 | Layer | Encoding | Means | Where |
 |---|---|---|---|
 | Category | Amber `--kg-concept`, circle | concept | all |
-| Category | Tinted amber fill, amber border | search term: a stand-in for a concept | all |
 | Category | Green `--kg-study`, rounded square | study | all |
 | Category | Blue, small circle | variable | node-link with Variables on |
 | Category | Grey outline, placed last: "No study provided" | the variables without a study: a stand-in | List, Flow, node-link bundles |
@@ -242,7 +220,6 @@ Each meaning gets one encoding, and each encoding means one thing in every view.
   or white text, whichever reads on it over the background. Bold in the legend.
 - **Selection ring:** 2px, 3px outside the shape, so the border stays free for the
   category layer: Cytoscape's `outline-*` in node-link, a separate rect in Flow.
-- **Term fill:** 30% amber, 70% background; the border is full amber.
 - **Placeholder fill:** node-link's "No study provided" is filled with the background
   colour, not left clear: it still reads as outlined, hides the round ends of the bundles
   reaching under it, and takes clicks over its whole shape. Flow's bands stop at its bar,
@@ -313,25 +290,6 @@ type KgFocus = { node: string } | { concept: string; study: string }
 - `fromKgList` merges the calls' graphs by node id, and the seeds are the union of all
   calls' seeds. "Show" picks one call's graph or the merged "All results".
 - **Shape:** worked out from the graph shown (§2). Views are never chosen per tool.
-- **A search term and a concept are separate seeds,** even when they mean the same
-  thing. A previous-server find_cohort_variables call plus a get_concept_graph call give four seeds (`asthma`,
-  `COPD`, asthma, chronic obstructive pulmonary disease). A study is then "shared"
-  between the term asthma and the concept asthma. Today's server has no terms: find_cohort seeds the concepts its search words resolved to,
-  so this only shows in saved conversations. The fix was to ask Dug which concept
-  each search term resolved to; for those saved ones, "shared" stays as it is. Matching on labels
-  isn't an option: "COPD" ≠ "chronic obstructive pulmonary disease", and terms are never
-  merged by name.
-  - **Meanwhile:** the bundle between the term and the concept already shows their
-    overlap without claiming they're the same. In the fixtures, the term `asthma` and
-    the concept asthma share 6 variables.
-  - **(open)** If Dug sends the mapping, how is the term → concept edge drawn?
-    - **(a)** As its own link type, "searched as", with its own encoding in §4. Both
-      nodes stay, and "shared" counts them as one seed.
-    - **(b)** By folding the term into its concept, keeping the search word as an
-      alias in the details. Simpler to read, but it hides what the user typed and
-      goes against keeping terms separate.
-
-    The lean is (a): it keeps both nodes and states only what Dug says.
 - **Disconnected parts:** separate calls can give separate pieces (e.g. find_variables
   with explain_concept: body mass index and asthma share no node). Radial gives each piece its own centre, its seeds (or,
   without seeds, its concepts), and puts the pieces side by side: seeded pieces first,
@@ -346,10 +304,6 @@ type KgFocus = { node: string } | { concept: string; study: string }
 
 - `study_id` for the previous server's search_concepts variables. (Today's server gives every variable a study.)
 - Real concept categories.
-- Which concept or concepts each find_cohort_variables search term resolved to (§6).
-  (Answered: today's find_cohort returns its resolved concepts as seeds.)
-- get_concept_connections' seed has its id as its label. (Answered: today's explain_concept
-  names its seed.)
 - Are results capped per call, and how?
 
 ## 8. Build order

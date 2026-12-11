@@ -4,39 +4,37 @@ import { bridges, sharedOnly } from './bridges'
 import { collapseVersions } from './collapse'
 import { carryFocus, connections, focusConnections, pairVariables, sameFocus, studylessVariables } from './focus'
 import { groupSynonyms } from './group'
-import { ASTHMA, COPD, FHS, TWO } from '../test-fixtures'
+import { ASTHMA, CAMP, COPD, MIXED, ROMICAT } from '../test-fixtures'
 import { NO_STUDY, type KgGraph } from './types'
-const on = (target: string) => new Set(TWO.edges.filter((e) => e.target === target).map((e) => e.source))
+const on = (target: string) => new Set(MIXED.edges.filter((e) => e.target === target).map((e) => e.source))
 
 describe('pairVariables', () => {
   it("is the study's variables on that concept, and only those", () => {
-    const vars = pairVariables(TWO, ASTHMA, FHS).map((v) => v.id)
+    const vars = pairVariables(MIXED, ASTHMA, ROMICAT).map((v) => v.id)
     expect(vars.length).toBeGreaterThan(0)
-    expect(vars.every((v) => on(ASTHMA).has(v) && on(FHS).has(v))).toBe(true)
-    const both = [...on(FHS)].filter((v) => on(ASTHMA).has(v) || on(COPD).has(v))
-    expect(vars.length + pairVariables(TWO, COPD, FHS).length).toBe(both.length) // no variable is on both here
+    expect(vars.every((v) => on(ASTHMA).has(v) && on(ROMICAT).has(v))).toBe(true)
+    const both = [...on(ROMICAT)].filter((v) => on(ASTHMA).has(v) || on(COPD).has(v))
+    expect(vars.length + pairVariables(MIXED, COPD, ROMICAT).length).toBe(both.length) // no variable is on both here
   })
 })
 
 describe('focusConnections', () => {
   it('a node: its connections', () => {
-    expect(focusConnections(TWO, { node: FHS }).nodes).toContain(COPD) // a shared study reaches both concepts
+    expect(focusConnections(MIXED, { node: ROMICAT }).nodes).toContain(COPD) // a shared study reaches both concepts
   })
 
   it('a pair: the concept, the study and the variables between them, not the other concept', () => {
-    const c = focusConnections(TWO, { concept: ASTHMA, study: FHS })
-    const vars = pairVariables(TWO, ASTHMA, FHS).map((v) => v.id)
-    expect([...c.nodes].sort()).toEqual([ASTHMA, FHS, ...vars].sort())
+    const c = focusConnections(MIXED, { concept: ASTHMA, study: ROMICAT })
+    const vars = pairVariables(MIXED, ASTHMA, ROMICAT).map((v) => v.id)
+    expect([...c.nodes].sort()).toEqual([ASTHMA, ROMICAT, ...vars].sort())
     expect(c.nodes.has(COPD)).toBe(false)
     expect(c.edges.size).toBe(2 * vars.length)
     expect(c.edges).toContain(`${vars[0]}->${ASTHMA}`)
   })
 
   it('a pair with nothing between them is empty', () => {
-    const onlyCopd = [...new Set(TWO.edges.map((e) => e.target))].find(
-      (s) => s.startsWith('phs') && pairVariables(TWO, ASTHMA, s).length === 0,
-    )!
-    expect(focusConnections(TWO, { concept: ASTHMA, study: onlyCopd }).nodes.size).toBe(0)
+    expect(pairVariables(MIXED, COPD, CAMP)).toEqual([]) // an asthma-only study
+    expect(focusConnections(MIXED, { concept: COPD, study: CAMP }).nodes.size).toBe(0)
   })
 })
 
@@ -132,11 +130,11 @@ describe('carryFocus', () => {
   })
 
   it('drops what Shared only hides', () => {
-    const hidden = TWO.nodes.find((n) => n.type === 'study' && !bridges(TWO).has(n.id))!
-    const shared = sharedOnly(TWO)
+    const hidden = MIXED.nodes.find((n) => n.type === 'study' && !bridges(MIXED).has(n.id))!
+    const shared = sharedOnly(MIXED)
     expect(carryFocus({ node: hidden.id }, shared)).toBeNull()
     expect(carryFocus({ concept: ASTHMA, study: hidden.id }, shared)).toBeNull()
-    expect(carryFocus({ node: FHS }, shared)).toEqual({ node: FHS })
+    expect(carryFocus({ node: ROMICAT }, shared)).toEqual({ node: ROMICAT })
   })
 
   it('keeps the placeholder while it has variables', () => {
@@ -149,40 +147,40 @@ describe('carryFocus', () => {
   })
 })
 
-const type = new Map(TWO.nodes.map((n) => [n.id, n.type]))
+const type = new Map(MIXED.nodes.map((n) => [n.id, n.type]))
 const ofType = (ids: Set<string>, t: string) => [...ids].filter((id) => type.get(id) === t)
-const variablesOf = (study: string) => TWO.edges.filter((e) => e.target === study).map((e) => e.source)
+const variablesOf = (study: string) => MIXED.edges.filter((e) => e.target === study).map((e) => e.source)
 
 describe('connections', () => {
   it('a shared study: its variables and both concepts', () => {
-    const c = connections(TWO, 'phs000007') // Framingham
+    const c = connections(MIXED, ROMICAT)
     expect(ofType(c.nodes, 'concept').sort()).toEqual([ASTHMA, COPD])
-    expect(ofType(c.nodes, 'variable').sort()).toEqual(variablesOf('phs000007').sort())
-    expect(ofType(c.nodes, 'study')).toEqual(['phs000007']) // not other studies
+    expect(ofType(c.nodes, 'variable').sort()).toEqual(variablesOf(ROMICAT).sort())
+    expect(ofType(c.nodes, 'study')).toEqual([ROMICAT]) // not other studies
   })
 
   it('a concept: its variables and their studies, not the other concept', () => {
-    const c = connections(TWO, COPD)
+    const c = connections(MIXED, COPD)
     expect(ofType(c.nodes, 'concept')).toEqual([COPD])
-    const vars = TWO.edges.filter((e) => e.target === COPD).map((e) => e.source)
+    const vars = MIXED.edges.filter((e) => e.target === COPD).map((e) => e.source)
     expect(ofType(c.nodes, 'variable').sort()).toEqual(vars.sort())
-    expect(ofType(c.nodes, 'study')).toContain('phs000007')
+    expect(ofType(c.nodes, 'study')).toContain(ROMICAT)
   })
 
   it('a variable: just its concept and its study', () => {
-    const v = variablesOf('phs000280')[0] // an ARIC variable
-    const c = connections(TWO, v)
+    const v = variablesOf(CAMP)[0] // a CAMP variable: asthma only
+    const c = connections(MIXED, v)
     expect(c.nodes.size).toBe(3)
-    expect(ofType(c.nodes, 'study')).toEqual(['phs000280'])
+    expect(ofType(c.nodes, 'study')).toEqual([CAMP])
     expect(c.edges.size).toBe(2)
   })
 
   it('names edges like toElements does', () => {
-    const v = variablesOf('phs000280')[0]
-    expect(connections(TWO, v).edges).toContain(`${v}->phs000280`)
+    const v = variablesOf(CAMP)[0]
+    expect(connections(MIXED, v).edges).toContain(`${v}->${CAMP}`)
   })
 
   it('is empty for an unknown id', () => {
-    expect(connections(TWO, 'nope').nodes.size).toBe(0)
+    expect(connections(MIXED, 'nope').nodes.size).toBe(0)
   })
 })

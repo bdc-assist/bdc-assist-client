@@ -14,11 +14,9 @@ export function NodeLabel({ node, className = '' }: { node: KgNode; className?: 
   )
 }
 
-// a concept's swatch in the list: a dot, tinted with a border for a search term
-export function ConceptMark({ concept, shared }: { concept: KgNode; shared: boolean }) {
-  const colour =
-    concept.type === 'term'
-      ? { border: `1.5px solid ${KG_CSS.concept}`, background: KG_CSS.term }
-      : { background: KG_CSS.concept }
-  return <span className="size-2 shrink-0 self-center rounded-full" style={{ ...colour, ...sharedHalo(shared) }} />
+// a concept's swatch in the list: a dot
+export function ConceptMark({ shared }: { shared: boolean }) {
+  return (
+    <span className="size-2 shrink-0 self-center rounded-full" style={{ background: KG_CSS.concept, ...sharedHalo(shared) }} />
+  )
 }

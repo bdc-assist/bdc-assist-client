@@ -5,7 +5,6 @@ import { KG_CSS, mix, textOn } from './marks'
 describe('KG_CSS', () => {
   it('follows the --kg-* properties, with the defaults as fallbacks', () => {
     expect(KG_CSS.concept).toBe('var(--kg-concept, #d97706)')
-    expect(KG_CSS.term).toBe('color-mix(in srgb, var(--kg-concept, #d97706) 30%, transparent)')
   })
 
   it('runs variables along the ramp by weight; bands are its middle', () => {

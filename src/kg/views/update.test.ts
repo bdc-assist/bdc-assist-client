@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { mountFlow } from './flow'
 import { mountGraph } from './graph'
-import { ASTHMA, CHD, TWO } from '../test-fixtures'
+import { ASTHMA, BMI, MIXED, STUDIES } from '../test-fixtures'
 
 // update(): a view given another graph draws it, and starts over: no focus (the host is
 // told), and in Force a fresh layout. Both views, mounted in happy-dom.
 
-const HEART = 'MONDO:0005453' // congenital heart disease: CHD's seed, not in TWO
+const BODY_MASS = 'EFO:0004340' // body mass index: BMI's seed, not in STUDIES
 
 // happy-dom has no canvas, which Cytoscape draws on (and toRgb reads colours through):
 // a 2D context that accepts everything and draws nothing
@@ -49,28 +49,28 @@ afterEach(() => document.body.replaceChildren())
 describe('mountFlow: update()', () => {
   it('draws the new graph', () => {
     const el = container()
-    const view = mountFlow(el, CHD)
+    const view = mountFlow(el, STUDIES)
     const drawn = () => [...el.querySelectorAll<SVGElement>('[data-id]')].map((e) => e.dataset.id)
-    expect(drawn()).toContain(HEART)
-    view.update(TWO)
     expect(drawn()).toContain(ASTHMA)
-    expect(drawn()).not.toContain(HEART)
+    view.update(BMI)
+    expect(drawn()).toContain(BODY_MASS)
+    expect(drawn()).not.toContain(ASTHMA)
   })
 
   it('drops the focus, and tells the host', () => {
     const onFocus = vi.fn()
-    const view = mountFlow(container(), CHD, { onFocus })
-    view.focus({ node: HEART })
-    view.update(TWO)
+    const view = mountFlow(container(), STUDIES, { onFocus })
+    view.focus({ node: ASTHMA })
+    view.update(BMI)
     expect(onFocus).toHaveBeenLastCalledWith(null)
   })
 
   it('takes new options along with the graph', () => {
     const el = container()
-    const view = mountFlow(el, CHD)
-    view.update(TWO, { sharedOnly: true })
+    const view = mountFlow(el, STUDIES)
+    view.update(MIXED, { sharedOnly: true })
     const studies = el.querySelectorAll('.kg-flow-nodes [data-id^="phs"]').length
-    view.update(TWO, { sharedOnly: false })
+    view.update(MIXED, { sharedOnly: false })
     expect(el.querySelectorAll('.kg-flow-nodes [data-id^="phs"]').length).toBeGreaterThan(studies)
   })
 })
@@ -78,20 +78,20 @@ describe('mountFlow: update()', () => {
 describe('mountGraph: update()', () => {
   it('drops the focus, and tells the host', () => {
     const onFocus = vi.fn()
-    const view = mountGraph(container(), CHD, { onFocus })
-    view.focus({ node: HEART })
-    view.update(TWO)
+    const view = mountGraph(container(), STUDIES, { onFocus })
+    view.focus({ node: ASTHMA })
+    view.update(BMI)
     expect(onFocus).toHaveBeenLastCalledWith(null)
   })
 
   it('lays the new graph out afresh in Force, in a new positions Map', () => {
     const before = new Map<string, { x: number; y: number }>()
-    const view = mountGraph(container(), CHD, { layout: 'force', forcePositions: before })
-    expect(before.has(HEART)).toBe(true)
+    const view = mountGraph(container(), STUDIES, { layout: 'force', forcePositions: before })
+    expect(before.has(ASTHMA)).toBe(true)
     const after = new Map<string, { x: number; y: number }>()
-    view.update(TWO, { forcePositions: after })
-    expect(after.has(ASTHMA)).toBe(true)
-    expect(after.has(HEART)).toBe(false)
-    expect(before.has(ASTHMA)).toBe(false) // the old graph's Map is left alone
+    view.update(BMI, { forcePositions: after })
+    expect(after.has(BODY_MASS)).toBe(true)
+    expect(after.has(ASTHMA)).toBe(false)
+    expect(before.has(BODY_MASS)).toBe(false) // the old graph's Map is left alone
   })
 })

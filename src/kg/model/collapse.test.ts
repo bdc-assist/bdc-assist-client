@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { baseId, collapseVersions } from './collapse'
-import { asthmaCopd, chd as CHD, cohort as COHORT, count } from '../test-fixtures'
+import { count, current, MIXED } from '../test-fixtures'
 import type { KgGraph } from './types'
 
 describe('baseId', () => {
@@ -16,40 +16,67 @@ describe('baseId', () => {
   })
 })
 
+// Dug can name a study and its variables in more than one release (the previous server did:
+// Framingham's v31 and v34). Today's real results have one each, so made by hand.
+const HEART = 'MONDO:0005453' // congenital heart disease
+const RELEASES: KgGraph = {
+  nodes: [
+    { id: HEART, label: 'congenital heart disease', type: 'concept' },
+    { id: 'phv00001546.v1.p15', label: 'FC219', type: 'variable' },
+    { id: 'phv00001546.v1.p12', label: 'FC219', type: 'variable' },
+    { id: 'phv00001350.v1.p15', label: 'FB230', type: 'variable' },
+    { id: 'phv00202373.v1.p1', label: 'F33ANGHRTHSP', type: 'variable' },
+    { id: 'phv00202361.v1.p1', label: 'F33ANGHRTHSP', type: 'variable' },
+    { id: 'phs000007.v34.p15', label: 'Framingham Cohort', type: 'study' },
+    { id: 'phs000007.v31.p12', label: 'Framingham Cohort', type: 'study' },
+    { id: 'phs000200.v12.p1', label: "Women's Health Initiative", type: 'study' },
+  ],
+  edges: [
+    ['phv00001546.v1.p15', 'phs000007.v34.p15'],
+    ['phv00001546.v1.p12', 'phs000007.v31.p12'],
+    ['phv00001350.v1.p15', 'phs000007.v34.p15'],
+    ['phv00202373.v1.p1', 'phs000200.v12.p1'],
+    ['phv00202361.v1.p1', 'phs000200.v12.p1'],
+  ].flatMap(([variable, study]) => [
+    { source: variable, target: HEART },
+    { source: variable, target: study },
+  ]),
+}
+
 describe('collapseVersions', () => {
-  it('merges releases in the real CHD graph', () => {
-    expect([count(CHD, 'variable'), count(CHD, 'study'), CHD.edges.length]).toEqual([17, 8, 34])
-    const g = collapseVersions(CHD)
-    // FC219 and FB230 each appear in two Framingham releases; Framingham itself in two
-    expect([count(g, 'concept'), count(g, 'variable'), count(g, 'study')]).toEqual([1, 15, 7])
-    expect(g.edges).toHaveLength(30) // each variable: one edge to the concept, one to its study
+  it('merges releases of a study and its variables', () => {
+    const g = collapseVersions(RELEASES)
+    // FC219 is in two Framingham releases; Framingham itself is two
+    expect([count(g, 'concept'), count(g, 'variable'), count(g, 'study')]).toEqual([1, 4, 2])
+    expect(g.edges).toHaveLength(8) // each variable: one edge to the concept, one to its study
     expect(g.nodes.find((n) => n.id === 'phs000007')).toEqual({
       id: 'phs000007',
       label: 'Framingham Cohort',
       type: 'study',
       versions: ['phs000007.v34.p15', 'phs000007.v31.p12'],
     })
-    expect(g.nodes.find((n) => n.id === 'phv00001546')?.versions).toEqual([
-      'phv00001546.v1.p15',
-      'phv00001546.v1.p12',
-    ])
+    expect(g.nodes.find((n) => n.id === 'phv00001546')?.versions).toEqual(['phv00001546.v1.p15', 'phv00001546.v1.p12'])
   })
 
   it('keeps same-named variables with different accessions apart', () => {
-    // WHI has F33ANGHRTHSP twice: phv00202373 and phv00202361
-    const g = collapseVersions(CHD)
-    expect(g.nodes.filter((n) => n.label === 'F33ANGHRTHSP').map((n) => n.id)).toEqual([
-      'phv00202373',
-      'phv00202361',
-    ])
+    const g = collapseVersions(RELEASES)
+    expect(g.nodes.filter((n) => n.label === 'F33ANGHRTHSP').map((n) => n.id)).toEqual(['phv00202373', 'phv00202361'])
   })
 
-  it('gives every study and variable its versions, and concepts and terms none', () => {
-    for (const n of [...collapseVersions(CHD).nodes, ...collapseVersions(COHORT).nodes]) {
-      if (n.type === 'concept' || n.type === 'term') expect(n.versions).toBeUndefined()
+  it('gives every study and variable its versions, and concepts none (real Dug results)', () => {
+    for (const n of [RELEASES, ...Object.values(current)].flatMap((g) => collapseVersions(g).nodes)) {
+      if (n.type === 'concept') expect(n.versions).toBeUndefined()
       else expect(n.versions?.length).toBeGreaterThan(0)
     }
-    expect(collapseVersions(COHORT).nodes.filter((n) => n.type === 'term').map((n) => n.id)).toEqual(['asthma', 'COPD'])
+  })
+
+  it('leaves a graph with one release of each as it was, but for the ids (real asthma + COPD)', () => {
+    const g = collapseVersions(MIXED)
+    expect(['concept', 'variable', 'study'].map((t) => count(g, t))).toEqual(
+      ['concept', 'variable', 'study'].map((t) => count(MIXED, t)),
+    )
+    expect(g.edges).toHaveLength(MIXED.edges.length)
+    expect(g.nodes.find((n) => n.id === 'phs004665')?.versions).toEqual(['phs004665.v1.p1'])
   })
 
   it("keeps edges' predicates, merging those of releases that become one pair", () => {
@@ -94,26 +121,9 @@ describe('collapseVersions', () => {
     ])
   })
 
-  it('joins two concepts through their shared studies (real asthma + COPD graph)', () => {
-    // two get_concept_graph calls, merged by the server: no variable is on both concepts,
-    // but Framingham and ARIC have variables on each
-    const g = collapseVersions(asthmaCopd as KgGraph)
-    expect([count(g, 'concept'), count(g, 'variable'), count(g, 'study')]).toEqual([2, 67, 19])
-    const type = new Map(g.nodes.map((n) => [n.id, n.type]))
-    const conceptsOf = new Map<string, Set<string>>() // study → concepts its variables are on
-    const studyOf = new Map(g.edges.filter((e) => type.get(e.target) === 'study').map((e) => [e.source, e.target]))
-    for (const e of g.edges) {
-      if (type.get(e.target) !== 'concept') continue
-      const study = studyOf.get(e.source)!
-      conceptsOf.set(study, (conceptsOf.get(study) ?? new Set()).add(e.target))
-    }
-    const shared = [...conceptsOf].filter(([, c]) => c.size === 2).map(([s]) => s)
-    expect(shared.sort()).toEqual(['phs000007', 'phs000280'])
-  })
-
   it('does not modify its input', () => {
-    const before = JSON.stringify(CHD)
-    collapseVersions(CHD)
-    expect(JSON.stringify(CHD)).toBe(before)
+    const before = JSON.stringify(RELEASES)
+    collapseVersions(RELEASES)
+    expect(JSON.stringify(RELEASES)).toBe(before)
   })
 })

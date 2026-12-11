@@ -1,4 +1,4 @@
-import { edgeId, isConceptOrTerm, type KgEdge, type KgGraph, type KgNode, type KgNodeType } from './types'
+import { edgeId, type KgEdge, type KgGraph, type KgNode, type KgNodeType } from './types'
 
 /** A graph's lookups, worked out once: what the model's functions keep asking. */
 export type Lookup = {
@@ -11,7 +11,7 @@ export type Lookup = {
   around: Map<string, { other: string; edge: string }[]>
   /** A variable's study (its edge to a study). */
   studyOf: Map<string, string>
-  /** A variable's concepts and terms, in edge order. */
+  /** A variable's concepts, in edge order. */
   conceptsOf: Map<string, string[]>
 }
 
@@ -47,7 +47,7 @@ export function lookup(graph: KgGraph): Lookup {
     add(l.around, e.target, { other: e.source, edge })
     const t = type.get(e.target)
     if (t === 'study') l.studyOf.set(e.source, e.target)
-    if (isConceptOrTerm(t)) add(l.conceptsOf, e.source, e.target)
+    if (t === 'concept') add(l.conceptsOf, e.source, e.target)
   }
   cache.set(graph, l)
   return l

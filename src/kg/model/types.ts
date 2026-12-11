@@ -1,15 +1,10 @@
 // The knowledge graph the views draw: the API's per-call `kg` graphs merged into one
 // (see fromKgList in wire.ts).
 
-/** A term is a search word standing in for a concept (the previous server's find_cohort_variables): its id is
- * the word, and it has no link or category. */
-export type KgNodeType = 'concept' | 'term' | 'variable' | 'study'
-
-/** Concepts and terms play the same part in a graph: what its variables are about. */
-export const isConceptOrTerm = (type: KgNodeType | undefined) => type === 'concept' || type === 'term'
+export type KgNodeType = 'concept' | 'variable' | 'study'
 
 export type KgNode = {
-  id: string // concept id, search word, dbGaP variable accession, or dbGaP study accession (with version)
+  id: string // concept id, dbGaP variable accession, or dbGaP study accession (with version)
   label: string
   type: KgNodeType
   concept_type?: string // concepts: Dug's category, verbatim

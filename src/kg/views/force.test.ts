@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { arrangeForce, settle } from './force'
 import { arrangeRadial } from './radial'
-import { bundledCy, chdKg, relatedKg, searchKg, span } from '../test-fixtures'
+import { bmiKg, bundledCy, relatedKg, span, studiesKg, unseeded } from '../test-fixtures'
 import type { KgWireEntry } from '../model/wire'
 
 // as mountGraph's Force: from Radial in a fixed box
@@ -40,11 +40,11 @@ describe('settle', () => {
 
 describe('arrangeForce', () => {
   it('lays out the same graph the same way', () => {
-    expect(positions(laidOut(chdKg, relatedKg))).toEqual(positions(laidOut(chdKg, relatedKg)))
+    expect(positions(laidOut(bmiKg, relatedKg))).toEqual(positions(laidOut(bmiKg, relatedKg)))
   })
 
   it('packs separate pieces side by side, seeded first, without overlap', () => {
-    const cy = laidOut(searchKg, chdKg)
+    const cy = laidOut(unseeded(bmiKg), studiesKg)
     const seeded = cy.nodes('[?seed]').first().component().nodes()
     const other = cy.nodes().difference(seeded)
     expect(span(seeded)[1]).toBeLessThan(span(other)[0])

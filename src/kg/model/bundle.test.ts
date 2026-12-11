@@ -1,22 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
 import { bundles } from './bundle'
-import { TWO } from '../test-fixtures'
+import { ASTHMA, COPD, MIXED, ROMICAT } from '../test-fixtures'
 import { NO_STUDY } from './types'
 
 describe('bundles', () => {
-  it('one per concept and study, every variable–concept edge counted once', () => {
-    const all = bundles(TWO)
+  it('one per concept and study, every variable–concept edge counted once (real asthma + COPD)', () => {
+    const all = bundles(MIXED)
     const keys = all.map((b) => `${b.concept} ${b.study}`)
     expect(new Set(keys).size).toBe(keys.length)
-    const type = new Map(TWO.nodes.map((n) => [n.id, n.type]))
-    const onConcepts = TWO.edges.filter((e) => type.get(e.target) === 'concept').length
+    const type = new Map(MIXED.nodes.map((n) => [n.id, n.type]))
+    const onConcepts = MIXED.edges.filter((e) => type.get(e.target) === 'concept').length
     expect(all.reduce((a, b) => a + b.variables.length, 0)).toBe(onConcepts)
     // a shared study: a bundle from each concept
-    expect(all.filter((b) => b.study === 'phs000007').map((b) => b.concept).sort()).toEqual([
-      'MONDO:0004979',
-      'MONDO:0005002',
-    ])
+    expect(all.filter((b) => b.study === ROMICAT).map((b) => b.concept).sort()).toEqual([ASTHMA, COPD])
   })
 
   it('variables without a study bundle to NO_STUDY, after the real studies', () => {

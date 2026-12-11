@@ -32,17 +32,6 @@ function ExternalLink({ link }: { link: KgLink }) {
 // The ID is shown as its link(s): a concept's ontology page, or one dbGaP page per
 // release of a study or variable (merged releases list each versioned ID).
 function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
-  if (node.type === 'term') {
-    // the previous server's find_cohort_variables reports the words it searched for, not concept ids
-    return (
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-        <dt className="text-muted-foreground">Search term</dt>
-        <dd className="font-medium">{node.label}</dd>
-        <dt className="text-muted-foreground">ID</dt>
-        <dd className="text-muted-foreground">None: matched by search, not a resolved concept</dd>
-      </dl>
-    )
-  }
   const all = nodeLinks(node, graph)
   const links = all.filter((l) => !l.note) // the node's own pages
   const standIns = all.filter((l) => l.note) // e.g. a variable without a dbGaP accession: its study

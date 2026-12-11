@@ -6,7 +6,7 @@ import { AMOUNTS, haloOf, HALO_PAD, KG_CSS } from './marks'
 import { rasterize } from './raster'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
 import { carryFocus, focusConnections, isPair, sameFocus, type KgFocus } from '../model/focus'
-import { isConceptOrTerm, NO_STUDY, NO_STUDY_NODE, type KgGraph, type KgNode } from '../model/types'
+import { NO_STUDY, NO_STUDY_NODE, type KgGraph, type KgNode } from '../model/types'
 import type { KgView, KgViewOptions } from './view'
 
 // a concept or a study, or the "No study provided" placeholder (id NO_STUDY, placeholder: true)
@@ -129,7 +129,7 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
     for (const n of nodes as SNode[]) {
       const [x0, y0, x1, y1] = [n.x0 ?? 0, n.y0 ?? 0, n.x1 ?? 0, n.y1 ?? 0]
       const [w, h] = [x1 - x0, Math.max(1, y1 - y0)]
-      const isConcept = isConceptOrTerm(n.node.type)
+      const isConcept = n.node.type === 'concept'
       const item = boxes.appendChild(document.createElementNS(SVG, 'g'))
       item.setAttribute('data-id', n.id)
       item.style.cursor = 'pointer'
@@ -142,8 +142,6 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
         })
       }
       const bar = rect(item, { x: x0, y: y0, width: w, height: h, rx: 2 }, { fill: isConcept ? KG_CSS.concept : KG_CSS.study })
-      // a search word standing in for a concept: tinted, with a border in the concept colour
-      if (n.node.type === 'term') Object.assign(bar.style, { fill: KG_CSS.term, stroke: KG_CSS.concept, strokeWidth: '1.5' })
       // "No study provided": outlined in grey, never study green; transparent, not none, so
       // all of it takes clicks
       if (n.placeholder) Object.assign(bar.style, { fill: 'transparent', stroke: KG_CSS.placeholder, strokeWidth: '1.5' })

@@ -15,13 +15,6 @@ const LEGEND: { type: KgNode['type']; shape: string; background: string; border?
     tip: 'A Dug concept from an ontology',
   },
   {
-    type: 'term', // tinted, with a border
-    shape: 'size-3 rounded-full border-2',
-    background: KG_CSS.term,
-    border: KG_CSS.concept,
-    tip: 'A word searched for; not matched to a concept',
-  },
-  {
     type: 'variable', // the colour ramp
     shape: 'h-2.5 w-5 rounded-full',
     background: `linear-gradient(to right, ${KG_CSS.variableLow}, ${KG_CSS.variableHigh})`,
