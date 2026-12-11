@@ -138,11 +138,6 @@ describe('toEmail', () => {
     expect(graph.mock.calls.map(([, index]) => index)).toEqual([0, 1])
   })
 
-  it('reads graphs saved before per-call graphs (just the graph)', () => {
-    const { html } = toEmail([turn('Q?', data(GRAPH_PART, MIXED))], options({ graphs: false }))
-    expect(html).toContain(graphSummary(MIXED))
-  })
-
   it('keeps the markdown as it is in the plain text', () => {
     const { text: plain } = toEmail([turn('Which?', text('- **CARDIA**\n- MESA'))], options())
     expect(plain).toContain('Question: Which?\n\n- **CARDIA**\n- MESA\n')
@@ -183,8 +178,8 @@ describe('turnsOf', () => {
   })
 
   it('lists the graphs, by the answer graph objects the panels are keyed by', () => {
-    const old = data(GRAPH_PART, RELATED) // saved before per-call graphs: just the graph
-    expect(graphsOf([turn('A?', graphPart), turn('B?', old)])).toEqual([MIXED, RELATED])
+    const related = data(GRAPH_PART, { graph: RELATED, parts: [] })
+    expect(graphsOf([turn('A?', graphPart), turn('B?', related)])).toEqual([MIXED, RELATED])
     expect(graphsOf([turn('A?', graphPart)])[0]).toBe(MIXED)
   })
 

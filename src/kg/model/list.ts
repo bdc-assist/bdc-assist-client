@@ -1,10 +1,9 @@
-import { lookup, variableWeights } from './query'
+import { lookup } from './query'
 import { type KgGraph, type KgNode } from './types'
 
 export type ListVariable = {
   variable: KgNode
   concepts: KgNode[] // the concepts it's linked to
-  weight: number // variableWeights: 0..1, higher = more related concepts
 }
 
 export type ListConceptGroup = {
@@ -13,7 +12,7 @@ export type ListConceptGroup = {
 }
 
 export type ListStudy = {
-  study: KgNode | null // null: variables with no study
+  study: KgNode
   concepts: KgNode[] // every concept its variables are linked to, in graph order
   variables: ListVariable[] // all of them, once each, by label, then id
   byConcept: ListConceptGroup[] // the same, grouped by concept in graph order; a variable
@@ -24,26 +23,24 @@ export type ListStudy = {
  * The graph as a list, grouped by study: each study with the concepts it covers
  * and its variables, also grouped by concept (study → concept → variables).
  * Studies covering more seeds (or concepts, without seeds) come first, then by name,
- * so with several seeds the shared studies lead; variables whose study isn't provided last. For a list or table view, or a text
- * alternative to the graph.
+ * so with several seeds the shared studies lead. A variable without a study (Dug always
+ * gives one) is left out. For a list or table view, or a text alternative to the graph.
  */
 export function studyList(graph: KgGraph): ListStudy[] {
   const { byId, studyOf, conceptsOf: conceptIdsOf } = lookup(graph)
   const conceptOrder = new Map(graph.nodes.filter((n) => n.type === 'concept').map((n, i) => [n.id, i]))
-  const weights = variableWeights(graph)
   const conceptsOf = (id: string) => (conceptIdsOf.get(id) ?? []).map((c) => byId.get(c)!)
   const inOrder = (cs: KgNode[]) => [...new Set(cs)].sort((a, b) => conceptOrder.get(a.id)! - conceptOrder.get(b.id)!)
 
-  const groups = new Map<string | null, ListVariable[]>()
+  const groups = new Map<string, ListVariable[]>()
   for (const v of graph.nodes) {
-    if (v.type !== 'variable') continue
-    const key = studyOf.get(v.id) ?? null
-    const item = { variable: v, concepts: inOrder(conceptsOf(v.id)), weight: weights.get(v.id) ?? 1 }
+    const key = v.type === 'variable' && studyOf.get(v.id)
+    if (!key) continue
+    const item = { variable: v, concepts: inOrder(conceptsOf(v.id)) }
     const group = groups.get(key)
     if (group) group.push(item)
     else groups.set(key, [item])
   }
-  const label = (n: KgNode | null) => n?.label ?? ''
   // how many of what was asked about a study covers (any concepts when nothing was asked about)
   const anySeeds = graph.nodes.some((n) => n.seed)
   const covered = (cs: KgNode[]) => (anySeeds ? cs.filter((c) => c.seed).length : cs.length)
@@ -59,14 +56,9 @@ export function studyList(graph: KgGraph): ListStudy[] {
       }))
       const loose = sorted.filter((v) => !v.concepts.length)
       if (loose.length) byConcept.push({ concept: null, variables: loose })
-      return { study: id === null ? null : byId.get(id)!, concepts, variables: sorted, byConcept }
+      return { study: byId.get(id)!, concepts, variables: sorted, byConcept }
     })
-    .sort(
-      (a, b) =>
-        Number(a.study === null) - Number(b.study === null) ||
-        covered(b.concepts) - covered(a.concepts) ||
-        label(a.study).localeCompare(label(b.study)),
-    )
+    .sort((a, b) => covered(b.concepts) - covered(a.concepts) || a.study.label.localeCompare(b.study.label))
 }
 
 /** The graph's concepts, the ones asked about (seeds) first, then in

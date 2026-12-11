@@ -7,11 +7,9 @@ describe('KG_CSS', () => {
     expect(KG_CSS.concept).toBe('var(--kg-concept, #d97706)')
   })
 
-  it('runs variables along the ramp by weight; bands are its middle', () => {
-    expect(KG_CSS.variable(0.25)).toBe(
-      'color-mix(in srgb, var(--kg-variable-high, #1e40af) 25%, var(--kg-variable-low, #93c5fd))',
-    )
-    expect(KG_CSS.band).toBe(KG_CSS.variable(0.5))
+  it('draws variables and bands each in their own blue; Flow bands translucent', () => {
+    expect(KG_CSS.variable).toBe('var(--kg-variable, #1e40af)')
+    expect(KG_CSS.band).toBe('var(--kg-band, #5983d6)')
     expect(KG_CSS.flowBand).toBe(`color-mix(in srgb, ${KG_CSS.band} 45%, transparent)`)
   })
 })

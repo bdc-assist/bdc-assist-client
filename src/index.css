@@ -187,7 +187,7 @@
 /* Knowledge graph colours: src/kg reads these from the graph's container (any CSS
    colour), and the legend and list use the same ones (KG_CSS). Only what differs from
    src/kg's defaults (src/kg/views/marks.ts): labels, edges and the focus ring follow the
-   theme, and dark mode has its own ramp and halo. */
+   theme, and dark mode has its own variable colour and halo. */
 [data-slot="bdc-graph"] {
   --kg-label: var(--color-muted-foreground);
   --kg-edge: var(--color-ring);
@@ -195,9 +195,8 @@
 }
 
 .dark [data-slot="bdc-graph"] {
-  /* the variable ramp runs from low to high contrast with the background: reversed */
-  --kg-variable-low: #1e40af;
-  --kg-variable-high: #93c5fd;
+  /* variables: light blue, for contrast with the background (bands are mid-blue either way) */
+  --kg-variable: #93c5fd;
   /* seeds and shared nodes: a highlighter yellow, weaker on dark backgrounds than light */
   --kg-halo: #facc15;
   --kg-halo-opacity: 0.25;

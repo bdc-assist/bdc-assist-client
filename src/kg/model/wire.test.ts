@@ -29,14 +29,14 @@ describe('fromKgList', () => {
     expect(g.nodes.find((n) => n.id === ASTHMA)).toMatchObject({ type: 'concept', concept_type: 'biolink:Disease' })
   })
 
-  it('takes the proposed fields too: type, attributes.related_concepts_count, predicate', () => {
+  it('keeps predicates; an unknown type is a concept', () => {
     const g = fromKgList([
       {
-        tool: 'get_concept_graph',
+        tool: 'explain_concept',
         nodes: [
           { id: 'C', name: 'c', type: 'concept', category: 'biolink:Disease' },
-          { id: 'D', name: 'd', type: 'concept' },
-          { id: 'v', name: 'V', type: 'variable', attributes: { related_concepts_count: 9 } },
+          { id: 'D', name: 'd', type: 'gene' },
+          { id: 'v', name: 'V', type: 'variable' },
         ],
         edges: [
           { subject: 'v', object: 'C' },
@@ -47,7 +47,7 @@ describe('fromKgList', () => {
     expect(g.nodes).toEqual([
       { id: 'C', label: 'c', type: 'concept', concept_type: 'biolink:Disease' },
       { id: 'D', label: 'd', type: 'concept' },
-      { id: 'v', label: 'V', type: 'variable', related_concepts_count: 9 },
+      { id: 'v', label: 'V', type: 'variable' },
     ])
     expect(g.edges).toContainEqual({ source: 'C', target: 'D', predicates: ['related_to'] })
   })
@@ -61,21 +61,16 @@ describe('fromKgList', () => {
 })
 
 describe('kgLabel', () => {
-  it("names a graph in the user's terms, never by tool", () => {
+  it("uses the server's label (real Dug results)", () => {
     expect(kgLabel(studiesKg[0])).toBe('asthma studies')
     expect(kgLabel(cohortKg[0])).toBe('asthma + COPD cohort')
     expect(kgLabel(relatedKg[0])).toBe('asthma related concepts')
     expect(kgLabel(mf4Kg[0])).toBe('MF4 variable')
-    const entry = (tool: string, args: Record<string, unknown>) => ({ tool, args, nodes: [], edges: [] })
-    expect(kgLabel(entry('find_cohort_variables', { concepts: ['asthma', 'copd'], require_all: true }))).toBe(
-      'asthma + copd cohort variables',
-    )
-    expect(kgLabel(entry('search_concepts', { search_term: 'asthma' }))).toBe('asthma concept search')
-    expect(kgLabel(entry('some_new_tool', {}))).toBe('some new tool')
   })
 
-  it("prefers the server's label", () => {
-    expect(kgLabel({ tool: 'get_concept_graph', label: 'Asthma studies', nodes: [], edges: [] })).toBe('Asthma studies')
+  it("falls back to the tool's name in words", () => {
+    expect(kgLabel({ tool: 'some_new_tool', nodes: [], edges: [] })).toBe('some new tool')
+    expect(kgLabel({ tool: 'find_studies', label: '', nodes: [], edges: [] })).toBe('find studies')
   })
 })
 

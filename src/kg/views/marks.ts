@@ -7,9 +7,9 @@
 /** The --kg-* custom properties and their defaults. */
 export const KG_PROPERTIES = {
   concept: ['--kg-concept', '#d97706'],
-  // variables run from low to high along their weight (related_concepts_count)
-  variableLow: ['--kg-variable-low', '#93c5fd'],
-  variableHigh: ['--kg-variable-high', '#1e40af'],
+  variable: ['--kg-variable', '#1e40af'],
+  // bundles of variables (node-link's links, Flow's bands): a lighter blue
+  band: ['--kg-band', '#5983d6'],
   study: ['--kg-study', '#059669'],
   edge: ['--kg-edge', '#cbd5e1'],
   label: ['--kg-label', '#475569'],
@@ -26,7 +26,6 @@ const HALO_OPACITY = ['--kg-halo-opacity', 0.45] as const
 /** How much of what: mixes (0..1 of the second colour) and opacities. */
 export const AMOUNTS = {
   relation: 0.55, // an inter-concept link: the same
-  band: 0.5, // a bundle of variables: the middle of the variable ramp
   flowBand: 0.45, // Flow's bands overlap: this opaque
   faded: 0.15, // not connected to the focus
   listFaded: 0.35, // the same in a list: text to read
@@ -40,8 +39,7 @@ export const HALO_PAD = {
 
 const v = (key: ColorKey) => `var(${KG_PROPERTIES[key][0]}, ${KG_PROPERTIES[key][1]})`
 const percent = (t: number) => `${Math.round(t * 100)}%`
-const variable = (weight: number) => `color-mix(in srgb, ${v('variableHigh')} ${percent(weight)}, ${v('variableLow')})`
-const band = variable(AMOUNTS.band)
+const band = v('band')
 
 /** The marks as CSS values, for SVG and HTML: Flow, and a host's legend or list, so they
  * match the views. They follow the --kg-* properties wherever they're used. */
@@ -50,15 +48,11 @@ export const KG_CSS = {
   study: v('study'),
   label: v('label'),
   selected: v('selected'),
-  /** A variable by its weight (variableWeights, 0..1). */
-  variable,
-  variableLow: v('variableLow'),
-  variableHigh: v('variableHigh'),
+  variable: v('variable'),
   band, // node-link's bundles
   flowBand: `color-mix(in srgb, ${band} ${percent(AMOUNTS.flowBand)}, transparent)`,
   /** The halo at its opacity: seeds' and shared nodes' halos, seeds' label highlight. */
   halo: `color-mix(in srgb, ${v('halo')} calc(var(${HALO_OPACITY[0]}, ${HALO_OPACITY[1]}) * 100%), transparent)`,
-  placeholder: v('label'), // "No study provided": outlined in this
   faded: String(AMOUNTS.faded),
   listFaded: String(AMOUNTS.listFaded),
 } as const
@@ -71,7 +65,7 @@ export function resolvedColors(el: HTMLElement) {
     const value = css.getPropertyValue(name).trim()
     return (value && toRgb(value)) || fallback
   }
-  const [concept, low, high] = [color('concept'), color('variableLow'), color('variableHigh')]
+  const concept = color('concept')
   const background = backgroundOf(el)
   return {
     background,
@@ -82,8 +76,8 @@ export function resolvedColors(el: HTMLElement) {
     selected: color('selected'),
     // the concept colour mixed into the background
     relation: mix(background, concept, AMOUNTS.relation),
-    variable: (weight: number) => mix(low, high, weight),
-    band: mix(low, high, AMOUNTS.band),
+    variable: color('variable'),
+    band: color('band'),
     halo: haloOf(el),
   }
 }

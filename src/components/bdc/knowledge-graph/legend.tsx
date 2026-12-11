@@ -15,10 +15,10 @@ const LEGEND: { type: KgNode['type']; shape: string; background: string; border?
     tip: 'A Dug concept from an ontology',
   },
   {
-    type: 'variable', // the colour ramp
-    shape: 'h-2.5 w-5 rounded-full',
-    background: `linear-gradient(to right, ${KG_CSS.variableLow}, ${KG_CSS.variableHigh})`,
-    tip: 'One study variable; the stronger the blue, the more concepts it links to',
+    type: 'variable',
+    shape: 'size-2 rounded-full',
+    background: KG_CSS.variable,
+    tip: 'One study variable',
   },
   {
     type: 'study',
@@ -28,7 +28,7 @@ const LEGEND: { type: KgNode['type']; shape: string; background: string; border?
   },
 ]
 
-// Flow and node-link bundles draw variables as bands, not nodes: flat mid-blue, solid
+// Flow and node-link bundles draw variables as bands, not nodes: mid-blue, solid
 // as node-link draws them; Flow's are translucent (FLOW_BAND)
 const BAND: { shape: string; background: string; border?: string; tip: string } = {
   shape: 'h-1.5 w-5 rounded-sm',

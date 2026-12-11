@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { drawnGraph, NO_STUDY_LABEL, studyList, type KgGraph } from '@/kg'
+import { drawnGraph, studyList, type KgGraph } from '@/kg'
 import { BLOCKED_PART, GRAPH_PART, UNAVAILABLE_PART, type GraphPartData } from '@/lib/bdc-adapter'
 
 // "Copy for email" (design/email-export.html): a conversation, or one question and answer, as
@@ -132,10 +132,10 @@ function StudyTable({ graph }: { graph: KgGraph }) {
       </thead>
       <tbody>
         {studyList(drawnGraph(graph)).map((s) => (
-          <tr key={s.study?.id ?? ''}>
+          <tr key={s.study.id}>
             <td style={S.cell}>
-              {s.study?.label ?? NO_STUDY_LABEL}
-              {s.study && <span style={{ display: 'block', color: GREY }}>{s.study.id}</span>}
+              {s.study.label}
+              <span style={{ display: 'block', color: GREY }}>{s.study.id}</span>
             </td>
             <td style={S.cell}>{s.concepts.map((c) => c.label).join(', ')}</td>
             <td style={{ ...S.cell, textAlign: 'right' }}>{s.variables.length}</td>
@@ -189,9 +189,7 @@ const textOf = (parts: readonly AnswerPart[]) =>
 const dataOf = (parts: readonly AnswerPart[], name: string) =>
   parts.filter((p) => p.type === 'data' && p.name === name)
 
-// conversations saved before per-call graphs stored just the graph
-const graphData = (data: unknown): GraphPartData =>
-  'nodes' in (data as object) ? { graph: data as KgGraph, parts: [] } : (data as GraphPartData)
+const graphData = (data: unknown) => data as GraphPartData
 
 /** `turns` as an email (see the top of this file). */
 export function toEmail(turns: readonly EmailTurn[], options: EmailOptions): Email {

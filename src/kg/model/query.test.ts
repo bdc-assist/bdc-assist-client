@@ -27,15 +27,6 @@ describe('concept–concept edges (real asthma data)', () => {
     })
   })
 
-  it('take a real name over a bare id when calls disagree', () => {
-    const edges = [{ subject: 'x', object: 'y' }]
-    const g = fromKgList([
-      { tool: 'a', nodes: [{ id: 'x' }, { id: 'y', name: 'y' }], edges },
-      { tool: 'b', nodes: [{ id: 'x', name: 'named' }, { id: 'y', name: 'y' }], edges },
-    ])
-    expect(g!.nodes.find((n) => n.id === 'x')?.label).toBe('named')
-  })
-
   it('are marked as relations in the drawing, other edges not', () => {
     const edges = toElements(G).filter((e) => e.group === 'edges')
     const marked = edges.filter((e) => e.classes === 'relation')

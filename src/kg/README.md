@@ -37,15 +37,14 @@ The API sends the agent's knowledge graphs as `kg`: in the `sources` event of
 type KgWireEntry = {
   tool: string; args?: object; label?: string
   seeds?: string[]  // ids of the nodes the call asked about (none for searches)
-  nodes: { id: string; name?: string; type?: string; category?: string;
-           description?: string; attributes?: { related_concepts_count?: number } }[]
+  nodes: { id: string; name?: string; type?: string; category?: string; description?: string }[]
   edges: { subject: string; object: string; predicate?: string }[]
 }
 ```
 
 `fromKgList(kg)` (`model/wire.ts`) merges them into the one graph the views draw, or `null`
-when there's nothing to draw. A node's role comes from `type` if it names one, else
-from `category` (`"Study"`, `"StudyVariable"`; anything else is a concept). Edges keep
+when there's nothing to draw. A node's role is its `type` (anything but
+`variable` or `study` is a concept), and a concept's `category` is kept as its `concept_type`. Edges keep
 all their predicates, also through `collapseVersions`:
 
 ```ts
@@ -57,8 +56,7 @@ type KgNode = {
   type: 'concept' | 'variable' | 'study'
   concept_type?: string            // concepts: Dug's biolink category, verbatim
   seed?: true                      // a call asked about it (any call's `seeds`): what the user asked about
-  description?: string             // Dug's, verbatim (the previous server's search_concepts variables have one)
-  related_concepts_count?: number  // variables: how many other concepts it links to
+  description?: string             // Dug's, verbatim
   grouped?: KgNode[]               // after groupSynonyms: the concepts merged into this node
   versions?: string[]              // after collapseVersions: the versioned ids merged into this node
 }
@@ -138,8 +136,7 @@ moves or drops it, the view calls `onFocus`. `update()` with another graph clear
 ### `mountGraph(container, graph, options)` (`views/graph.ts`)
 
 A node-link graph (Cytoscape). Concepts, variables and studies are drawn as distinct
-shapes and colours; variables run from `--kg-variable-low` to `--kg-variable-high` with
-`related_concepts_count`; concept → concept
+shapes and colours; concept → concept
 links are a light tint of the concept colour; the focused node gets an outline ring.
 Seeds (what was asked about), of any type, get a wide `--kg-halo` halo and a label
 highlighted in the same colour; studies (or variables) connecting two or more seeds
@@ -150,7 +147,7 @@ Extra options:
 | Option | |
 |---|---|
 | `layout` | `'force'` (default: force-directed, turned wide; separate pieces packed side by side), `'radial'` (the seeds in the middle, or the concepts when there are none; variables around, studies outside; separate pieces side by side, each round its own centre). Both are a `KgLayout` |
-| `variables` | `false` (default): one link per concept and study, as wide as its variables (in proportion to the graph's largest bundle, at least 1.5px), flat mid-blue; variables without a study link to a grey "No study provided" placeholder. Clicking a link focuses its concept × study pair. Without any studies, every link goes to the placeholder. `true`: each variable |
+| `variables` | `false` (default): one link per concept and study, as wide as its variables (in proportion to the graph's largest bundle, at least 1.5px), mid-blue. Clicking a link focuses its concept × study pair. `true`: each variable |
 | `zoomGestures` | `false` (default: the wheel scrolls the page), `'modifier'` (Ctrl/⌘ + wheel zooms; trackpad pinch counts), `true` (the wheel always zooms). Use `'modifier'` where a page scrolls around the graph |
 | `onZoomHint` | `'modifier'` mode: called when the wheel turns over the graph without Ctrl/⌘, so you can say how to zoom |
 | `forcePositions` | a `Map` where Force keeps its node positions. Give two views of the same graph (inline and maximized) the same empty `Map`, and the second shows the first's layout, drags included. It's for one graph: give `update()` a new `Map` with a new graph |
@@ -164,9 +161,7 @@ node shows its full label as the browser's tooltip.
 A Sankey diagram (d3-sankey layout, plain SVG): concepts on the left, studies on the
 right, each concept → study band as wide as the study's variables on that concept.
 As in the graph view, seeds get a wide halo round their bar and a highlighted label,
-shared studies a narrow halo, and the focus a ring. Variables
-whose study isn't provided flow to a "No study provided" placeholder, outlined in grey, last
-(only when there are real studies too). Clicking a band focuses its concept × study pair. Variables aren't drawn, but a
+shared studies a narrow halo, and the focus a ring. Clicking a band focuses its concept × study pair. Variables aren't drawn, but a
 variable focus highlights its band. It lays out for the container's size, so call
 `resize()` (or use a `ResizeObserver`) when that changes.
 
@@ -179,8 +174,8 @@ marks mix and fade by, are all in `views/marks.ts`.
 | Property | Default | Used for |
 |---|---|---|
 | `--kg-concept` | `#d97706` | concepts; mixed into the background for concept → concept links |
-| `--kg-variable-low` | `#93c5fd` | variables with the fewest related concepts |
-| `--kg-variable-high` | `#1e40af` | variables with the most; flow bands are a mix of the two. Swap the two on dark backgrounds, so more always means more contrast |
+| `--kg-variable` | `#1e40af` | variables; use a lighter blue on dark backgrounds (the app uses `#93c5fd`) |
+| `--kg-band` | `#5983d6` | bundles of variables: node-link's concept–study links, Flow's bands (translucent) |
 | `--kg-study` | `#059669` | studies |
 | `--kg-edge` | `#cbd5e1` | graph edges |
 | `--kg-label` | `#475569` | labels |
@@ -190,10 +185,8 @@ marks mix and fade by, are all in `views/marks.ts`.
 
 For your own legend or list, `KG_CSS` gives the views' marks as CSS values that follow
 these properties: `concept`, `study`, `label`,
-`selected`, `variable(weight)` (0..1, as `ListVariable.weight`), `variableLow` and
-`variableHigh`, `band` and `flowBand` (bundles in node-link and Flow), `halo` (at its
-opacity: seeds' highlighted labels, shared swatches' rings), `placeholder` (the "No study
-provided" outline), and the opacities `faded` and `listFaded`.
+`selected`, `variable`, `band` and `flowBand` (bundles in node-link and Flow), `halo` (at its
+opacity: seeds' highlighted labels, shared swatches' rings), and the opacities `faded` and `listFaded`.
 
 ## Helpers for your own UI
 
@@ -210,10 +203,9 @@ the views draw.
 | `focusConnections(graph, focus)`, `pairVariables(graph, concept, study)` | `model/focus.ts` | what a focus lights up; a pair's variables |
 | `edgeId(source, target)` | `model/types.ts` | an edge's id as the views and `focusConnections` give it (`"source->target"`) |
 | `bridges(graph)` | `model/bridges.ts` | the nodes connecting two or more seeds (other concepts, e.g. synonyms, don't count): "shared" |
-| `bundles(graph)` | `model/bundle.ts` | one `{ concept, study, variables }` per concept and study (the study can be `NO_STUDY`): what Flow's bands and node-link's links draw, for your own chart |
+| `bundles(graph)` | `model/bundle.ts` | one `{ concept, study, variables }` per concept and study (a variable without a study is in none): what Flow's bands and node-link's links draw, for your own chart |
 | `viewChoices(graph)` | `views/view.ts` | which views suit the graph (`views`: `true` or why not, for each of `KG_VIEWS`) and the `default` (Force so far); work it out before `sharedOnly` |
 | `isLayout(view)` | `views/view.ts` | whether a view (`KgViewName`) is one of `mountGraph`'s layouts, rather than Flow or a list |
-| `NO_STUDY`, `NO_STUDY_LABEL`, `NO_STUDY_NODE` | `model/types.ts` | the "No study provided" placeholder for variables whose study isn't provided: never a node in the graph, but views draw it and it focuses like a study (`{ node: NO_STUDY }`, `{ concept, study: NO_STUDY }`); `NO_STUDY_NODE` is it as a `KgNode`, to show it like one (a row, details) |
 | `KG_CSS` | `views/marks.ts` | the views' colours as CSS (see Colours) |
 
 ## Things to know

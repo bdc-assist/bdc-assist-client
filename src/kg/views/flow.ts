@@ -6,11 +6,10 @@ import { AMOUNTS, haloOf, HALO_PAD, KG_CSS } from './marks'
 import { rasterize } from './raster'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
 import { carryFocus, focusConnections, isPair, sameFocus, type KgFocus } from '../model/focus'
-import { NO_STUDY, NO_STUDY_NODE, type KgGraph, type KgNode } from '../model/types'
+import type { KgGraph, KgNode } from '../model/types'
 import type { KgView, KgViewOptions } from './view'
 
-// a concept or a study, or the "No study provided" placeholder (id NO_STUDY, placeholder: true)
-export type FlowNode = { id: string; node: KgNode; placeholder?: true }
+export type FlowNode = { id: string; node: KgNode } // a concept or a study
 export type FlowLink = { source: string; target: string; variables: string[] } // concept → study
 export type FlowData = { nodes: FlowNode[]; links: FlowLink[] }
 
@@ -18,19 +17,12 @@ export type FlowData = { nodes: FlowNode[]; links: FlowLink[] }
  * The graph as flows from concepts to studies: one link per concept and study,
  * carrying the study's variables on that concept (its width). A variable on two
  * concepts counts in both. Only studies with variables appear; concepts and links
- * keep graph order. Variables whose study isn't provided (studylessVariables) flow to the
- * "No study provided" placeholder, last, but only alongside real studies: with none
- * (e.g. the previous server's search_concepts) there's nothing to draw.
+ * keep graph order.
  */
 export function flowData(graph: KgGraph): FlowData {
-  const all = bundles(graph)
-  if (all.every((b) => b.study === NO_STUDY)) return { nodes: [], links: [] }
-  const links = all.map((b) => ({ source: b.concept, target: b.study, variables: b.variables }))
+  const links = bundles(graph).map((b) => ({ source: b.concept, target: b.study, variables: b.variables }))
   const used = new Set(links.flatMap((l) => [l.source, l.target]))
   const nodes: FlowNode[] = graph.nodes.filter((n) => used.has(n.id)).map((n) => ({ id: n.id, node: n }))
-  if (used.has(NO_STUDY)) {
-    nodes.push({ id: NO_STUDY, node: NO_STUDY_NODE, placeholder: true })
-  }
   return { nodes, links }
 }
 
@@ -45,7 +37,7 @@ const NODE_WIDTH = 10
 const RING = 3 // the focus's ring: this far outside its bar
 
 // colours: KG_CSS, the --kg-* custom properties as CSS, which SVG takes as-is. Bands are
-// bundles of variables, so they're blue: the middle of the variable ramp, translucent.
+// bundles of variables, so they're blue (--kg-band), translucent.
 
 /**
  * Draw `graph` into `container` (which needs a size) as a Sankey diagram: concepts
@@ -102,12 +94,10 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
         [left, 8],
         [width - right, height - 8],
       ])
-    const laid = layout({
+    const { nodes, links } = layout({
       nodes: data.nodes.map((n) => ({ ...n })),
       links: data.links.map((l) => ({ ...l, value: l.variables.length })),
     })
-    if (placeLast(laid.nodes, NO_STUDY, padding)) layout.update(laid) // its bands follow it
-    const { nodes, links } = laid
     const path = sankeyLinkHorizontal()
     const g = (cls: string) => {
       const el = svg.appendChild(document.createElementNS(SVG, 'g'))
@@ -141,10 +131,7 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
           fillOpacity: String(halo.opacity),
         })
       }
-      const bar = rect(item, { x: x0, y: y0, width: w, height: h, rx: 2 }, { fill: isConcept ? KG_CSS.concept : KG_CSS.study })
-      // "No study provided": outlined in grey, never study green; transparent, not none, so
-      // all of it takes clicks
-      if (n.placeholder) Object.assign(bar.style, { fill: 'transparent', stroke: KG_CSS.placeholder, strokeWidth: '1.5' })
+      rect(item, { x: x0, y: y0, width: w, height: h, rx: 2 }, { fill: isConcept ? KG_CSS.concept : KG_CSS.study })
       // the focus's ring, shown by highlight(); clicks go to the bar
       const ring = rect(item, { x: x0 - RING, y: y0 - RING, width: w + 2 * RING, height: h + 2 * RING, rx: 4 }, {
         fill: 'none',
@@ -254,26 +241,6 @@ function standalone(svg: SVGSVGElement): string {
   copy.querySelectorAll('title').forEach((t) => t.remove())
   copy.setAttribute('xmlns', SVG)
   return new XMLSerializer().serializeToString(copy)
-}
-
-/** Move node `id` to the bottom of its column, which d3-sankey orders to reduce
- * crossings: the nodes below it move up to close the gap. True if it moved. */
-function placeLast(nodes: SNode[], id: string, padding: number): boolean {
-  const node = nodes.find((n) => n.id === id)
-  if (!node) return false
-  const column = nodes.filter((n) => n.x0 === node.x0) // a column shares its x (its layer isn't in the types)
-  const bottom = Math.max(...column.map((n) => n.y1 ?? 0))
-  const [y0, y1] = [node.y0 ?? 0, node.y1 ?? 0]
-  if (y1 >= bottom) return false
-  const shift = y1 - y0 + padding
-  for (const n of column) {
-    if (n === node || (n.y0 ?? 0) < y0) continue
-    n.y0 = (n.y0 ?? 0) - shift
-    n.y1 = (n.y1 ?? 0) - shift
-  }
-  node.y0 = bottom - (y1 - y0)
-  node.y1 = bottom
-  return true
 }
 
 function rect(parent: Element, attrs: Record<string, number>, style: Partial<CSSStyleDeclaration>): SVGRectElement {

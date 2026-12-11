@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import { flowData } from './flow'
 import { ASTHMA, CAMP, COPD, COPD_EARLY, ICARE, MIXED, ROMICAT, STUDIES } from '../test-fixtures'
-import { NO_STUDY } from '../model/types'
 
 describe('flowData', () => {
   it('one concept: a link to each study, as wide as its variables (real asthma studies)', () => {
@@ -58,7 +57,7 @@ describe('flowData', () => {
     expect(nodes).toEqual([])
   })
 
-  it('alongside real studies, variables without one flow to the placeholder, last', () => {
+  it('leaves out variables without a study (Dug always gives one)', () => {
     const { nodes, links } = flowData({
       nodes: [
         { id: 'C', label: 'c', type: 'concept' },
@@ -72,8 +71,7 @@ describe('flowData', () => {
         { source: 'loose', target: 'C' },
       ],
     })
-    expect(nodes.map((n) => n.id)).toEqual(['C', 'S', NO_STUDY])
-    expect(nodes.at(-1)).toMatchObject({ placeholder: true, node: { label: 'No study provided' } })
-    expect(links.find((l) => l.target === NO_STUDY)).toEqual({ source: 'C', target: NO_STUDY, variables: ['loose'] })
+    expect(nodes.map((n) => n.id)).toEqual(['C', 'S'])
+    expect(links).toEqual([{ source: 'C', target: 'S', variables: ['v'] }])
   })
 })

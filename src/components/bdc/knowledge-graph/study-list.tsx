@@ -6,7 +6,6 @@ import {
   conceptList,
   focusConnections,
   KG_CSS,
-  NO_STUDY_NODE,
   isPair,
   studyList,
   type KgFocus,
@@ -27,8 +26,8 @@ const row = (selected: boolean, dimmed: boolean) => ({
 })
 
 /** The graph as text: studies (foldable), each with a row per concept (that
- * concept × study pair) and the variables under it (studyList). Without any studies
- * (e.g. a search), concepts (foldable) with their variables instead. Study, concept
+ * concept × study pair) and the variables under it (studyList). Without any variables
+ * (e.g. explain_concept), the concepts instead. Study, concept
  * and variable rows focus like nodes in the graph, pair rows focus their pair; picking
  * the focused row again clears it. Rows dim like the graph when not connected to the focus. */
 export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgFocus | null; onPick: (f: KgFocus) => void }) {
@@ -62,7 +61,7 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
   }
   const variableRows = (vs: ListVariable[]) => (
     <ul className="pl-6">
-      {vs.map(({ variable, weight }) => (
+      {vs.map(({ variable }) => (
         <li key={variable.id} className="flex">
           <button
             type="button"
@@ -73,7 +72,7 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
             <span
               className="size-2 shrink-0 self-center rounded-full"
               style={{
-                background: KG_CSS.variable(weight),
+                background: KG_CSS.variable,
                 ...sharedHalo(shared.has(variable.id)),
               }}
             />
@@ -124,97 +123,53 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
     )
   }
 
-  if (groups.length === 1 && !groups[0].study) {
-    // no studies at all (e.g. the previous server's search_concepts): a heading per concept instead
-    return (
-      <ul aria-label="Concepts and their variables" className="divide-y">
-        {groups[0].byConcept.map(({ concept, variables: vs }) => {
-          const key = concept?.id ?? '(no concept)'
-          return (
-            <li key={key} className="px-1.5 py-1">
-              <div className="flex items-center gap-0.5">
-                {foldButton(key, concept?.label ?? 'variables without a concept')}
-                {concept ? (
-                  conceptButton(
-                    concept,
-                    { node: concept.id },
-                    isNode(concept.id),
-                    dimmed(concept.id),
-                    <span className="text-muted-foreground shrink-0">· {vs.length}</span>,
-                    { heading: true },
-                  )
-                ) : (
-                  <span className="text-muted-foreground px-1.5 py-1">No concept</span>
-                )}
-              </div>
-              {!folded.has(key) && variableRows(vs)}
-            </li>
-          )
-        })}
-      </ul>
-    )
-  }
-
   return (
     <ul aria-label="Studies, their concepts and variables" className="divide-y">
-      {groups.map(({ study: real, variables, byConcept }) => {
-        // variables whose study Dug didn't provide (e.g. the previous server's search_concepts): the "No study provided"
-        // placeholder, last, outlined in grey; it focuses like a study
-        const study = real ?? NO_STUDY_NODE
-        return (
-          <li key={study.id} className="px-1.5 py-1">
-            <div className="flex items-center gap-0.5">
-              {foldButton(study.id, real ? study.label : 'variables whose study is not provided')}
-              <button
-                type="button"
-                onClick={() => onPick({ node: study.id })}
-                aria-current={isNode(study.id) || undefined}
-                {...row(isNode(study.id), dimmed(study.id))}
-              >
-                <span
-                  className="size-2 shrink-0 self-center rounded-[2px]"
-                  style={
-                    real
-                      ? { background: KG_CSS.study, ...sharedHalo(shared.has(study.id)) }
-                      : { border: `1.5px solid ${KG_CSS.placeholder}` }
-                  }
-                />
-                <NodeLabel node={study} className={`truncate font-medium ${real ? '' : 'text-muted-foreground'}`} />
-                {real && <span className="text-muted-foreground shrink-0 font-mono">{study.id}</span>}
-                <span className="text-muted-foreground shrink-0">· {variables.length}</span>
-              </button>
-            </div>
-            {!folded.has(study.id) && (
-              <ul className="pl-6">
-                {byConcept.map(({ concept, variables: vs }) => (
-                  <li key={concept?.id ?? '(no concept)'}>
-                    <div className="flex">
-                      {concept ? (
-                        conceptButton(
-                          concept,
-                          { concept: concept.id, study: study.id },
-                          isPairOf(concept.id, study.id),
-                          // a pair row: lit only when both its concept and its study are
-                          dimmed(concept.id) || dimmed(study.id),
-                          <span className="text-muted-foreground shrink-0">· {vs.length}</span>,
-                          {
-                            title: real
-                              ? `What this study has on ${concept.label}`
-                              : `${concept.label}: variables with no study provided`,
-                          },
-                        )
-                      ) : (
-                        <span className="text-muted-foreground px-1.5 py-1">No concept</span>
-                      )}
-                    </div>
-                    {variableRows(vs)}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        )
-      })}
+      {groups.map(({ study, variables, byConcept }) => (
+        <li key={study.id} className="px-1.5 py-1">
+          <div className="flex items-center gap-0.5">
+            {foldButton(study.id, study.label)}
+            <button
+              type="button"
+              onClick={() => onPick({ node: study.id })}
+              aria-current={isNode(study.id) || undefined}
+              {...row(isNode(study.id), dimmed(study.id))}
+            >
+              <span
+                className="size-2 shrink-0 self-center rounded-[2px]"
+                style={{ background: KG_CSS.study, ...sharedHalo(shared.has(study.id)) }}
+              />
+              <NodeLabel node={study} className="truncate font-medium" />
+              <span className="text-muted-foreground shrink-0 font-mono">{study.id}</span>
+              <span className="text-muted-foreground shrink-0">· {variables.length}</span>
+            </button>
+          </div>
+          {!folded.has(study.id) && (
+            <ul className="pl-6">
+              {byConcept.map(({ concept, variables: vs }) => (
+                <li key={concept?.id ?? '(no concept)'}>
+                  <div className="flex">
+                    {concept ? (
+                      conceptButton(
+                        concept,
+                        { concept: concept.id, study: study.id },
+                        isPairOf(concept.id, study.id),
+                        // a pair row: lit only when both its concept and its study are
+                        dimmed(concept.id) || dimmed(study.id),
+                        <span className="text-muted-foreground shrink-0">· {vs.length}</span>,
+                        { title: `What this study has on ${concept.label}` },
+                      )
+                    ) : (
+                      <span className="text-muted-foreground px-1.5 py-1">No concept</span>
+                    )}
+                  </div>
+                  {variableRows(vs)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
     </ul>
   )
 }

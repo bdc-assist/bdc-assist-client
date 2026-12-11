@@ -5,7 +5,7 @@ import type { KgGraph } from './types'
 export type KgShape = {
   seeds: number // nodes a call asked about
   variables: boolean
-  studies: boolean // real ones: the "No study provided" placeholder isn't in a graph
+  studies: boolean
   interConceptLinks: boolean // concept → concept edges, with Dug's predicates
 }
 

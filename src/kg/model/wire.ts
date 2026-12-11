@@ -7,9 +7,8 @@ export type KgWireNode = {
   id: string
   name?: string
   type?: string // the node's role (concept | variable | study)
-  category?: string // today: "Study" | "StudyVariable" for those, else the concept's category
+  category?: string // concepts: Dug's biolink category
   description?: string
-  attributes?: { related_concepts_count?: number } & Record<string, unknown> // proposed
 }
 
 export type KgWireEdge = { subject: string; object: string; predicate?: string }
@@ -25,19 +24,13 @@ export type KgWireEntry = {
 
 const TYPES: readonly string[] = ['concept', 'variable', 'study'] satisfies KgNodeType[]
 
-/** The role of a wire node: its `type` if it names one we draw, else from
- * `category` ("Study", "StudyVariable"); anything else is a concept. */
-function nodeType(n: KgWireNode): KgNodeType {
-  if (n.type && TYPES.includes(n.type)) return n.type as KgNodeType
-  if (n.category === 'Study') return 'study'
-  if (n.category === 'StudyVariable') return 'variable'
-  return 'concept'
-}
+/** The role of a wire node: its `type` if it names one we draw, else a concept. */
+const nodeType = (n: KgWireNode): KgNodeType => (n.type && TYPES.includes(n.type) ? (n.type as KgNodeType) : 'concept')
 
 /**
  * Merge the API's per-call graphs into one graph for the views: nodes by id (the
- * first call's fields win, except that a real name beats a bare id, and a missing
- * description is taken from a later call), edges by endpoints (one edge per pair, keeping
+ * first call's fields win, except that a missing description is taken from a later
+ * call), edges by endpoints (one edge per pair, keeping
  * all its predicates). Concept–concept edges are kept. A node any call asked about
  * (its `seeds`) is a `seed`. Returns null when there is nothing to draw (no list, or no edges).
  */
@@ -52,9 +45,6 @@ export function fromKgList(value: unknown): KgGraph | null {
       if (!n?.id) continue
       const seen = nodes.get(n.id)
       if (seen) {
-        // a call may know a node only by id (the previous server's get_concept_connections names the
-        // neighbours, not the concept asked about): take a real name from another
-        if (seen.label === n.id && n.name && n.name !== n.id) seen.label = n.name
         if (!seen.description && n.description) seen.description = n.description
         continue
       }
@@ -62,8 +52,6 @@ export function fromKgList(value: unknown): KgGraph | null {
       const node: KgNode = { id: n.id, label: n.name || n.id, type }
       if (type === 'concept' && n.category) node.concept_type = n.category
       if (n.description) node.description = n.description
-      const count = n.attributes?.related_concepts_count
-      if (type === 'variable' && typeof count === 'number') node.related_concepts_count = count
       nodes.set(n.id, node)
     }
     for (const e of entry?.edges ?? []) {
@@ -87,49 +75,14 @@ export function fromKgList(value: unknown): KgGraph | null {
 
 export type KgPart = { label: string; graph: KgGraph } // one tool call's graph, for showing it on its own
 
-const words = (v: unknown) => (Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'string' && x).join(' + ')
+/** A graph entry in the user's terms: the server's `label` (it always sends one), else the tool's name in words. */
+export const kgLabel = (entry: KgWireEntry): string => entry.label || (entry.tool ?? 'graph').replace(/_/g, ' ')
 
-/**
- * A graph entry in the user's terms, never a tool name: its `label` if the server
- * sent one (today's server always does), else made from the tool and its arguments, as the
- * previous server's entries need ("asthma concept graph", "asthma + COPD cohort variables");
- * a concept id is named from the entry's nodes.
- */
-export function kgLabel(entry: KgWireEntry): string {
-  if (entry.label) return entry.label
-  const args = entry.args ?? {}
-  const conceptName = (id: unknown) =>
-    (typeof id === 'string' && entry.nodes?.find((n) => n.id === id)?.name) || (typeof id === 'string' ? id : '')
-  const what = (() => {
-    switch (entry.tool) {
-      case 'get_concept_graph':
-        return `${conceptName(args.concept_id)} concept graph`
-      case 'get_concept_connections':
-        return `${conceptName(args.concept_id)} related concepts`
-      case 'find_cohort_variables':
-        return `${words(args.concepts)} cohort variables`
-      case 'search_concepts':
-        return `${words(args.search_term)} concept search`
-      case 'find_variables':
-        return `${words(args.keyword)} variables`
-      default:
-        return entry.tool?.replace(/_/g, ' ') ?? 'graph'
-    }
-  })()
-  return what.trim() || (entry.tool ?? 'graph').replace(/_/g, ' ')
-}
-
-/** Each entry of the API's `kg` that has something to draw, labelled (kgLabel). A
- * call may know a concept only by id (the previous server's get_concept_connections doesn't name the one it
- * was asked about; explain_concept does): if another call names it, the label uses the name. */
+/** Each entry of the API's `kg` that has something to draw, labelled (kgLabel). */
 export function kgParts(value: unknown): KgPart[] {
   if (!Array.isArray(value)) return []
-  const named = new Map((fromKgList(value)?.nodes ?? []).filter((n) => n.label !== n.id).map((n) => [n.id, n.label]))
   return (value as KgWireEntry[]).flatMap((entry) => {
     const graph = fromKgList([entry])
-    if (!graph) return []
-    let label = kgLabel(entry)
-    for (const n of graph.nodes) if (n.label === n.id && named.has(n.id)) label = label.replace(n.id, named.get(n.id)!)
-    return [{ label, graph }]
+    return graph ? [{ label: kgLabel(entry), graph }] : []
   })
 }

@@ -45,22 +45,11 @@ export function styleFor(el: HTMLElement): StylesheetJson {
     },
     {
       selector: 'node[type = "variable"]',
-      style: { 'background-color': (n) => c.variable(n.data('weight') ?? 1) },
+      style: { 'background-color': c.variable },
     },
     {
       selector: 'node[type = "study"]',
       style: { 'background-color': c.study, shape: 'round-rectangle', width: SIZE.study, height: SIZE.study },
-    },
-    {
-      // "No study provided": a stand-in, not a study: outlined in grey, never study green.
-      // Filled with the background, not left clear, so it still looks outlined but hides
-      // the round ends of the bundles that reach under it
-      selector: 'node.placeholder',
-      style: {
-        'background-color': c.background,
-        'border-width': 1.5,
-        'border-color': c.label,
-      },
     },
     {
       // round ends reach under the node: a wide bundle's flat end stops at the node's edge,
@@ -69,7 +58,7 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       style: { width: 1, 'line-color': c.edge, 'curve-style': 'straight', 'line-cap': 'round' },
     },
     {
-      // a concept's variables in one study: flat mid-blue (a summary of variables, as
+      // a concept's variables in one study: --kg-band (a summary of variables, as
       // Flow's bands), as wide as there are, in proportion, as Flow's bands
       selector: 'edge.bundle',
       style: {

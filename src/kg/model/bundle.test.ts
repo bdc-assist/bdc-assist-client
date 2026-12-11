@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import { bundles } from './bundle'
 import { ASTHMA, COPD, MIXED, ROMICAT } from '../test-fixtures'
-import { NO_STUDY } from './types'
 
 describe('bundles', () => {
   it('one per concept and study, every variable–concept edge counted once (real asthma + COPD)', () => {
@@ -16,7 +15,7 @@ describe('bundles', () => {
     expect(all.filter((b) => b.study === ROMICAT).map((b) => b.concept).sort()).toEqual([ASTHMA, COPD])
   })
 
-  it('variables without a study bundle to NO_STUDY, after the real studies', () => {
+  it('leaves out a variable without a study (Dug always gives one)', () => {
     const all = bundles({
       nodes: [
         { id: 'C', label: 'c', type: 'concept' },
@@ -35,7 +34,6 @@ describe('bundles', () => {
     })
     expect(all).toEqual([
       { concept: 'C', study: 'S', variables: ['v', 'w'] },
-      { concept: 'C', study: NO_STUDY, variables: ['loose'] },
     ])
   })
 })

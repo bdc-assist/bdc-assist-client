@@ -8,7 +8,7 @@ describe('studyList', () => {
     const list = studyList(STUDIES)
     expect(list).toHaveLength(5)
     expect(list.flatMap((s) => s.variables)).toHaveLength(15)
-    const camp = list.find((s) => s.study?.id === CAMP)!
+    const camp = list.find((s) => s.study.id === CAMP)!
     expect(camp.variables.map((v) => v.variable.id).sort()).toEqual([
       'phs004733_AA129.v1.p1',
       'phs004733_AA131.v1.p1',
@@ -31,7 +31,7 @@ describe('studyList', () => {
   })
 
   it('groups each study\'s variables by concept', () => {
-    const shared = studyList(MIXED).find((s) => s.study?.id === ROMICAT)!
+    const shared = studyList(MIXED).find((s) => s.study.id === ROMICAT)!
     expect(shared.byConcept.map((g) => g.concept?.id)).toEqual([ASTHMA, COPD])
     expect(shared.byConcept.reduce((a, g) => a + g.variables.length, 0)).toBe(shared.variables.length) // none on both here
     for (const g of shared.byConcept) expect(g.variables.every((v) => v.concepts.includes(g.concept!))).toBe(true)
@@ -57,13 +57,12 @@ describe('studyList', () => {
     expect(s.byConcept.map((g) => [g.concept?.id, g.variables.length])).toEqual([['A', 1], ['B', 1]])
   })
 
-  it("carries each variable's concepts and weight (real asthma studies: no counts, so 1)", () => {
+  it("carries each variable's concepts (real asthma studies)", () => {
     const v = studyList(STUDIES).flatMap((s) => s.variables).find((v) => v.variable.id === 'phs004733_AA129.v1.p1')!
     expect(v.concepts.map((c) => c.id)).toEqual([ASTHMA])
-    expect(v.weight).toBe(1)
   })
 
-  it('keeps variables with no study, last', () => {
+  it('leaves out variables with no study (Dug always gives one)', () => {
     const list = studyList({
       nodes: [
         { id: 'C', label: 'c', type: 'concept' },
@@ -77,7 +76,8 @@ describe('studyList', () => {
         { source: 'v1', target: 'S' },
       ],
     })
-    expect(list.map((s) => s.study?.id ?? null)).toEqual(['S', null])
+    expect(list.map((s) => s.study.id)).toEqual(['S'])
+    expect(list[0].variables.map((v) => v.variable.id)).toEqual(['v1'])
   })
 
   it('ranks studies by the seeds they cover, not synonyms', () => {
@@ -102,7 +102,7 @@ describe('studyList', () => {
         { source: 'v2', target: 'S2' },
       ],
     })
-    expect(list.map((s) => s.study?.id)).toEqual(['S2', 'S1'])
+    expect(list.map((s) => s.study.id)).toEqual(['S2', 'S1'])
   })
 })
 

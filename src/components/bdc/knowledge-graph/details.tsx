@@ -2,9 +2,6 @@ import { ExternalLinkIcon } from 'lucide-react'
 
 import {
   isPair,
-  NO_STUDY,
-  NO_STUDY_LABEL,
-  NO_STUDY_NODE,
   nodeLinks,
   pairVariables,
   type KgFocus,
@@ -79,13 +76,6 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
           )}
         </>
       )}
-      {node.type === 'variable' && !all.length && (
-        <>
-          <dt className="text-muted-foreground">dbGaP</dt>
-          {/* its dbGaP page needs the study, and e.g. the previous server's search_concepts doesn't give it */}
-          <dd className="text-muted-foreground">No study provided</dd>
-        </>
-      )}
       {standIns.length > 0 && (
         <>
           <dt className="text-muted-foreground">dbGaP</dt>
@@ -95,12 +85,6 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
               <ExternalLink key={l.url} link={{ ...l, label: `study ${l.label}` }} />
             ))}
           </dd>
-        </>
-      )}
-      {node.related_concepts_count !== undefined && (
-        <>
-          <dt className="text-muted-foreground">Other concepts</dt>
-          <dd>{node.related_concepts_count}</dd>
         </>
       )}
     </dl>
@@ -130,15 +114,7 @@ function PairDetails({ concept, study, graph }: { concept: KgNode; study: KgNode
 }
 
 export function FocusDetails({ focus, graph }: { focus: KgFocus | null; graph: KgGraph }) {
-  const byId = (id: string) => (id === NO_STUDY ? NO_STUDY_NODE : graph.nodes.find((n) => n.id === id))
-  if (focus && !isPair(focus) && focus.node === NO_STUDY) {
-    return (
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-        <dt className="text-muted-foreground">Study</dt>
-        <dd className="font-medium">{NO_STUDY_LABEL}</dd>
-      </dl>
-    )
-  }
+  const byId = (id: string) => graph.nodes.find((n) => n.id === id)
   if (focus && isPair(focus)) {
     const [concept, study] = [byId(focus.concept), byId(focus.study)]
     if (concept && study) return <PairDetails concept={concept} study={study} graph={graph} />
