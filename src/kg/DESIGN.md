@@ -332,8 +332,8 @@ type KgFocus = { node: string } | { concept: string; study: string }
       goes against keeping terms separate.
 
     The lean is (a): it keeps both nodes and states only what Dug says.
-- **Disconnected parts:** separate calls can give separate pieces (e.g. find_studies
-  with explain_concept). Radial gives each piece its own centre, its seeds (or,
+- **Disconnected parts:** separate calls can give separate pieces (e.g. find_variables
+  with explain_concept: body mass index and asthma share no node). Radial gives each piece its own centre, its seeds (or,
   without seeds, its concepts), and puts the pieces side by side: seeded pieces first,
   then the bigger, each as wide as √(its nodes) (`arrangeRadial`, views/radial.ts). Force
   starts from that and packs its pieces side by side the same way.
