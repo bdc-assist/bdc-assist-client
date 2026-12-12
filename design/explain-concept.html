@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>explain_concept links</title>
+<!-- Design scratch page, not part of the app build. Open via the dev server:
+     npm run dev, then /design/explain-concept.html. Design revisit E (D5): direction,
+     several predicates per pair, negation, labels, details. Dug's explain_concept for
+     asthma (per_predicate 3), copied below from
+     ../bdc-assist/tests/fixtures/dug_explain_concept_asthma.json (the interceptor doesn't
+     send edge attributes yet), plus two made-up negated statements (Dug returned none).
+     Drawn with the app's mountGraph (Force); arrows, labels and the negated curves are
+     added on its Cytoscape instance. Details and List are HTML mock-ups. -->
+<style>
+  :root {
+    --bg: #ffffff; --fg: #0a0a0a; --muted: #737373; --line: #e5e5e5; --panel: #fafafa;
+    --kg-concept: #d97706; --kg-variable: #1e40af; --kg-band: #5983d6;
+    --kg-study: #059669; --kg-label: #737373; --kg-edge: #a1a1a1; --kg-selected: #0a0a0a;
+    --kg-halo: #fde047; --kg-halo-opacity: 0.45;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 24px 48px; background: var(--bg); color: var(--fg);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h3 { font-size: 13px; margin: 0 0 4px; }
+  p { margin: 0 0 6px; max-width: 80em; }
+  code { font-size: 12px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .controls { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .controls label { display: flex; gap: 6px; align-items: center; }
+  .main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 16px; margin-top: 12px; }
+  #cy { height: 620px; background: var(--panel); border-radius: 6px; }
+  #hover { min-height: 1.5em; font-size: 12px; margin-top: 4px; }
+  .mock { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; margin-bottom: 12px; }
+  .mock dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+  .mock dt { color: var(--muted); }
+  .mock dd { margin: 0; }
+  .mock .mono { font-family: ui-monospace, monospace; }
+  .mock a { color: inherit; text-underline-offset: 2px; }
+  .mock ul { list-style: none; margin: 0; padding: 0; }
+  .mock li.st { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .mock li.st:last-child { border-bottom: 0; }
+  .mock .src { color: var(--muted); }
+  .mock .not { font-weight: 700; }
+  .mock .made { color: #dc2626; }
+  #list { max-height: 520px; overflow-y: auto; }
+  #list .group { margin: 6px 0 2px; font-weight: 600; }
+  #list .group .muted { font-weight: 400; }
+  #list button { all: unset; cursor: pointer; display: block; padding: 1px 0 1px 14px; }
+  #list button:hover { background: #f5f5f5; }
+  #list .neg { padding-left: 14px; }
+</style>
+</head>
+<body>
+<h1>explain_concept links</h1>
+<p class="muted">
+  Design revisit E. Dug's explain_concept for asthma: 17 kinds of relationship, each with a direction and a total,
+  and up to 3 statements of each (38). Each statement has a subject and an object. Proposed: arrowheads at the object
+  end; one straight line per pair for its positive statements (arrowheads for each direction: Cough has one each
+  way); negated statements on their own dashed curve with C's slash ("Dug says no"), beside the line or alone;
+  predicate labels only on the focused node's links. Two negated statements are <span style="color:#dc2626">made up</span>
+  (Dug returned none): Albuterol <em>not causes</em> asthma (beside its positive line) and "Example drug"
+  <em>not treats</em> asthma (alone). Click a node or a link for its details.
+</p>
+<div class="controls">
+  <label><input type="checkbox" id="arrows" checked /> Arrowheads</label>
+  <span>Labels:
+    <label style="display:inline-flex"><input type="radio" name="labels" value="focus" checked /> focused node's links</label>
+    <label style="display:inline-flex"><input type="radio" name="labels" value="all" /> all</label>
+    <label style="display:inline-flex"><input type="radio" name="labels" value="none" /> none</label>
+  </span>
+  <label><input type="checkbox" id="negations" checked /> Made-up negations</label>
+  <label><input type="checkbox" id="straight" /> A negated link alone is straight</label>
+</div>
+<div class="main">
+  <div>
+    <div id="cy"></div>
+    <div id="hover" class="muted">Hover a link for its statements.</div>
+  </div>
+  <div>
+    <h3>Details</h3>
+    <div id="details" class="mock"></div>
+    <h3>List view (by relationship, as Dug groups them)</h3>
+    <div id="list" class="mock"></div>
+  </div>
+</div>
+
+<script type="module">
+import { mountGraph } from '/src/kg/views/graph.ts'
+
+// Dug's, from the raw capture: id → [name, category, n_variables]; [predicate, direction, total, shown];
+// statements [subject, object, predicate, primary source, knowledge level, n_publications, first publications]
+const NODES = {"MONDO:0004979":["asthma","Disease",1149],"CHEBI:2549":["Albuterol","SmallMolecule",109],"CHEBI:5134":["Fluticasone","SmallMolecule",0],"CHEBI:28177":["Theophylline","SmallMolecule",33],"CHEBI:100241":["Ciprofloxacin","SmallMolecule",0],"CHEBI:15365":["Aspirin","SmallMolecule",309],"CHEBI:15854":["Quinine","SmallMolecule",35],"UBERON:0000004":["nose","GrossAnatomicalStructure",43],"UBERON:0000011":["parasympathetic nervous system","GrossAnatomicalStructure",0],"UBERON:0000482":["Basal lamina","AnatomicalEntity",0],"CHEBI:6804":["Methacholine","SmallMolecule",17],"CHEBI:15355":["Acetylcholine","SmallMolecule",2],"CHEBI:18357":["Norepinephrine","SmallMolecule",12],"CHEBI:16469":["Estradiol","SmallMolecule",9],"CHEBI:17026":["Progesterone","SmallMolecule",115],"CHEBI:17263":["Estrone","SmallMolecule",11],"HP:0000118":["Phenotypic abnormality","PhenotypicFeature",0],"HP:0002086":["Abnormality of the respiratory system","PhenotypicFeature",0],"HP:0002715":["Abnormality of the immune system","PhenotypicFeature",0],"HP:0002094":["Dyspnea","PhenotypicFeature",124],"HP:0012735":["Cough","PhenotypicFeature",1250],"HP:0030828":["Wheezing","PhenotypicFeature",269],"CHEBI:17245":["Carbon monoxide","SmallMolecule",13],"CHEBI:16480":["Nitric Oxide","SmallMolecule",16],"CHEBI:17632":["Nitrate","SmallMolecule",71],"HP:0012042":["Aspirin-induced asthma","PhenotypicFeature",0],"HP:0012652":["Exercise-induced asthma","Disease",0],"UBERON:0002185":["bronchus","GrossAnatomicalStructure",10],"CHEBI:28918":["Epinephrine","SmallMolecule",64],"UBERON:0001707":["nasal cavity","AnatomicalEntity",2]}
+const GROUPS = [["has_adverse_event","incoming",67,3],["causes","incoming",45,3],["related_to","outgoing",23,3],["treats_or_applied_or_studied_to_treat","incoming",22,3],["contributes_to","incoming",12,3],["treats","incoming",11,3],["contraindicated_in","incoming",10,3],["subclass_of","outgoing",7,3],["manifestation_of","incoming",5,3],["positively_correlated_with","incoming",5,3],["subclass_of","incoming",2,2],["affects","outgoing",1,1],["ameliorates_condition","incoming",1,1],["applied_to_treat","incoming",1,1],["correlated_with","incoming",1,1],["located_in","outgoing",1,1],["positively_correlated_with","outgoing",1,1]]
+const STATEMENTS = [
+  ["CHEBI:2549","MONDO:0004979","has_adverse_event","faers","knowledge_assertion",0,[]],
+  ["CHEBI:5134","MONDO:0004979","has_adverse_event","faers","knowledge_assertion",0,[]],
+  ["CHEBI:28177","MONDO:0004979","has_adverse_event","faers","knowledge_assertion",0,[]],
+  ["CHEBI:100241","MONDO:0004979","causes","sider","not_provided",0,[]],
+  ["CHEBI:15365","MONDO:0004979","causes","sider","not_provided",0,[]],
+  ["CHEBI:15854","MONDO:0004979","causes","sider","not_provided",0,[]],
+  ["MONDO:0004979","UBERON:0000004","related_to","hetionet","not_provided",0,[]],
+  ["MONDO:0004979","UBERON:0000011","related_to","hetionet","not_provided",0,[]],
+  ["MONDO:0004979","UBERON:0000482","related_to","hetionet","not_provided",0,[]],
+  ["CHEBI:2549","MONDO:0004979","treats_or_applied_or_studied_to_treat","ctd","knowledge_assertion",46,["PMID:10023788","PMID:10480584"]],
+  ["CHEBI:28177","MONDO:0004979","treats_or_applied_or_studied_to_treat","ctd","knowledge_assertion",40,["PMID:10596698","PMID:10916367"]],
+  ["CHEBI:5134","MONDO:0004979","treats_or_applied_or_studied_to_treat","ctd","knowledge_assertion",9,["PMID:11101185","PMID:11379810"]],
+  ["CHEBI:6804","MONDO:0004979","contributes_to","ctd","knowledge_assertion",8,["PMID:12944497","PMID:15700024"]],
+  ["CHEBI:15355","MONDO:0004979","contributes_to","ctd","knowledge_assertion",3,["PMID:10550748","PMID:17336541"]],
+  ["CHEBI:15365","MONDO:0004979","contributes_to","ctd","knowledge_assertion",3,["PMID:16340173","PMID:1751016"]],
+  ["CHEBI:18357","MONDO:0004979","treats","drugcentral","knowledge_assertion",0,[]],
+  ["CHEBI:2549","MONDO:0004979","treats","hetionet","not_provided",0,[]],
+  ["CHEBI:28177","MONDO:0004979","treats","hetionet","not_provided",0,[]],
+  ["CHEBI:16469","MONDO:0004979","contraindicated_in","drugcentral","knowledge_assertion",0,[]],
+  ["CHEBI:17026","MONDO:0004979","contraindicated_in","drugcentral","knowledge_assertion",0,[]],
+  ["CHEBI:17263","MONDO:0004979","contraindicated_in","drugcentral","knowledge_assertion",0,[]],
+  ["MONDO:0004979","HP:0000118","subclass_of","ubergraph","knowledge_assertion",0,[]],
+  ["MONDO:0004979","HP:0002086","subclass_of","ubergraph","knowledge_assertion",0,[]],
+  ["MONDO:0004979","HP:0002715","subclass_of","ubergraph","knowledge_assertion",0,[]],
+  ["HP:0002094","MONDO:0004979","manifestation_of","drugmechdb","knowledge_assertion",0,[]],
+  ["HP:0012735","MONDO:0004979","manifestation_of","drugmechdb","knowledge_assertion",0,[]],
+  ["HP:0030828","MONDO:0004979","manifestation_of","drugmechdb","knowledge_assertion",0,[]],
+  ["CHEBI:17245","MONDO:0004979","positively_correlated_with","ctd","statistical_association",2,["PMID:20123607","PMID:29317916"]],
+  ["CHEBI:16480","MONDO:0004979","positively_correlated_with","ctd","statistical_association",1,["PMID:20123607"]],
+  ["CHEBI:17632","MONDO:0004979","positively_correlated_with","ctd","statistical_association",1,["PMID:32816747"]],
+  ["HP:0012042","MONDO:0004979","subclass_of","ubergraph","knowledge_assertion",0,[]],
+  ["HP:0012652","MONDO:0004979","subclass_of","ubergraph","knowledge_assertion",0,[]],
+  ["MONDO:0004979","UBERON:0002185","affects","drugmechdb","knowledge_assertion",0,[]],
+  ["CHEBI:28918","MONDO:0004979","ameliorates_condition","hetionet","not_provided",0,[]],
+  ["CHEBI:28918","MONDO:0004979","applied_to_treat","drugcentral","knowledge_assertion",0,[]],
+  ["UBERON:0001707","MONDO:0004979","correlated_with","drugmechdb","knowledge_assertion",0,[]],
+  ["MONDO:0004979","UBERON:0002185","located_in","drugmechdb","knowledge_assertion",0,[]],
+  ["MONDO:0004979","HP:0012735","positively_correlated_with","drugmechdb","knowledge_assertion",0,[]],
+]
+
+const ASTHMA = 'MONDO:0004979'
+const MADE_UP_NODE = 'EXAMPLE:1'
+const MADE_UP = [ // [subject, object, predicate, source, level, n_publications, publications] + negated
+  ['CHEBI:2549', ASTHMA, 'causes', 'made up', 'not_provided', 0, []],
+  [MADE_UP_NODE, ASTHMA, 'treats', 'made up', 'not_provided', 0, []],
+]
+const ARROW = '#d97706' // arrowheads: the concept colour (the line's light tint is faint at that size)
+const NEG = '#525252'
+
+const words = (p) => p.replace(/_/g, ' ')
+const name = (id) => (id === MADE_UP_NODE ? 'Example drug' : NODES[id][0])
+const key = (a, b) => [a, b].sort().join(' ')
+
+let opts = { arrows: true, labels: 'focus', negations: true, straight: false }
+let view, cy, focusNode = null
+
+function statements() {
+  const pos = STATEMENTS.map((s) => ({ s: s[0], o: s[1], p: s[2], src: s[3], level: s[4], npubs: s[5], pubs: s[6], neg: false }))
+  const neg = opts.negations ? MADE_UP.map((s) => ({ s: s[0], o: s[1], p: s[2], src: s[3], level: s[4], npubs: 0, pubs: [], neg: true, made: true })) : []
+  return [...pos, ...neg]
+}
+
+function draw() {
+  view?.destroy()
+  const all = statements()
+  // one edge per pair, for the layout; its direction is its first statement's
+  const pairs = new Map()
+  for (const st of all) {
+    const k = key(st.s, st.o)
+    if (!pairs.has(k)) pairs.set(k, { source: st.s, target: st.o, list: [] })
+    pairs.get(k).list.push(st)
+  }
+  const ids = new Set(all.flatMap((st) => [st.s, st.o]))
+  const graph = {
+    nodes: [...ids].map((id) => ({ id, label: name(id), type: 'concept',
+      concept_type: id === MADE_UP_NODE ? 'SmallMolecule' : NODES[id][1], ...(id === ASTHMA && { seed: true }) })),
+    edges: [...pairs.values()].map((p) => ({ source: p.source, target: p.target,
+      predicates: [...new Set(p.list.filter((st) => !st.neg).map((st) => st.p))] })),
+  }
+  const el = document.getElementById('cy')
+  view = mountGraph(el, graph, { layout: 'force', onFocus: (f) => { focusNode = f?.node ?? null; labels(); showNode(focusNode) } })
+  cy = el._cyreg.cy
+  cy.batch(() => {
+    for (const p of pairs.values()) {
+      const e = cy.getElementById(`${p.source}->${p.target}`)
+      const pos = p.list.filter((st) => !st.neg)
+      const neg = p.list.filter((st) => st.neg)
+      e.data({ pair: p.list, plabel: [...new Set(pos.map((st) => words(st.p)))].join(' · ') })
+      e.addClass('pairline')
+      if (pos.some((st) => st.s === p.source)) e.addClass('fwd')
+      if (pos.some((st) => st.s === p.target)) e.addClass('back')
+      if (!pos.length) e.addClass('negonly')
+      if (neg.length) {
+        const n = cy.add({ group: 'edges', data: { id: `neg:${e.id()}`, source: p.source, target: p.target, pair: p.list,
+          plabel: '/  not ' + [...new Set(neg.map((st) => words(st.p)))].join(' · ') }, classes: 'negated pairline' })
+        if (neg.some((st) => st.s === p.source)) n.addClass('fwd')
+        if (neg.some((st) => st.s === p.target)) n.addClass('back')
+        if (!pos.length) n.addClass('alone')
+      }
+    }
+  })
+  style()
+  labels()
+  cy.on('tap', 'edge.pairline', (ev) => showPair(ev.target.data('pair')))
+  cy.on('mouseover', 'edge.pairline', (ev) => (document.getElementById('hover').innerHTML = ev.target.data('pair').map(sentence).join(' · ')))
+  cy.on('mouseout', 'edge.pairline', () => (document.getElementById('hover').textContent = 'Hover a link for its statements.'))
+  showNode(null)
+  drawList(all)
+}
+
+function style() {
+  const s = cy.style()
+  if (opts.arrows) {
+    s.selector('edge.pairline.fwd').style({ 'target-arrow-shape': 'triangle', 'target-arrow-color': ARROW, 'arrow-scale': 0.9 })
+    s.selector('edge.pairline.back').style({ 'source-arrow-shape': 'triangle', 'source-arrow-color': ARROW, 'arrow-scale': 0.9 })
+    s.selector('edge.negated.fwd').style({ 'target-arrow-color': NEG })
+    s.selector('edge.negated.back').style({ 'source-arrow-color': NEG })
+  }
+  s.selector('edge.negonly').style({ display: 'none' })
+  s.selector('edge.negated').style({ 'curve-style': 'unbundled-bezier', 'control-point-distances': [22], 'control-point-weights': [0.5],
+    'line-color': NEG, 'line-style': 'dashed', width: 1.2, label: '/', 'font-size': 16, 'font-weight': 'bold', color: '#0a0a0a',
+    'text-rotation': 'autorotate' })
+  if (opts.straight) s.selector('edge.negated.alone').style({ 'curve-style': 'straight' })
+  s.selector('edge.labelled').style({ label: 'data(plabel)', 'font-size': 9, 'font-weight': 'normal', color: '#404040',
+    'text-rotation': 'autorotate', 'text-background-color': '#ffffff', 'text-background-opacity': 0.85, 'text-background-padding': 1 })
+  s.update()
+}
+
+function labels() {
+  // the app's focus fades every edge it doesn't know (the negated curves are this page's): unfade
+  // a curve whose two ends are shown
+  queueMicrotask(() => cy.edges('.negated').forEach((e) => {
+    if (!e.source().hasClass('faded') && !e.target().hasClass('faded')) e.removeClass('faded')
+  }))
+  cy.edges().removeClass('labelled')
+  if (opts.labels === 'all') cy.edges('.pairline').addClass('labelled')
+  else if (opts.labels === 'focus' && focusNode) cy.getElementById(focusNode).connectedEdges('.pairline').addClass('labelled')
+}
+
+// ---- details and list mock-ups
+
+const pubmed = (id) => `https://pubmed.ncbi.nlm.nih.gov/${id.replace('PMID:', '')}/`
+function sentence(st) {
+  return `<strong>${name(st.s)}</strong> ${st.neg ? '<span class="not">not</span> ' : ''}<em>${words(st.p)}</em> <strong>${name(st.o)}</strong>${st.made ? ' <span class="made">(made up)</span>' : ''}`
+}
+function statementItem(st) {
+  const pubs = st.npubs ? ` · ${st.pubs.map((p) => `<a href="${pubmed(p)}">${p}</a>`).join(', ')}${st.npubs > st.pubs.length ? ` +${st.npubs - st.pubs.length} more` : ''}` : ''
+  return `<li class="st">${sentence(st)}<br><span class="src">${st.src} · ${words(st.level)}${pubs}</span></li>`
+}
+function showPair(list) {
+  const ordered = [...list.filter((st) => !st.neg), ...list.filter((st) => st.neg)] // positive first
+  document.getElementById('details').innerHTML = `<ul>${ordered.map(statementItem).join('')}</ul>`
+}
+function showNode(id) {
+  const box = document.getElementById('details')
+  if (!id) return void (box.innerHTML = '<span class="muted">Click a node or a link for details.</span>')
+  const [label, category, n] = id === MADE_UP_NODE ? ['Example drug', 'SmallMolecule', 0] : NODES[id]
+  const vars = n ? `${n} variables in BDC` : '<span class="muted">none in BDC</span>'
+  if (id === ASTHMA) {
+    const total = GROUPS.reduce((a, g) => a + g[2], 0)
+    box.innerHTML = `<dl><dt>Concept</dt><dd><strong>${label}</strong> <span class="muted">(asked about)</span></dd>
+      <dt>ID</dt><dd class="mono"><a href="#">${id}</a></dd><dt>Category</dt><dd>${category}</dd><dt>Variables</dt><dd>${vars}</dd>
+      <dt>Relationships</dt><dd>${GROUPS.length} kinds · ${STATEMENTS.length} of ${total} statements shown</dd></dl>`
+    return
+  }
+  const mine = statements().filter((st) => st.s === id || st.o === id)
+  box.innerHTML = `<dl><dt>Concept</dt><dd><strong>${label}</strong></dd>
+    <dt>ID</dt><dd class="mono"><a href="#">${id}</a></dd><dt>Category</dt><dd>${category}</dd><dt>Variables</dt><dd>${vars}</dd></dl>
+    <ul style="margin-top:6px">${[...mine.filter((st) => !st.neg), ...mine.filter((st) => st.neg)].map(statementItem).join('')}</ul>`
+}
+function drawList(all) {
+  // Dug's groups: predicate + direction ("incoming": neighbours → asthma), "3 of 67"
+  const rows = GROUPS.map(([p, dir, total, shown]) => {
+    const head = dir === 'incoming' ? `<em>${words(p)}</em> asthma` : `asthma <em>${words(p)}</em>`
+    const items = all.filter((st) => !st.neg && st.p === p && (dir === 'incoming' ? st.o === ASTHMA : st.s === ASTHMA))
+      .map((st) => (dir === 'incoming' ? st.s : st.o))
+    return `<div class="group">${head} <span class="muted">· ${shown} of ${total}</span></div>` +
+      items.map((id) => `<button data-id="${id}">${name(id)}</button>`).join('')
+  })
+  const negs = all.filter((st) => st.neg)
+  const negRows = negs.length ? `<div class="group">Dug says not <span class="muted">· ${negs.length}</span></div>` +
+    negs.map((st) => `<button data-id="${st.s === ASTHMA ? st.o : st.s}">${sentence(st)}</button>`).join('') : ''
+  const box = document.getElementById('list')
+  box.innerHTML = rows.join('') + negRows
+  for (const b of box.querySelectorAll('button')) b.addEventListener('click', () => {
+    focusNode = b.dataset.id
+    view.focus({ node: focusNode })
+    labels()
+    showNode(focusNode)
+  })
+}
+
+document.getElementById('arrows').addEventListener('change', (e) => { opts.arrows = e.target.checked; draw() })
+document.getElementById('negations').addEventListener('change', (e) => { opts.negations = e.target.checked; draw() })
+document.getElementById('straight').addEventListener('change', (e) => { opts.straight = e.target.checked; draw() })
+for (const r of document.querySelectorAll('input[name=labels]'))
+  r.addEventListener('change', (e) => { opts.labels = e.target.value; labels() })
+draw()
+</script>
+</body>
+</html>
