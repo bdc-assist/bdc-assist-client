@@ -51,7 +51,10 @@
   #list .group .muted { font-weight: 400; }
   #list button { all: unset; cursor: pointer; display: block; padding: 1px 0 1px 14px; }
   #list button:hover { background: #f5f5f5; }
-  #list .neg { padding-left: 14px; }
+  #list .group { display: block; text-decoration: none; color: inherit; border-radius: 4px; padding: 1px 4px; margin-left: -4px; }
+  #list .group:hover { background: #f5f5f5; }
+  #list .group.on { background: #fef3c7; }
+  .ptype { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -59,8 +62,9 @@
 <p class="muted">
   Design revisit E. Dug's explain_concept for asthma: 17 kinds of relationship, each with a direction and a total,
   and up to 3 statements of each (38). Each statement has a subject and an object. Proposed: arrowheads at the object
-  end; one straight line per pair for its positive statements (arrowheads for each direction: Cough has one each
-  way); negated statements on their own dashed curve with C's slash ("Dug says no"), beside the line or alone;
+  end; per pair, one link for all its positive statements (arrowheads for each direction: Cough has one each way)
+  and one for all its negated ones, dashed with C's slash ("Dug says no") in the same colours. Straight, unless the
+  pair has both: then they curve apart, positive below, negated above;
   predicate labels only on the focused node's links. Two negated statements are <span style="color:#dc2626">made up</span>
   (Dug returned none): Albuterol <em>not causes</em> asthma (beside its positive line) and "Example drug"
   <em>not treats</em> asthma (alone). Click a node or a link for its details.
@@ -73,7 +77,6 @@
     <label style="display:inline-flex"><input type="radio" name="labels" value="none" /> none</label>
   </span>
   <label><input type="checkbox" id="negations" checked /> Made-up negations</label>
-  <label><input type="checkbox" id="straight" /> A negated link alone is straight</label>
 </div>
 <div class="main">
   <div>
@@ -143,13 +146,12 @@ const MADE_UP = [ // [subject, object, predicate, source, level, n_publications,
   [MADE_UP_NODE, ASTHMA, 'treats', 'made up', 'not_provided', 0, []],
 ]
 const ARROW = '#d97706' // arrowheads: the concept colour (the line's light tint is faint at that size)
-const NEG = '#525252'
 
 const words = (p) => p.replace(/_/g, ' ')
 const name = (id) => (id === MADE_UP_NODE ? 'Example drug' : NODES[id][0])
 const key = (a, b) => [a, b].sort().join(' ')
 
-let opts = { arrows: true, labels: 'focus', negations: true, straight: false }
+let opts = { arrows: true, labels: 'focus', negations: true }
 let view, cy, focusNode = null
 
 function statements() {
@@ -158,10 +160,14 @@ function statements() {
   return [...pos, ...neg]
 }
 
+// per pair, one link for its positive statements and one for its negated ones, each with an arrowhead for
+// every direction its statements point. Both run the pair's way (source → target), so "below" / "above"
+// agree; they curve apart (STEP) only when the pair has both, else straight
+const STEP = 12
 function draw() {
   view?.destroy()
   const all = statements()
-  // one edge per pair, for the layout; its direction is its first statement's
+  // one edge per pair, for the layout (hidden once laid out); its direction is its first statement's
   const pairs = new Map()
   for (const st of all) {
     const k = key(st.s, st.o)
@@ -176,70 +182,98 @@ function draw() {
       predicates: [...new Set(p.list.filter((st) => !st.neg).map((st) => st.p))] })),
   }
   const el = document.getElementById('cy')
-  view = mountGraph(el, graph, { layout: 'force', onFocus: (f) => { focusNode = f?.node ?? null; labels(); showNode(focusNode) } })
+  view = mountGraph(el, graph, { layout: 'force', onFocus: (f) => { focusNode = f?.node ?? null; typeShown = null; markType(); labels(); showNode(focusNode) } })
   cy = el._cyreg.cy
+  const tint = cy.edges('.relation').first().style('line-color') // the app's relation colour, for every curve
   cy.batch(() => {
     for (const p of pairs.values()) {
-      const e = cy.getElementById(`${p.source}->${p.target}`)
+      cy.getElementById(`${p.source}->${p.target}`).addClass('pairhidden')
       const pos = p.list.filter((st) => !st.neg)
       const neg = p.list.filter((st) => st.neg)
-      e.data({ pair: p.list, plabel: [...new Set(pos.map((st) => words(st.p)))].join(' · ') })
-      e.addClass('pairline')
-      if (pos.some((st) => st.s === p.source)) e.addClass('fwd')
-      if (pos.some((st) => st.s === p.target)) e.addClass('back')
-      if (!pos.length) e.addClass('negonly')
-      if (neg.length) {
-        const n = cy.add({ group: 'edges', data: { id: `neg:${e.id()}`, source: p.source, target: p.target, pair: p.list,
-          plabel: '/  not ' + [...new Set(neg.map((st) => words(st.p)))].join(' · ') }, classes: 'negated pairline' })
-        if (neg.some((st) => st.s === p.source)) n.addClass('fwd')
-        if (neg.some((st) => st.s === p.target)) n.addClass('back')
-        if (!pos.length) n.addClass('alone')
+      const both = pos.length && neg.length
+      const add = (list, kind, dist) => {
+        if (!list.length) return
+        const e = cy.add({ group: 'edges',
+          data: { id: `${kind}:${p.source}->${p.target}`, source: p.source, target: p.target, sts: list, pair: p.list, dist,
+            mx: 0, my: 0, // its label's shift off the link (see placeLabels)
+            // one line per predicate (stacked); a negated link's say "not", in place of its slash
+            plabel: [...new Set(list.map((st) => (kind === 'neg' ? 'not ' : '') + words(st.p)))].join('\n') },
+          classes: `stmt ${kind === 'neg' ? 'negated' : ''}` })
+        if (list.some((st) => st.s === p.source)) e.addClass('fwd')
+        if (list.some((st) => st.s === p.target)) e.addClass('back')
       }
+      add(pos, 'pos', both ? STEP : 0) // below
+      add(neg, 'neg', both ? -STEP : 0) // above
     }
   })
-  style()
+  style(tint)
   labels()
-  cy.on('tap', 'edge.pairline', (ev) => showPair(ev.target.data('pair')))
-  cy.on('mouseover', 'edge.pairline', (ev) => (document.getElementById('hover').innerHTML = ev.target.data('pair').map(sentence).join(' · ')))
-  cy.on('mouseout', 'edge.pairline', () => (document.getElementById('hover').textContent = 'Hover a link for its statements.'))
+  cy.on('tap', 'edge.stmt', (ev) => showPair(ev.target.data('pair')))
+  cy.on('position', 'node', (ev) => placeLabels(ev.target.connectedEdges('.stmt'))) // dragged
+  cy.on('mouseover', 'edge.stmt', (ev) => (document.getElementById('hover').innerHTML = ev.target.data('sts').map(sentence).join(' · ')))
+  cy.on('mouseout', 'edge.stmt', () => (document.getElementById('hover').textContent = 'Hover a link for its statements.'))
   showNode(null)
   drawList(all)
 }
 
-function style() {
+function style(tint) {
   const s = cy.style()
+  s.selector('edge.pairhidden').style({ display: 'none' })
+  s.selector('edge.stmt').style({ 'curve-style': 'unbundled-bezier', 'control-point-distances': 'data(dist)',
+    'control-point-weights': 0.5, 'line-color': tint, width: 1.5 })
   if (opts.arrows) {
-    s.selector('edge.pairline.fwd').style({ 'target-arrow-shape': 'triangle', 'target-arrow-color': ARROW, 'arrow-scale': 0.9 })
-    s.selector('edge.pairline.back').style({ 'source-arrow-shape': 'triangle', 'source-arrow-color': ARROW, 'arrow-scale': 0.9 })
-    s.selector('edge.negated.fwd').style({ 'target-arrow-color': NEG })
-    s.selector('edge.negated.back').style({ 'source-arrow-color': NEG })
+    s.selector('edge.stmt.fwd').style({ 'target-arrow-shape': 'triangle', 'target-arrow-color': ARROW, 'arrow-scale': 0.8 })
+    s.selector('edge.stmt.back').style({ 'source-arrow-shape': 'triangle', 'source-arrow-color': ARROW, 'arrow-scale': 0.8 })
   }
-  s.selector('edge.negonly').style({ display: 'none' })
-  s.selector('edge.negated').style({ 'curve-style': 'unbundled-bezier', 'control-point-distances': [22], 'control-point-weights': [0.5],
-    'line-color': NEG, 'line-style': 'dashed', width: 1.2, label: '/', 'font-size': 16, 'font-weight': 'bold', color: '#0a0a0a',
-    'text-rotation': 'autorotate' })
-  if (opts.straight) s.selector('edge.negated.alone').style({ 'curve-style': 'straight' })
-  s.selector('edge.labelled').style({ label: 'data(plabel)', 'font-size': 9, 'font-weight': 'normal', color: '#404040',
+  // negated: the same colours, dashed, with the slash (dark: it's the mark)
+  s.selector('edge.negated').style({ 'line-style': 'dashed', label: '/', 'font-size': 16, 'font-weight': 'bold',
+    color: '#0a0a0a', 'text-rotation': 'autorotate' })
+  s.selector('edge.labelled').style({ label: 'data(plabel)', 'text-margin-x': 'data(mx)', 'text-margin-y': 'data(my)', 'text-wrap': 'wrap', 'text-max-width': '400px', 'line-height': 1.15,
+    'font-size': 9, 'font-weight': 'normal', color: '#404040',
     'text-rotation': 'autorotate', 'text-background-color': '#ffffff', 'text-background-opacity': 0.85, 'text-background-padding': 1 })
   s.update()
 }
 
 function labels() {
-  // the app's focus fades every edge it doesn't know (the negated curves are this page's): unfade
+  // the app's focus fades every edge it doesn't know (the statement curves are this page's): unfade
   // a curve whose two ends are shown
-  queueMicrotask(() => cy.edges('.negated').forEach((e) => {
+  queueMicrotask(() => cy.edges('.stmt').forEach((e) => {
     if (!e.source().hasClass('faded') && !e.target().hasClass('faded')) e.removeClass('faded')
   }))
   cy.edges().removeClass('labelled')
-  if (opts.labels === 'all') cy.edges('.pairline').addClass('labelled')
-  else if (opts.labels === 'focus' && focusNode) cy.getElementById(focusNode).connectedEdges('.pairline').addClass('labelled')
+  if (opts.labels === 'all') cy.edges('.stmt').addClass('labelled')
+  else if (opts.labels === 'focus' && focusNode) cy.getElementById(focusNode).connectedEdges('.stmt').addClass('labelled')
+  requestAnimationFrame(() => placeLabels(cy.edges('.stmt')))
+}
+
+// A pair with both links: each label's stack sits on its own link's far side, away from the other link
+// (positive below, negated above); otherwise centred on the link. Cytoscape's text margins move the
+// label in the graph's x/y before turning it with the link, so the shift is worked out here: from the
+// straight line's middle towards the curve's middle, by half the stack's height
+const FONT = 9, LINE = 1.15, GAP = 3
+function placeLabels(edges) {
+  cy.batch(() => edges.forEach((e) => {
+    if (!e.data('dist')) return void e.data({ mx: 0, my: 0 })
+    const [a, b, m] = [e.source().position(), e.target().position(), e.midpoint()]
+    let [vx, vy] = [m.x - (a.x + b.x) / 2, m.y - (a.y + b.y) / 2]
+    const len = Math.hypot(vx, vy)
+    if (len < 0.01) return
+    const lines = e.data('plabel').split('\n').length
+    const shift = (lines * FONT * LINE) / 2 + GAP
+    ;[vx, vy] = [(vx / len) * shift, (vy / len) * shift]
+    e.data({ mx: vx, my: vy })
+  }))
 }
 
 // ---- details and list mock-ups
 
 const pubmed = (id) => `https://pubmed.ncbi.nlm.nih.gov/${id.replace('PMID:', '')}/`
+// a link type: Dug's predicate + direction (to or from the concept asked about), and whether negated
+const typeOf = (st) => ({ p: st.p, dir: st.o === ASTHMA ? 'incoming' : 'outgoing', neg: st.neg })
+const sameType = (a, b) => a.p === b.p && a.dir === b.dir && a.neg === b.neg
+const typeAttr = (t) => `data-type='${JSON.stringify(t)}'`
 function sentence(st) {
-  return `<strong>${name(st.s)}</strong> ${st.neg ? '<span class="not">not</span> ' : ''}<em>${words(st.p)}</em> <strong>${name(st.o)}</strong>${st.made ? ' <span class="made">(made up)</span>' : ''}`
+  return `<strong>${name(st.s)}</strong> ${st.neg ? '<span class="not">not</span> ' : ''}<a href="#" class="ptype" ${typeAttr(typeOf(st))}><em>${words(st.p)}</em></a> <strong>${name(st.o)}</strong>${st.made ? ' <span class="made">(made up)</span>' : ''}`
 }
 function statementItem(st) {
   const pubs = st.npubs ? ` · ${st.pubs.map((p) => `<a href="${pubmed(p)}">${p}</a>`).join(', ')}${st.npubs > st.pubs.length ? ` +${st.npubs - st.pubs.length} more` : ''}` : ''
@@ -268,29 +302,71 @@ function showNode(id) {
 }
 function drawList(all) {
   // Dug's groups: predicate + direction ("incoming": neighbours → asthma), "3 of 67"
+  // each group's heading is its link type: click it to highlight all its nodes
+  const head = (t, extra) => `<a href="#" class="group ptype" ${typeAttr(t)}>${t.neg ? '<span class="not">not</span> ' : ''}${
+    t.dir === 'incoming' ? `<em>${words(t.p)}</em> asthma` : `asthma <em>${words(t.p)}</em>`} <span class="muted">· ${extra}</span></a>`
+  const other = (st) => (st.o === ASTHMA ? st.s : st.o)
   const rows = GROUPS.map(([p, dir, total, shown]) => {
-    const head = dir === 'incoming' ? `<em>${words(p)}</em> asthma` : `asthma <em>${words(p)}</em>`
-    const items = all.filter((st) => !st.neg && st.p === p && (dir === 'incoming' ? st.o === ASTHMA : st.s === ASTHMA))
-      .map((st) => (dir === 'incoming' ? st.s : st.o))
-    return `<div class="group">${head} <span class="muted">· ${shown} of ${total}</span></div>` +
-      items.map((id) => `<button data-id="${id}">${name(id)}</button>`).join('')
+    const t = { p, dir, neg: false }
+    return head(t, `${shown} of ${total}`) +
+      all.filter((st) => sameType(typeOf(st), t)).map((st) => `<button data-id="${other(st)}">${name(other(st))}</button>`).join('')
   })
-  const negs = all.filter((st) => st.neg)
-  const negRows = negs.length ? `<div class="group">Dug says not <span class="muted">· ${negs.length}</span></div>` +
-    negs.map((st) => `<button data-id="${st.s === ASTHMA ? st.o : st.s}">${sentence(st)}</button>`).join('') : ''
+  const negTypes = []
+  for (const st of all.filter((st) => st.neg)) if (!negTypes.some((t) => sameType(t, typeOf(st)))) negTypes.push(typeOf(st))
+  const negRows = negTypes.map((t) => head(t, 'made up') +
+    all.filter((st) => sameType(typeOf(st), t)).map((st) => `<button data-id="${other(st)}">${name(other(st))}</button>`).join(''))
   const box = document.getElementById('list')
-  box.innerHTML = rows.join('') + negRows
+  box.innerHTML = rows.join('') + (negRows.length ? '<div class="group" style="margin-top:10px">Dug says not</div>' + negRows.join('') : '')
   for (const b of box.querySelectorAll('button')) b.addEventListener('click', () => {
     focusNode = b.dataset.id
+    typeShown = null
+    markType()
     view.focus({ node: focusNode })
     labels()
     showNode(focusNode)
   })
 }
 
+// A link type picked (a List heading, or a predicate in details): fade all but its links and their ends,
+// label those links, and list its statements in details. The app's focus is for one node or pair, so this
+// is the page's own (a multi-node focus to add to the kg library if we keep it)
+let typeShown = null
+function highlightType(t) {
+  view.focus(null)
+  focusNode = null
+  typeShown = t
+  const matches = statements().filter((st) => sameType(typeOf(st), t))
+  const nodes = new Set(matches.flatMap((st) => [st.s, st.o]))
+  const links = cy.edges('.stmt').filter((e) => e.data('sts').some((st) => sameType(typeOf(st), t)))
+  cy.batch(() => {
+    cy.elements().addClass('faded')
+    cy.nodes().filter((n) => nodes.has(n.id())).removeClass('faded')
+    links.removeClass('faded')
+    cy.edges().removeClass('labelled')
+    if (opts.labels !== 'none') links.addClass('labelled')
+  })
+  requestAnimationFrame(() => placeLabels(links))
+  const g = GROUPS.find(([p, dir]) => p === t.p && dir === t.dir)
+  document.getElementById('details').innerHTML = `<dl><dt>Link type</dt><dd>${t.neg ? '<span class="not">not</span> ' : ''}${
+    t.dir === 'incoming' ? `<em>${words(t.p)}</em> asthma` : `asthma <em>${words(t.p)}</em>`}</dd>
+    <dt>Statements</dt><dd>${t.neg ? `${matches.length} (made up)` : `${g?.[3]} of ${g?.[2]} shown`}</dd></dl>
+    <ul style="margin-top:6px">${matches.map(statementItem).join('')}</ul>`
+  markType()
+}
+function markType() {
+  for (const a of document.querySelectorAll('#list .ptype'))
+    a.classList.toggle('on', !!typeShown && sameType(JSON.parse(a.dataset.type), typeShown))
+}
+for (const id of ['list', 'details', 'hover'])
+  document.getElementById(id).addEventListener('click', (e) => {
+    const a = e.target.closest('.ptype')
+    if (!a) return
+    e.preventDefault()
+    highlightType(JSON.parse(a.dataset.type))
+  })
+
 document.getElementById('arrows').addEventListener('change', (e) => { opts.arrows = e.target.checked; draw() })
 document.getElementById('negations').addEventListener('change', (e) => { opts.negations = e.target.checked; draw() })
-document.getElementById('straight').addEventListener('change', (e) => { opts.straight = e.target.checked; draw() })
 for (const r of document.querySelectorAll('input[name=labels]'))
   r.addEventListener('change', (e) => { opts.labels = e.target.value; labels() })
 draw()
