@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bundle widths</title>
+<!-- Design scratch page, not part of the app build. Open via the dev server:
+     npm run dev, then /design/bundle-widths.html. Draws each graph with the app's own
+     mountGraph (Force, bundled), then replaces each bundle's width with one from Dug's
+     counts under the chosen scale. Dug's counts are copied below from the raw captures
+     in ../bdc-assist/tests/fixtures/dug_*.json: the interceptor doesn't send them yet. -->
+<style>
+  :root {
+    --bg: #ffffff; --fg: #0a0a0a; --muted: #737373; --line: #e5e5e5; --panel: #fafafa;
+    /* the app's --kg-* colours (index.css, light theme) */
+    --kg-concept: #d97706; --kg-variable: #1e40af; --kg-band: #5983d6;
+    --kg-study: #059669; --kg-label: #737373; --kg-edge: #a1a1a1; --kg-selected: #0a0a0a;
+    --kg-halo: #fde047; --kg-halo-opacity: 0.45;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 24px 48px; background: var(--bg); color: var(--fg);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h2 { font-size: 15px; margin: 28px 0 4px; }
+  h3 { font-size: 13px; margin: 0; }
+  p { margin: 0 0 6px; max-width: 80em; }
+  code { font-size: 12px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .controls {
+    position: sticky; top: 0; z-index: 2; display: flex; gap: 18px; align-items: center;
+    flex-wrap: wrap; padding: 10px 0; margin-top: 12px; background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .controls label { display: flex; gap: 6px; align-items: center; }
+  .key { display: grid; gap: 4px 16px; align-items: center; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .key .scale { font-weight: 600; font-size: 13px; }
+  .key .cell { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
+  .key .bar { width: 64px; background: var(--kg-band); border-radius: 99px; }
+  .grid { display: grid; gap: 12px 16px; margin-top: 12px; }
+  .grid .colhead { font-weight: 600; font-size: 13px; position: sticky; top: 49px; background: var(--bg); padding: 4px 0; z-index: 1; }
+  .graph-head { grid-column: 1 / -1; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .panel .cy { height: 300px; background: var(--panel); border-radius: 6px; }
+  .panel table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .panel td { padding: 1px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .panel td:first-child { max-width: 15em; overflow: hidden; text-overflow: ellipsis; }
+  .panel td.n { text-align: right; }
+  .panel tr.hover td { background: #fef9c3; }
+  .error { color: #dc2626; }
+</style>
+</head>
+<body>
+<h1>Bundle widths</h1>
+<p class="muted">
+  Design revisit A3. With A1, a bundle (concept × study link) is as wide as <em>Dug's</em> count of that
+  study's variables on the concept, not the 3 sample variables we draw. With A2 the exact count is always in
+  text too. The question is how a count becomes a width (1.5px up to the Max width, 12px now). Each column is one scale; read
+  down a column as you'd scroll a conversation: does the same count look the same in every graph, and can
+  you tell small from large? Hover a link (or a table row) to see its count.
+</p>
+<p class="muted">
+  <strong>Relative</strong> scales set the widest link in <em>each graph</em> to the max; when every count in a
+  graph is the same they're all half width (today's rule). <strong>Fixed</strong> scales give a count the
+  same width in every graph, reaching the max at 1000 variables. Counts: find_studies, each study's
+  <code>n_variables</code> (all on asthma); find_cohort, the study's <code>per_group</code> count, given to
+  every concept of that group (COPD's two concepts share it); find_variables and get_variable, which give no
+  per-study counts, the drawn variables. Flow isn't shown: its bands would take the same widths.
+</p>
+
+<div class="controls">
+  <span>Scales:</span>
+  <span id="scales" style="display: contents"></span>
+  <label style="margin-left: 12px">Max width <input type="range" id="max" min="4" max="32" step="1" value="12" />
+    <span id="max-value" style="min-width: 3em; font-variant-numeric: tabular-nums"></span></label>
+</div>
+
+<div id="key" class="key"></div>
+<div id="grid" class="grid"></div>
+
+<script type="module">
+import { mountGraph } from '/src/kg/views/graph.ts'
+import { fromKgList } from '/src/kg/model/wire.ts'
+import studies from '/src/kg/fixtures/kg/find_studies.json'
+import cohort from '/src/kg/fixtures/kg/find_cohort.json'
+import variables from '/src/kg/fixtures/kg/find_variables.json'
+import getVariable from '/src/kg/fixtures/kg/get_variable.json'
+
+const MIN = 1.5
+const STYLE_MAX = 12 // BUNDLE_WIDTH.max in style.ts, which draws a bundle max(1.5, 12 × weight) wide
+let max = STYLE_MAX // the Max width control
+const CAP = 1000 // fixed scales: full width at this many variables
+const EVEN = 0.5 // relative scales: all counts the same
+
+// each scale: (count, the graph's counts) → px
+const relative = (f) => (c, all) => {
+  const [lo, hi] = [Math.min(...all), Math.max(...all)]
+  return Math.max(MIN, max * (lo === hi ? EVEN : f(c) / f(hi)))
+}
+const fixed = (f) => (c) => MIN + (max - MIN) * Math.min(1, f(c) / f(CAP))
+const SCALES = [
+  { id: 'rel-lin', name: 'Relative linear (now)', width: relative((c) => c), on: true },
+  { id: 'rel-sqrt', name: 'Relative √', width: relative(Math.sqrt), on: false },
+  { id: 'rel-log', name: 'Relative log', width: relative((c) => Math.log(1 + c)), on: true },
+  { id: 'fix-sqrt', name: 'Fixed √', width: fixed(Math.sqrt), on: false },
+  { id: 'fix-log', name: 'Fixed log', width: fixed(Math.log10), on: true },
+]
+
+// Dug's counts, from the raw captures; null: none stated, use the drawn variables
+// match with or without the release (the app collapses phs004733.v1.p1 to phs004733)
+const strip = (id) => id.replace(/^dbGaP:/, '').replace(/\.v\d+\.p\d+$/, '')
+const STUDY_N = { // find_studies asthma: n_variables (all tier 1)
+  'phs004733': 124, 'phs004734': 97, 'phs004732': 29, 'phs001446': 6, 'phs000166': 4,
+}
+const GROUP_OF = { 'MONDO:0004979': 0, 'MONDO:0005002': 1, 'MONDO:0011751': 1 } // cohort groups → concepts
+const PER_GROUP = { // find_cohort: per_group n_variables, [asthma, COPD]
+  'phs004679': [3, 3], 'phs003968': [2, 2], 'phs004665': [1, 1],
+}
+const GRAPHS = [
+  { name: 'find_studies: asthma', total: '5 of 99 studies', fixture: studies,
+    count: (concept, study) => STUDY_N[strip(study)] ?? null },
+  { name: 'find_cohort: asthma + COPD', total: '3 of 3 studies with both (+ 5 with one)', fixture: cohort,
+    count: (concept, study) => PER_GROUP[strip(study)]?.[GROUP_OF[concept]] ?? null },
+  { name: 'find_variables: body mass index', total: '10 of 195 variables', fixture: variables, count: () => null },
+  { name: 'get_variable: MF4', total: '1 variable', fixture: getVariable, count: () => null },
+]
+
+const scalesEl = document.getElementById('scales')
+for (const s of SCALES) {
+  const label = document.createElement('label')
+  label.innerHTML = `<input type="checkbox" ${s.on ? 'checked' : ''}/> ${s.name}`
+  label.querySelector('input').addEventListener('change', (e) => { s.on = e.target.checked; draw() })
+  scalesEl.append(label)
+}
+
+// Max width: re-width the graphs in place (no new layout)
+const maxEl = document.getElementById('max')
+const showMax = () => (document.getElementById('max-value').textContent = `${max}px`)
+showMax()
+maxEl.addEventListener('input', () => {
+  max = Number(maxEl.value)
+  showMax()
+  drawKey(SCALES.filter((s) => s.on))
+  for (const apply of appliers) apply()
+})
+
+let views = []
+let appliers = [] // each panel's: set its widths from the current scale and max
+function draw() {
+  for (const v of views) v.destroy()
+  views = []
+  appliers = []
+  const shown = SCALES.filter((s) => s.on)
+  drawKey(shown)
+  const grid = document.getElementById('grid')
+  grid.innerHTML = ''
+  grid.style.gridTemplateColumns = `repeat(${shown.length}, minmax(320px, 1fr))`
+  for (const s of shown) grid.append(el('div', 'colhead', s.name))
+  for (const g of GRAPHS) {
+    grid.append(el('div', 'graph-head', `<h3>${g.name}</h3><span class="muted">${g.total}</span>`))
+    for (const s of shown) grid.append(panel(g, s))
+  }
+}
+
+function panel(g, scale) {
+  const box = el('div', 'panel')
+  const cyEl = el('div', 'cy')
+  const table = document.createElement('table')
+  box.append(cyEl, table)
+  try {
+    const graph = fromKgList(g.fixture.kg)
+    // mount once on the page so Force lays out in a sized box
+    queueMicrotask(() => {
+      const view = mountGraph(cyEl, graph, { layout: 'force' })
+      views.push(view)
+      const cy = cyEl._cyreg.cy // the instance mountGraph made (Cytoscape keeps it on the container)
+      const label = (id) => cy.getElementById(id).data('label') ?? id
+      let rowOf = new Map() // bundle id → its table row
+      cy.on('mouseover', 'edge.bundle', (e) => rowOf.get(e.target.id())?.classList.add('hover'))
+      cy.on('mouseout', 'edge.bundle', (e) => rowOf.get(e.target.id())?.classList.remove('hover'))
+      const apply = () => {
+        rowOf = new Map()
+        const edges = cy.edges('.bundle')
+        const counts = edges.map((e) => g.count(e.data('concept'), e.data('study')) ?? e.data('count'))
+        const rows = edges.map((e, i) => {
+          const px = scale.width(counts[i], counts)
+          e.data('weight', px / STYLE_MAX)
+          return { e, count: counts[i], shown: e.data('count'), px }
+        }).sort((a, b) => b.count - a.count)
+        table.innerHTML = '<tr class="muted"><td>study · concept</td><td class="n">count</td><td class="n">drawn</td><td class="n">px</td></tr>'
+        for (const r of rows) {
+          const tr = document.createElement('tr')
+          tr.innerHTML = `<td title="${label(r.e.data('study'))}">${label(r.e.data('study'))} · ${label(r.e.data('concept'))}</td>
+            <td class="n">${r.count}</td><td class="n">${r.shown}</td><td class="n">${r.px.toFixed(1)}</td>`
+          tr.addEventListener('mouseenter', () => r.e.style('line-color', '#0a0a0a'))
+          tr.addEventListener('mouseleave', () => r.e.removeStyle('line-color'))
+          rowOf.set(r.e.id(), tr)
+          table.append(tr)
+        }
+      }
+      appliers.push(apply)
+      apply()
+      cy.on('add', 'edge.bundle', () => queueMicrotask(apply))
+    })
+  } catch (err) {
+    box.append(el('p', 'error', String(err)))
+  }
+  return box
+}
+
+function drawKey(shown) {
+  const key = document.getElementById('key')
+  const counts = [1, 3, 10, 30, 100, 300, 1000]
+  const fixedScales = shown.filter((s) => s.id.startsWith('fix'))
+  key.innerHTML = ''
+  if (!fixedScales.length) return
+  key.style.gridTemplateColumns = `auto repeat(${counts.length}, auto) 1fr`
+  for (const s of fixedScales) {
+    key.append(el('div', 'scale', s.name))
+    for (const c of counts) {
+      const px = s.width(c)
+      key.append(el('div', 'cell', `<div class="bar" style="height:${px}px"></div>${c} · ${px.toFixed(1)}px`))
+    }
+    key.append(el('div', '', ''))
+  }
+}
+
+function el(tag, cls, html = '') {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  e.innerHTML = html
+  return e
+}
+
+draw()
+</script>
+</body>
+</html>
