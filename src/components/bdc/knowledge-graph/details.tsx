@@ -1,14 +1,20 @@
 import { ExternalLinkIcon } from 'lucide-react'
+import { Fragment } from 'react'
 
 import {
   dugCounts,
+  evidenceOf,
+  evidenceText,
   isPair,
+  isWeak,
   matchText,
   nodeLinks,
   pairCount,
   pairVariables,
   termConcept,
   termsOf,
+  tierOf,
+  variableEvidence,
   type KgFocus,
   type KgGraph,
   type KgLink,
@@ -126,6 +132,7 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
           )}
         </>
       )}
+      {node.type === 'variable' && <EvidenceRows node={node} graph={graph} />}
       {standIns.length > 0 && (
         <>
           <dt className="text-muted-foreground">dbGaP</dt>
@@ -143,9 +150,34 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
 
 /** A concept × study pair: both, and the study's variables on the concept, each
  * linking to its dbGaP page. */
+// a variable's links to concepts: why Dug made each (the words matched, where, how surely)
+function EvidenceRows({ node, graph }: { node: KgNode; graph: KgGraph }) {
+  const label = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id
+  return variableEvidence(graph, node.id).map(({ concept, evidence }) => (
+    <Fragment key={concept}>
+      <dt className="text-muted-foreground">{label(concept)}</dt>
+      <dd>
+        {[...new Map(evidence.map((e) => [evidenceText(e), isWeak(e.confidence_tier)])).entries()].map(([text, weak]) => (
+          // a weaker match than tier 1: muted
+          <p key={text} className={weak ? 'text-muted-foreground' : ''}>
+            {text}
+          </p>
+        ))}
+      </dd>
+    </Fragment>
+  ))
+}
+
 function PairDetails({ concept, study, graph }: { concept: KgNode; study: KgNode; graph: KgGraph }) {
   const variables = pairVariables(graph, concept.id, study.id)
   const count = pairCount(dugCounts(graph)(concept.id, study.id), variables.length)
+  // how many are tier 1, where Dug says (find_studies); which drawn ones are weaker
+  const tier1 = dugCounts(graph, 'n_tier1')(concept.id, study.id)
+  const edgeTo = (v: KgNode) => graph.edges.find((e) => e.source === v.id && e.target === concept.id)
+  const weak = (v: KgNode) => {
+    const e = edgeTo(v)
+    return e && isWeak(tierOf(e)) ? e : undefined
+  }
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
       <dt className="text-muted-foreground">{TYPE_LABELS[concept.type]}</dt>
@@ -155,6 +187,11 @@ function PairDetails({ concept, study, graph }: { concept: KgNode; study: KgNode
       <dt className="text-muted-foreground">Variables</dt>
       <dd>
         {count} on {concept.label}
+        {tier1 !== undefined && tier1 <= count && (
+          <span className="text-muted-foreground">
+            , {tier1 === count ? 'all tier 1' : `${count - tier1} weaker than tier 1`}
+          </span>
+        )}
         {count > variables.length && <span className="text-muted-foreground"> · {variables.length} shown</span>}
       </dd>
       <dt />
@@ -162,7 +199,15 @@ function PairDetails({ concept, study, graph }: { concept: KgNode; study: KgNode
         {variables.map((v) => {
           // only a variable's own page; one without a dbGaP accession stays plain text
           const link = nodeLinks(v, graph).find((l) => !l.note)
-          return link ? <ExternalLink key={v.id} link={{ ...link, label: v.label }} /> : <span key={v.id}>{v.label}</span>
+          const name = link ? <ExternalLink link={{ ...link, label: v.label }} /> : <span>{v.label}</span>
+          // a weaker match than tier 1: marked, its evidence on hover
+          const w = weak(v)
+          return (
+            <span key={v.id} title={w && evidenceOf(w).map(evidenceText).join('\n')}>
+              {name}
+              {w && <span className="text-muted-foreground font-sans"> · weak</span>}
+            </span>
+          )
         })}
       </dd>
     </dl>

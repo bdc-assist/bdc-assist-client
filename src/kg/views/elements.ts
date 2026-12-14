@@ -2,6 +2,7 @@ import type { ElementDefinition } from 'cytoscape'
 
 import { bundles } from '../model/bundle'
 import { lookup, relations } from '../model/query'
+import { isWeak, tierOf } from '../model/evidence'
 import { askedText } from '../model/terms'
 import { edgeId, type KgGraph } from '../model/types'
 import { bandWidth } from './marks'
@@ -11,7 +12,8 @@ import { bandWidth } from './marks'
  * radial layout sorts by within a ring: studies by id, variables by their study's
  * id, so a study's variables sit together, next to it. Seeds carry `seed`; a concept with `asked`
  * (termNodes) carries `asked`, the words as its label's second line. Concept → concept
- * edges get the class `relation`, and every edge its predicates joined as `predicate`.
+ * edges get the class `relation`, and every edge its predicates joined as `predicate`. A variable →
+ * concept edge whose evidence is weaker than tier 1 gets `tier2` (or `tier3`, for 3 and weaker).
  *
  * `bundled`: no variables; instead one edge per concept and study (class `bundle`,
  * id "bundle:concept->study", data `concept`, `study`, its drawn `variables`, `count`
@@ -20,7 +22,7 @@ import { bandWidth } from './marks'
  */
 export function toElements(graph: KgGraph, bundled = false): ElementDefinition[] {
   if (bundled) return bundledElements(graph)
-  const { studyOf } = lookup(graph)
+  const { studyOf, type } = lookup(graph)
   const related = new Set(relations(graph))
   const order = (id: string, type: string) => (type === 'variable' ? `${studyOf.get(id) ?? ''} ${id}` : id)
   return [
@@ -39,10 +41,14 @@ export function toElements(graph: KgGraph, bundled = false): ElementDefinition[]
     ...graph.edges.map((e) => {
       // concept → concept: a relationship between concepts (class `relation`), named by Dug
       const relation = related.has(e)
+      // variable → concept: a weaker match than tier 1 (Dug's evidence) gets `tier2` or `tier3`
+      const tier = type.get(e.source) === 'variable' && type.get(e.target) === 'concept' ? tierOf(e) : undefined
+      const weak = isWeak(tier) ? `tier${Math.min(3, tier!)}` : undefined
+      const classes = [relation && 'relation', weak].filter(Boolean).join(' ')
       return {
         group: 'edges' as const,
         data: { id: edgeId(e.source, e.target), source: e.source, target: e.target, predicate: e.predicates?.join(' / ') },
-        ...(relation && { classes: 'relation' }),
+        ...(classes && { classes }),
       }
     }),
   ]

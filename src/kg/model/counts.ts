@@ -27,11 +27,15 @@ const sameSet = (a: string[], b: string[]) => {
  *   grouped into it) is every concept the search's terms resolved to;
  * - find_cohort: the study's `per_group` count for a group whose concepts are the drawn
  *   concept's.
+ * `field` 'n_tier1': how many of them are tier 1 (find_studies only).
  * Only with one such call in the graph: node attributes from several are merged, so
  * which call a study's count came from is lost. Not for a study merged from several
  * versions: Dug counts each version.
  */
-export function dugCounts(graph: KgGraph): (concept: string, study: string) => number | undefined {
+export function dugCounts(
+  graph: KgGraph,
+  field: 'n_variables' | 'n_tier1' = 'n_variables',
+): (concept: string, study: string) => number | undefined {
   const calls = (graph.calls ?? []).filter((c) => STUDY_COUNTS.has(c.tool))
   if (calls.length !== 1) return () => undefined
   const [call] = calls
@@ -42,13 +46,13 @@ export function dugCounts(graph: KgGraph): (concept: string, study: string) => n
     if (!concept || !study || (study.versions?.length ?? 0) > 1) return undefined
     const ids = concept.grouped?.map((n) => n.id) ?? [concept.id]
     if (call.tool === 'find_studies') {
-      return sameSet(ids, conceptIds(terms)) ? num(study.attributes?.n_variables) : undefined
+      return sameSet(ids, conceptIds(terms)) ? num(study.attributes?.[field]) : undefined
     }
     const groups = [...new Set(terms.map((t) => t.group))]
     const group = groups.find((g) => sameSet(ids, conceptIds(terms.filter((t) => t.group === g))))
     if (group === undefined) return undefined
-    const perGroup = listOf<{ group?: number; n_variables?: unknown }>(study.attributes?.per_group)
-    return num(perGroup.find((p) => p.group === group)?.n_variables)
+    const perGroup = listOf<Record<string, unknown>>(study.attributes?.per_group)
+    return num(perGroup.find((p) => p.group === group)?.[field])
   }
 }
 

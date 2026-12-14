@@ -47,6 +47,14 @@ export { nodeLinks, NO_VARIABLE_ACCESSION, type KgLink } from './model/links'
 export { bridges } from './model/bridges'
 export { bundles, type Bundle } from './model/bundle'
 export {
+  evidenceOf,
+  evidenceText,
+  isWeak,
+  tierOf,
+  variableEvidence,
+  type KgEvidence,
+} from './model/evidence' // why Dug links a variable to a concept
+export {
   askedText,
   graphTerms,
   isClosest,

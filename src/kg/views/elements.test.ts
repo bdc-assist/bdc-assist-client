@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { toElements } from './elements'
 import { BAND_WIDTH, bandWidth } from './marks'
-import { ASTHMA, CAMP, STUDIES } from '../test-fixtures'
+import { ASTHMA, CAMP, MF4, STUDIES } from '../test-fixtures'
 import type { KgGraph } from '../model/types'
 
 describe('toElements', () => {
@@ -90,5 +90,18 @@ describe('toElements', () => {
 describe('bandWidth', () => {
   it('is log10 of the count: 1 thinnest, 1000 and more widest', () => {
     expect([0, 1, 10, 1000, 5000].map(bandWidth)).toEqual([1.5, 1.5, 5, 12, 12])
+  })
+})
+
+describe('tier marks', () => {
+  it("class a variable's weaker concept links (real MF4: Examination tier 2, Exam tier 1)", () => {
+    const edges = toElements(MF4).filter((e) => e.group === 'edges')
+    const classes = (target: string) => edges.find((e) => e.data.target === target)?.classes
+    expect(classes('UMLS:C4321457')).toBe('tier2')
+    expect(classes('UMLS:C4284036')).toBeUndefined()
+  })
+
+  it('leave bundles unmarked', () => {
+    expect(toElements(MF4, true).some((e) => /tier/.test(String(e.classes ?? '')))).toBe(false)
   })
 })

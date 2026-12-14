@@ -68,6 +68,16 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       },
     },
     {
+      // a variable's link to a concept that Dug matched less surely (its evidence's tier, see
+      // toElements): tier 2 dashed, tier 3 dotted. Bundles show none (it's in the details)
+      selector: 'edge.tier2',
+      style: { 'line-style': 'dashed' },
+    },
+    {
+      selector: 'edge.tier3',
+      style: { 'line-style': 'dotted', width: 1.5 },
+    },
+    {
       // concept → concept: a light tint of the concept colour (not opacity: that means faded)
       selector: 'edge.relation',
       style: { 'line-color': c.relation, width: 1.5 },
