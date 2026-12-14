@@ -5,7 +5,7 @@ import { AMOUNTS, HALO_PAD, resolvedColors } from './marks'
 // node sizes (px across): a bundle's width is scaled from them
 const SIZE = { concept: 24, study: 16, variable: 12 } as const
 // a bundle (toElements' `weight`, 0..1): in proportion to its variables, the graph's largest at
-// 1.5 × a study's radius (bundles end at studies, the smaller of their two nodes); never below
+// 1.5 × a study's radius (when all have the same count, half that) (bundles end at studies, the smaller of their two nodes); never below
 // `min`, so a thin one is still visible, clickable, and wider than a plain edge
 const BUNDLE_WIDTH = { min: 1.5, max: (SIZE.study / 2) * 1.5 } as const
 
@@ -33,7 +33,7 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       },
     },
     {
-      selector: 'node[type = "concept"], node[type = "term"]',
+      selector: 'node[type = "concept"]',
       style: {
         'background-color': c.concept,
         width: SIZE.concept,
@@ -44,28 +44,12 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       },
     },
     {
-      // a search word standing in for a concept: tinted, with a border in the concept colour
-      selector: 'node[type = "term"]',
-      style: { 'background-color': c.term, 'border-width': 2, 'border-color': c.concept },
-    },
-    {
       selector: 'node[type = "variable"]',
-      style: { 'background-color': (n) => c.variable(n.data('weight') ?? 1) },
+      style: { 'background-color': c.variable },
     },
     {
       selector: 'node[type = "study"]',
       style: { 'background-color': c.study, shape: 'round-rectangle', width: SIZE.study, height: SIZE.study },
-    },
-    {
-      // "No study provided": a stand-in, not a study: outlined in grey, never study green.
-      // Filled with the background, not left clear, so it still looks outlined but hides
-      // the round ends of the bundles that reach under it
-      selector: 'node.placeholder',
-      style: {
-        'background-color': c.background,
-        'border-width': 1.5,
-        'border-color': c.label,
-      },
     },
     {
       // round ends reach under the node: a wide bundle's flat end stops at the node's edge,
@@ -74,7 +58,7 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       style: { width: 1, 'line-color': c.edge, 'curve-style': 'straight', 'line-cap': 'round' },
     },
     {
-      // a concept's variables in one study: flat mid-blue (a summary of variables, as
+      // a concept's variables in one study: --kg-band (a summary of variables, as
       // Flow's bands), as wide as there are, in proportion, as Flow's bands
       selector: 'edge.bundle',
       style: {
@@ -117,7 +101,7 @@ export function styleFor(el: HTMLElement): StylesheetJson {
     { selector: 'node.bridge[type = "study"], node[?seed][type = "study"]', style: { 'underlay-shape': 'round-rectangle' } },
     { selector: '.faded', style: { opacity: AMOUNTS.faded } },
     {
-      // the focus: a ring outside the node, leaving the border to the node's type (terms)
+      // the focus: a ring outside the node
       selector: 'node:selected',
       style: { 'outline-width': 2, 'outline-color': c.selected, 'outline-offset': 3, 'outline-opacity': 1 },
     },

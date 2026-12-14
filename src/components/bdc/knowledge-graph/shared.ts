@@ -2,7 +2,7 @@ import { KG_CSS, type KgNode } from '@/kg'
 
 // What several parts of the knowledge graph panel share.
 
-export const TYPE_LABELS: Record<KgNode['type'], string> = { concept: 'Concept', term: 'Search term', variable: 'Variable', study: 'Study' }
+export const TYPE_LABELS: Record<KgNode['type'], string> = { concept: 'Concept', variable: 'Variable', study: 'Study' }
 
 export type ViewMode = 'graph' | 'flow' | 'list'
 

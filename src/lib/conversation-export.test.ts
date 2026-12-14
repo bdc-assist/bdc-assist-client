@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 
-import { asthmaCopd } from '@/kg/test-fixtures'
+import { MIXED } from '@/kg/test-fixtures'
 import { GRAPH_PART } from '@/lib/bdc-adapter'
 import {
   EXPORT_FORMAT,
@@ -23,7 +23,7 @@ const answer = (id: string, ...content: Part[]): StoredMessage => ({
   status: { type: 'complete', reason: 'stop' },
 })
 const item = (message: StoredMessage, parentId: string | null) => ({ message, parentId })
-const graphPart: Part = { type: 'data', name: GRAPH_PART, data: { graph: asthmaCopd, parts: [] } }
+const graphPart: Part = { type: 'data', name: GRAPH_PART, data: { graph: MIXED, parts: [] } }
 
 // the second question was edited: two branches under a1, the newer one in view
 const branched: ExportedConversation = {

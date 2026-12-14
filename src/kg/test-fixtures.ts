@@ -1,28 +1,13 @@
-// What the tests share: real Dug results through bdc-assist's interceptor, as the API sends
-// them (kg/, one entry per tool call) and merged by fromKgList (graph/), made by npm run fixtures.
-// fixtures/kg/, graph/: the current Dug server's, one per bdc-assist stub keyword (its tool).
-// fixtures/legacy/: the previous server's (get_concept_graph, get_concept_connections,
-// find_cohort_variables, search_concepts), kept by hand: saved conversations still hold its
-// graphs, and it has shapes the current one never sends (search terms, variables without a
-// study, a study in several releases), so most tests use it. Only tests import this.
+// What the tests share: real Dug results through bdc-assist's interceptor, one per bdc-assist
+// stub keyword (its tool). fixtures/kg/ is what the API sends (one entry per tool call);
+// fixtures/graph/ is fromKgList of each, made by npm run fixtures. Only tests import this.
 import cytoscape from 'cytoscape'
 
-import { collapseVersions } from './model/collapse'
 import { toElements } from './views/elements'
-import cohortFixture from './fixtures/legacy/kg/cohort_variables.json'
-import relatedFixture from './fixtures/legacy/kg/concept_connections.json'
-import chdFixture from './fixtures/legacy/kg/concept_graph.json'
-import asthmaCopdFixture from './fixtures/legacy/kg/concept_graph_2.json'
-import searchFixture from './fixtures/legacy/kg/search_concepts.json'
-import cohortGraph from './fixtures/legacy/graph/cohort_variables.json'
-import relatedGraph from './fixtures/legacy/graph/concept_connections.json'
-import chdGraph from './fixtures/legacy/graph/concept_graph.json'
-import asthmaCopdGraph from './fixtures/legacy/graph/concept_graph_2.json'
-import searchGraph from './fixtures/legacy/graph/search_concepts.json'
 import type { KgGraph } from './model/types'
 import { fromKgList, type KgWireEntry } from './model/wire'
 
-// the current server's, by tool: what the API sends, and merged
+// by tool: what the API sends, and merged
 const byTool = (files: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(files).map(([path, json]) => [path.replace(/^.*\/|\.json$/g, ''), json]))
 export const currentKg = byTool(import.meta.glob('./fixtures/kg/*.json', { eager: true, import: 'kg' })) as Record<
@@ -34,29 +19,32 @@ export const current = byTool(import.meta.glob('./fixtures/graph/*.json', { eage
   KgGraph
 >
 
-// legacy: what the API sent, per fixture
-export const chdKg = chdFixture.kg as KgWireEntry[] // get_concept_graph: congenital heart disease
-export const asthmaCopdKg = asthmaCopdFixture.kg as KgWireEntry[] // get_concept_graph: asthma, then COPD
-export const relatedKg = relatedFixture.kg as KgWireEntry[] // get_concept_connections: asthma
-export const cohortKg = cohortFixture.kg as KgWireEntry[] // find_cohort_variables: search terms asthma, COPD
-export const searchKg = searchFixture.kg as KgWireEntry[] // search_concepts: body mass index, no seeds
+// what the API sends, per tool
+export const studiesKg = currentKg.find_studies // asthma: 5 studies through their top variables
+export const cohortKg = currentKg.find_cohort // asthma + COPD: 3 studies covering both
+export const bmiKg = currentKg.find_variables // body mass index: every variable on the same 3 concepts
+export const relatedKg = currentKg.explain_concept // asthma's related concepts: a star, no variables
+export const mf4Kg = currentKg.get_variable // one Framingham variable, its study and 2 concepts
 
-// the same, merged (fromKgList), as stored in fixtures/legacy/graph/
-export const chd = chdGraph as KgGraph
-export const asthmaCopd = asthmaCopdGraph as KgGraph
-export const related = relatedGraph as KgGraph
-export const cohort = cohortGraph as KgGraph
-export const search = searchGraph as KgGraph
-
-// collapsed, as the views draw them by default
-export const CHD = collapseVersions(chd)
-export const TWO = collapseVersions(asthmaCopd) // two seeds
-export const COHORT = collapseVersions(cohort) // search terms, not concepts
-export const SEARCH = collapseVersions(search) // no seeds
+// the same, merged (fromKgList), as stored in fixtures/graph/
+export const STUDIES = current.find_studies
+export const COHORT = current.find_cohort // three seeds: asthma and two COPD concepts
+export const BMI = current.find_variables
+export const RELATED = current.explain_concept
+export const MF4 = current.get_variable
+// asthma's studies and the asthma + COPD cohort, as one answer's two calls: 3 seeds, the cohort's
+// 3 studies shared (each has variables on two seeds), the 5 asthma studies not
+export const MIXED = fromKgList([...studiesKg, ...cohortKg])!
 
 export const ASTHMA = 'MONDO:0004979'
 export const COPD = 'MONDO:0005002'
-export const FHS = 'phs000007' // Framingham, shared by asthma and COPD
+export const COPD_EARLY = 'MONDO:0011751' // COPD, severe early onset
+export const CAMP = 'phs004733.v1.p1' // Childhood Asthma Management Program: 3 asthma variables, asthma only
+export const ROMICAT = 'phs004665.v1.p1' // in the cohort: an asthma and a COPD variable (none on both)
+export const ICARE = 'phs004679.v1.p1' // in the cohort: 3 asthma and 3 early-onset COPD variables
+
+/** A call's entries with their seeds taken away: a graph nobody asked about. */
+export const unseeded = (kg: KgWireEntry[]): KgWireEntry[] => kg.map(({ seeds: _, ...entry }) => entry)
 
 export const count = (g: KgGraph, type: string) => g.nodes.filter((n) => n.type === type).length
 

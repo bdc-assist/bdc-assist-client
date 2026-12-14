@@ -1,5 +1,5 @@
 import { lookup } from './query'
-import { isConceptOrTerm, type KgGraph } from './types'
+import { type KgGraph } from './types'
 
 /**
  * The nodes that connect two or more seeds (what was asked about): studies whose
@@ -31,7 +31,7 @@ export function sharedOnly(graph: KgGraph): KgGraph {
   const { type, studyOf } = lookup(graph)
   const keep = (id: string) => {
     const t = type.get(id)
-    if (isConceptOrTerm(t) || shared.has(id)) return true
+    if (t === 'concept' || shared.has(id)) return true
     return t === 'variable' && shared.has(studyOf.get(id) ?? '')
   }
   return {
