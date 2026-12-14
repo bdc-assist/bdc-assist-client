@@ -186,8 +186,9 @@ function draw() {
   cy = el._cyreg.cy
   const tint = cy.edges('.relation').first().style('line-color') // the app's relation colour, for every curve
   cy.batch(() => {
+    // the app's own relation links (it now draws these too: K9): this page draws its own
+    cy.edges('.relation').addClass('pairhidden')
     for (const p of pairs.values()) {
-      cy.getElementById(`${p.source}->${p.target}`).addClass('pairhidden')
       const pos = p.list.filter((st) => !st.neg)
       const neg = p.list.filter((st) => st.neg)
       const both = pos.length && neg.length

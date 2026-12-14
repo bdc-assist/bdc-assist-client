@@ -3,6 +3,7 @@ import type { ElementDefinition } from 'cytoscape'
 import { notAbout } from '../model/about'
 import { bundles } from '../model/bundle'
 import { isTextMatch, lookup, relations } from '../model/query'
+import { predicateWords, relationLinks, sentence } from '../model/relations'
 import { textLinks } from '../model/texts'
 import { isWeak, tierOf } from '../model/evidence'
 import { askedText } from '../model/terms'
@@ -14,7 +15,7 @@ import { bandWidth } from './marks'
  * radial layout sorts by within a ring: studies by id, variables by their study's
  * id, so a study's variables sit together, next to it. Seeds carry `seed`; a concept with `asked`
  * (termNodes) carries `asked`, the words as its label's second line. Concept → concept
- * edges get the class `relation`, and every edge its predicates joined as `predicate`. A variable →
+ * edges are drawn per pair (see relationElements). A variable →
  * concept edge whose evidence is weaker than tier 1 gets `tier2` (or `tier3`, for 3 and weaker).
  * A study's link to a concept by its title only gets `title-match`, and a variable's by a text match only
  * `text-match` (data `words`). A study not about a concept it has variables on gets one more edge (see
@@ -62,9 +63,7 @@ function plainElements(graph: KgGraph): ElementDefinition[] {
         ...(n.asked && { asked: true }),
       },
     })),
-    ...graph.edges.map((e) => {
-      // concept → concept: a relationship between concepts (class `relation`), named by Dug
-      const relation = related.has(e)
+    ...graph.edges.filter((e) => !related.has(e)).map((e) => {
       // variable → concept: a weaker match than tier 1 (Dug's evidence) gets `tier2` or `tier3`
       const tier = type.get(e.source) === 'variable' && type.get(e.target) === 'concept' ? tierOf(e) : undefined
       const weak = isWeak(tier) ? `tier${Math.min(3, tier!)}` : undefined
@@ -73,20 +72,64 @@ function plainElements(graph: KgGraph): ElementDefinition[] {
       // variable → concept by its text only (drawn with textMatches: see withoutExtras)
       const text = isTextMatch(e)
       const words = text ? e.statements?.find((s) => viaOf(s) === 'text_match')?.attributes?.fts_terms : undefined
-      const classes = [relation && 'relation', weak, title && 'title-match', text && 'text-match'].filter(Boolean).join(' ')
+      const classes = [weak, title && 'title-match', text && 'text-match'].filter(Boolean).join(' ')
       return {
         group: 'edges' as const,
         data: {
           id: edgeId(e.source, e.target),
           source: e.source,
           target: e.target,
-          predicate: e.predicates?.join(' / '),
           ...(typeof words === 'string' && { words }),
         },
         ...(classes && { classes }),
       }
     }),
+    ...relationElements(graph),
   ]
+}
+
+/** How far a pair's positive and negated links curve apart (px), when it has both. */
+export const RELATION_APART = 12
+
+/**
+ * Relationships between concepts (relationLinks): per pair, one edge for the statements that hold
+ * (class `relation`, id "rel:source->target") and one for those Dug says don't (`relation negated`,
+ * "not:source->target"), each with `fwd` / `back` for an arrowhead at the target / source (a statement's
+ * object), and data `edges` (the graph's edges it stands for), `label` (its predicates, one per line;
+ * "not …" when negated), `title` (its statements as sentences) and `dist`. A pair with both curves
+ * them apart (class `apart`: `dist` RELATION_APART, positive below, negated above), else straight.
+ */
+function relationElements(graph: KgGraph): ElementDefinition[] {
+  return relationLinks(graph).flatMap((l) => {
+    const both = l.statements.some((s) => s.negated) && l.statements.some((s) => !s.negated)
+    return ([false, true] as const).flatMap((negated) => {
+      const said = l.statements.filter((s) => s.negated === negated)
+      if (!said.length) return []
+      const words = [...new Set(said.map((s) => `${negated ? 'not ' : ''}${predicateWords(s.predicate)}`))]
+      const classes = [
+        'relation',
+        negated && 'negated',
+        both && 'apart',
+        said.some((s) => s.subject === l.source) && 'fwd',
+        said.some((s) => s.subject === l.target) && 'back',
+      ]
+      return [
+        {
+          group: 'edges' as const,
+          data: {
+            id: `${negated ? 'not' : 'rel'}:${edgeId(l.source, l.target)}`,
+            source: l.source,
+            target: l.target,
+            edges: l.edges,
+            label: words.join('\n'),
+            title: [...new Set(said.map((s) => sentence(graph, s)))].join(' · '),
+            dist: both ? (negated ? -RELATION_APART : RELATION_APART) : 0,
+          },
+          classes: classes.filter(Boolean).join(' '),
+        },
+      ]
+    })
+  })
 }
 
 function bundledElements(graph: KgGraph): ElementDefinition[] {

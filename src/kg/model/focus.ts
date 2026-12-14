@@ -33,17 +33,24 @@ export function connections(graph: KgGraph, id: string): Connections {
 }
 
 /**
- * What the user picked, the same in every view: a node, or a concept × study pair
- * ("what does this study have on this concept?" — a band in the flow view).
+ * What the user picked, the same in every view: a node, a concept × study pair
+ * ("what does this study have on this concept?" — a band in the flow view), or the link
+ * between two concepts (everything Dug says relates them, either way: relationLink).
  */
-export type KgFocus = { node: string } | { concept: string; study: string }
+export type KgFocus = { node: string } | { concept: string; study: string } | { link: [string, string] }
 
 export const isPair = (f: KgFocus): f is { concept: string; study: string } => 'concept' in f
+
+export const isLink = (f: KgFocus): f is { link: [string, string] } => 'link' in f
+
+/** The focused node, if the focus is one (not a pair or a link). */
+export const focusedNode = (f: KgFocus | null): string | undefined => (f && 'node' in f ? f.node : undefined)
 
 export const sameFocus = (a: KgFocus | null, b: KgFocus | null): boolean => {
   if (!a || !b) return a === b
   if (isPair(a)) return isPair(b) && a.concept === b.concept && a.study === b.study
-  return !isPair(b) && a.node === b.node
+  if (isLink(a)) return isLink(b) && a.link[0] === b.link[0] && a.link[1] === b.link[1]
+  return focusedNode(a) === focusedNode(b)
 }
 
 /** The variables of `study` that are on `concept` (mention it: not text matches), in graph order. */
@@ -53,12 +60,21 @@ export function pairVariables(graph: KgGraph, concept: string, study: string): K
   return graph.nodes.filter((n) => n.type === 'variable' && on(n.id))
 }
 
+// a link: its two concepts and the edges between them (either way); empty if there are none
+function linkConnections(graph: KgGraph, a: string, b: string): Connections {
+  const { targets } = lookup(graph)
+  const edges = [edgeId(a, b), edgeId(b, a)].filter((_, i) => targets.get(i ? b : a)?.includes(i ? a : b))
+  return edges.length ? { nodes: new Set([a, b]), edges: new Set(edges) } : { nodes: new Set(), edges: new Set() }
+}
+
 /**
- * What to light up for a focus: a node's connections (see connections), or for a
- * pair the concept, the study and the variables between them, with their edges.
+ * What to light up for a focus: a node's connections (see connections), for a link its two
+ * concepts and the edges between them, or for a pair the concept, the study and the variables
+ * between them, with their edges.
  * Edges by edgeId, as toElements gives them. Empty if it isn't in the graph.
  */
 export function focusConnections(graph: KgGraph, focus: KgFocus): Connections {
+  if (isLink(focus)) return linkConnections(graph, ...focus.link)
   if (!isPair(focus)) return connections(graph, focus.node)
   const nodes = new Set<string>()
   const edges = new Set<string>()
@@ -78,10 +94,14 @@ export function focusConnections(graph: KgGraph, focus: KgFocus): Connections {
  * Shared only or Variables redraws it. A node still drawn stays focused; one merged
  * (versions, synonyms) moves to the node it was merged into; a merged node split
  * apart moves to its first release or member, whose id and label it was drawn with.
- * Null when it's gone (e.g. hidden by Shared only), or a pair has no variables left.
+ * Null when it's gone (e.g. hidden by Shared only), or a pair has no variables left (a link, no edges).
  */
 export function carryFocus(focus: KgFocus | null, graph: KgGraph): KgFocus | null {
   if (!focus) return null
+  if (isLink(focus)) {
+    const [a, b] = focus.link.map((id) => carryNode(graph, id))
+    return a && b && linkConnections(graph, a, b).edges.size ? { link: [a, b] } : null
+  }
   if (!isPair(focus)) {
     const node = carryNode(graph, focus.node)
     return node ? { node } : null

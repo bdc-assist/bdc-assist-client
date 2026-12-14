@@ -126,6 +126,58 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       style: { 'line-color': c.relation, width: 1.5 },
     },
     {
+      // arrowheads at each statement's object (toElements' fwd: the target, back: the source), in the
+      // concept colour (the line's light tint is faint at that size)
+      selector: 'edge.relation.fwd',
+      style: { 'target-arrow-shape': 'triangle', 'target-arrow-color': c.concept, 'arrow-scale': 0.8 },
+    },
+    {
+      selector: 'edge.relation.back',
+      style: { 'source-arrow-shape': 'triangle', 'source-arrow-color': c.concept, 'arrow-scale': 0.8 },
+    },
+    {
+      // a pair with links both positive and negated: curved apart (data dist, positive below)
+      selector: 'edge.relation.apart',
+      style: {
+        'curve-style': 'unbundled-bezier',
+        'control-point-distances': 'data(dist)',
+        'control-point-weights': [0.5],
+      },
+    },
+    {
+      // what Dug says doesn't hold: dashed, the slash through its middle (as a not-about link)
+      selector: 'edge.relation.negated',
+      style: {
+        'line-style': 'dashed',
+        label: '/',
+        'font-size': 16,
+        'font-weight': 'bold',
+        color: c.selected,
+        'text-rotation': 'autorotate',
+      },
+    },
+    {
+      // the focus's links (graph.ts): their predicates, one per line ("not …" replacing the slash),
+      // moved off a curved link to its far side (data mx, my: graph.ts's placeLabels)
+      selector: 'edge.relation.labelled',
+      style: {
+        label: 'data(label)',
+        'font-family': css.fontFamily,
+        'font-size': 9,
+        'font-weight': 'normal',
+        color: c.label,
+        'text-wrap': 'wrap',
+        'text-max-width': '400px',
+        'line-height': 1.15,
+        'text-rotation': 'autorotate',
+        'text-margin-x': (e: EdgeSingular) => (e.data('mx') as number | undefined) ?? 0,
+        'text-margin-y': (e: EdgeSingular) => (e.data('my') as number | undefined) ?? 0,
+        'text-background-color': c.background,
+        'text-background-opacity': 0.85,
+        'text-background-padding': '1px',
+      },
+    },
+    {
       // connects two or more seeds (shared): a narrow halo
       selector: 'node.bridge',
       style: {

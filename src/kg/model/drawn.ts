@@ -56,10 +56,11 @@ const EXTRA_VIAS = new Set(['study_mentions', 'title_match', 'text_match'])
 const isExtra = (s: KgStatement) => isNegated(s) || EXTRA_VIAS.has(viaOf(s) ?? '')
 
 /**
- * The graph without what the views don't draw: edges with nothing but negated statements
- * (explain_concept's "does not") or matches by a study's description or title or a variable's
- * words (study → concept, text matches); then the nodes those edges alone linked, and studies
- * found by their title only. Variables' own links and concept relationships stay.
+ * The graph without what the views don't draw: edges with nothing but negated statements (except
+ * between two concepts: explain_concept's "does not", drawn as negated links) or matches by a study's
+ * description or title or a variable's words (study → concept, text matches); then the nodes those
+ * edges alone linked, and studies found by their title only. Variables' own links and concept
+ * relationships stay.
  * `titleMatches`: the title-only studies stay, with their title links (the views draw those
  * their own way). `textMatches`: the text matches stay (variable → concept), with their variables and
  * studies; 'closest': only those of a term Dug matched to its closest concept (closestConcept). Without,
@@ -81,9 +82,12 @@ export function withoutExtras(
   const keep = (withTitles: boolean, withTexts: boolean | 'closest') => {
     const keptText = (e: KgEdge) =>
       isTextMatch(e) && (withTexts === true || (withTexts === 'closest' && closestConcept(graph, e.target)))
+    // between two concepts, what Dug says doesn't hold is drawn too (a negated link)
+    const relation = (e: KgEdge) => type.get(e.source) === 'concept' && type.get(e.target) === 'concept'
     const isCore = (e: KgEdge) =>
       !e.statements?.length ||
       keptText(e) ||
+      (relation(e) && e.statements.some((s) => !EXTRA_VIAS.has(viaOf(s) ?? ''))) ||
       e.statements.some((s) => !isExtra(s) || (withTitles && viaOf(s) === 'title_match' && titled.has(e.source)))
     const core = graph.edges.filter(isCore)
     // a variable found by its text alone, its text match left out: it goes, with its study link

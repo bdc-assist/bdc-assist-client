@@ -7,6 +7,8 @@ import {
   evidenceOf,
   evidenceText,
   isAbout,
+  focusedNode,
+  isLink,
   isPair,
   isWeak,
   matchText,
@@ -14,6 +16,11 @@ import {
   notAbout,
   pairCount,
   pairVariables,
+  predicateWords,
+  relationGroups,
+  relationLink,
+  relationLinks,
+  statementSource,
   termConcept,
   termsOf,
   textMatchesOf,
@@ -27,6 +34,7 @@ import {
   type KgGraph,
   type KgLink,
   type KgNode,
+  type KgRelationStatement,
 } from '@/kg'
 
 import { TYPE_LABELS } from './shared'
@@ -151,6 +159,8 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
       )}
       {node.type === 'concept' && <TitleRows concept={node} graph={graph} />}
       {node.type === 'concept' && <ConceptTextRows concept={node} graph={graph} />}
+      {node.type === 'concept' && <VariableCountRow concept={node} graph={graph} />}
+      {node.type === 'concept' && <RelationRows concept={node} graph={graph} />}
       {standIns.length > 0 && (
         <>
           <dt className="text-muted-foreground">dbGaP</dt>
@@ -360,13 +370,112 @@ function PairDetails({ concept, study, graph }: { concept: KgNode; study: KgNode
   )
 }
 
+// ---- relationships between concepts (explain_concept)
+
+const PUBMED = 'https://pubmed.ncbi.nlm.nih.gov/'
+const pubmed = (id: string) => (id.startsWith('PMID:') ? `${PUBMED}${id.slice(5)}/` : undefined)
+
+// a statement: the sentence ("Albuterol treats asthma", "not" marked), and where it's from
+function StatementItem({ s, graph }: { s: KgRelationStatement; graph: KgGraph }) {
+  const name = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id
+  const { source, level, publications, count } = statementSource(s)
+  const more = count - publications.length
+  return (
+    <li>
+      <span className="font-medium">{name(s.subject)}</span>{' '}
+      {s.negated && <span className="font-semibold">not </span>}
+      <em>{predicateWords(s.predicate)}</em> <span className="font-medium">{name(s.object)}</span>
+      {(source || level || count > 0) && (
+        <span className="text-muted-foreground flex flex-wrap gap-x-2">
+          {[source, level].filter(Boolean).join(' · ')}
+          {publications.map((p) => {
+            const url = pubmed(p)
+            return url ? (
+              <a key={p} href={url} target="_blank" rel="noreferrer" className="font-mono underline-offset-2 hover:underline">
+                {p}
+              </a>
+            ) : (
+              <span key={p} className="font-mono">
+                {p}
+              </span>
+            )
+          })}
+          {more > 0 && <span>+{more} more</span>}
+        </span>
+      )}
+    </li>
+  )
+}
+
+// what holds first, then what Dug says doesn't
+const positiveFirst = (list: KgRelationStatement[]) => [...list.filter((s) => !s.negated), ...list.filter((s) => s.negated)]
+
+/** The link between two concepts: every statement Dug made about them, either way. */
+function LinkDetails({ a, b, graph }: { a: string; b: string; graph: KgGraph }) {
+  const link = relationLink(graph, a, b)
+  if (!link) return null
+  return (
+    <ul className="max-h-40 space-y-1 overflow-y-auto">
+      {positiveFirst(link.statements).map((s, i) => (
+        <StatementItem key={i} s={s} graph={graph} />
+      ))}
+    </ul>
+  )
+}
+
+// a concept's relationships: for the one asked about, how many kinds and statements (Dug's totals); for
+// a neighbour, its statements
+function RelationRows({ concept, graph }: { concept: KgNode; graph: KgGraph }) {
+  const groups = relationGroups(graph).filter((g) => g.concept === concept.id && !g.negated)
+  if (groups.length) {
+    const shown = groups.reduce((n, g) => n + g.statements.length, 0)
+    const total = groups.reduce((n, g) => n + (g.total ?? g.statements.length), 0)
+    return (
+      <>
+        <dt className="text-muted-foreground">Relationships</dt>
+        <dd>
+          {groups.length} kinds · {shown < total ? `${shown} of ${total}` : shown} statements shown
+        </dd>
+      </>
+    )
+  }
+  const mine = relationLinks(graph).filter((l) => l.source === concept.id || l.target === concept.id)
+  if (!mine.length) return null
+  return (
+    <>
+      <dt className="text-muted-foreground">Relationships</dt>
+      <dd>
+        <ul className="max-h-32 space-y-1 overflow-y-auto">
+          {positiveFirst(mine.flatMap((l) => l.statements)).map((s, i) => (
+            <StatementItem key={i} s={s} graph={graph} />
+          ))}
+        </ul>
+      </dd>
+    </>
+  )
+}
+
+// a concept's variables in BDC (Dug's n_variables), where no term already said it (TermRows' Match)
+function VariableCountRow({ concept, graph }: { concept: KgNode; graph: KgGraph }) {
+  const n = concept.attributes?.n_variables
+  if (typeof n !== 'number' || concept.grouped || conceptFacts(graph, concept.id).length) return null
+  return (
+    <>
+      <dt className="text-muted-foreground">Variables</dt>
+      <dd className={n ? '' : 'text-muted-foreground'}>{n ? `${n} in BDC` : 'none in BDC'}</dd>
+    </>
+  )
+}
+
 export function FocusDetails({ focus, graph }: { focus: KgFocus | null; graph: KgGraph }) {
   const byId = (id: string) => graph.nodes.find((n) => n.id === id)
   if (focus && isPair(focus)) {
     const [concept, study] = [byId(focus.concept), byId(focus.study)]
     if (concept && study) return <PairDetails concept={concept} study={study} graph={graph} />
   }
-  const node = focus && !isPair(focus) ? byId(focus.node) : undefined
+  if (focus && isLink(focus)) return <LinkDetails a={focus.link[0]} b={focus.link[1]} graph={graph} />
+  const id = focusedNode(focus)
+  const node = id ? byId(id) : undefined
   if (node) return <NodeDetails node={node} graph={graph} />
   return <p className="text-muted-foreground">Click a node for details.</p>
 }

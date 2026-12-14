@@ -35,6 +35,8 @@ export { isLayout, KG_VIEWS, viewChoices, type KgLayout, type KgViewChoices, typ
 // what's picked, the same in every view
 export {
   focusConnections,
+  focusedNode,
+  isLink,
   isPair,
   pairVariables,
   sameFocus,
@@ -82,3 +84,14 @@ export {
   type KgTermConcept,
 } from './model/terms' // what was asked about, as Dug resolved it
 export { dugCounts, dugTotal, pairCount, variablesShown } from './model/counts' // Dug's counts, where it gives them
+export {
+  predicateWords,
+  relationGroups,
+  relationLink,
+  relationLinks,
+  sentence,
+  statementSource,
+  type KgRelationStatement,
+  type RelationGroup,
+  type RelationLink,
+} from './model/relations' // relationships between concepts (explain_concept)

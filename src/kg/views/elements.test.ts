@@ -67,7 +67,7 @@ describe('toElements', () => {
       expect(els.filter((e) => e.group === 'nodes').map((e) => e.data.id)).toEqual(['C', 'D', 'S', 'T'])
       const edges = els.filter((e) => e.group === 'edges')
       expect(edges.map((e) => [e.data.id, e.classes])).toEqual([
-        ['C->D', 'relation'],
+        ['rel:C->D', 'relation fwd'],
         ['bundle:C->S', 'bundle'],
         ['bundle:C->T', 'bundle'],
       ])

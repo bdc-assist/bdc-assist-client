@@ -8,7 +8,7 @@ import { askedText } from '../model/terms'
 import { AMOUNTS, bandWidth, haloOf, HALO_PAD, KG_CSS } from './marks'
 import { rasterize } from './raster'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
-import { carryFocus, focusConnections, isPair, sameFocus, type KgFocus } from '../model/focus'
+import { carryFocus, focusConnections, focusedNode, sameFocus, type KgFocus } from '../model/focus'
 import { edgeId, type KgGraph, type KgNode } from '../model/types'
 import type { KgView, KgViewOptions } from './view'
 
@@ -217,7 +217,7 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
   // both its ends do, which for a pair is just its own band.
   function highlight() {
     const linked = focused ? focusConnections(drawn, focused).nodes : null
-    const outlined = focused && !isPair(focused) ? focused.node : null
+    const outlined = focusedNode(focused) ?? null
     svg.querySelectorAll<SVGElement>('.kg-flow-nodes [data-id]').forEach((el) => {
       el.style.opacity = linked && !linked.has(el.dataset.id ?? '') ? KG_CSS.faded : ''
       const ring = el.querySelector<SVGElement>('[data-ring]')

@@ -4,7 +4,7 @@ import { bridges } from '../model/bridges'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
 import { toElements } from './elements'
 import { variablesShown } from '../model/counts'
-import { carryFocus, focusConnections, isPair, sameFocus, type KgFocus } from '../model/focus'
+import { carryFocus, focusConnections, focusedNode, isLink, sameFocus, type KgFocus } from '../model/focus'
 import { arrangeForce as settleForce } from './force'
 import { arrangeRadial, type Box } from './radial'
 import { IMAGE_SCALE, rasterize } from './raster'
@@ -49,6 +49,8 @@ export type GraphView = KgView<GraphOptions> & {
 }
 
 const PADDING = 16
+// a relation link's label (style.ts' edge.relation.labelled): font size, line height, gap off the link
+const LABEL = { font: 9, line: 1.15, gap: 3 } as const
 
 // Force is stable: the same graph always gets the same layout. It starts from Radial
 // in this fixed box (not the container's, so inline and maximized start alike), and
@@ -99,13 +101,10 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
   })
   // labels on the canvas are cut short ("…"): show the whole one
   cy.on('mouseover', 'node', (e) => hover(String(e.target.data('label')).replace('\n', ' ')))
-  // a relationship between concepts: name it ("asthma — causes — smoking"). Dug doesn't
-  // say which way it reads, so the wording stays neutral.
-  cy.on('mouseover', 'edge.relation', (e) => {
-    const [s, t] = [e.target.source().data('label'), e.target.target().data('label')]
-    const predicate = String(e.target.data('predicate') || 'related to').replace(/_/g, ' ')
-    hover(`${s} — ${predicate} — ${t}`, false)
-  })
+  // a relationship between concepts: its link (both ways, positive and negated: relationLink)
+  cy.on('tap', 'edge.relation', (e) => pick({ link: [e.target.data('source') as string, e.target.data('target') as string] }))
+  // its statements as sentences ("Albuterol treats asthma · Albuterol has adverse event asthma")
+  cy.on('mouseover', 'edge.relation', (e) => hover(String(e.target.data('title'))))
   cy.on('mouseover', 'edge.bundle', (e) => {
     const [s, t] = [e.target.source().data('label'), e.target.target().data('label')]
     const [n, shown] = [e.target.data('count') as number, (e.target.data('variables') as string[]).length]
@@ -120,6 +119,8 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
     hover(`${String(s).replace('\n', ' ')} — ${what} — ${String(t).replace('\n', ' ')}`, false)
   })
   cy.on('mouseout', 'node, edge.relation, edge.bundle, edge.text-match', unhover)
+  // a curved relation link's label follows its ends (dragged)
+  cy.on('position', 'node', (e) => placeLabels(e.target.connectedEdges('.relation.labelled.apart')))
   // a node dragged in Force stays where it was put, also across redraws
   cy.on('dragfree', 'node', (e) => {
     if (opts.layout === 'force') placed.set(e.target.id(), { ...e.target.position() })
@@ -180,10 +181,47 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
           ? c.nodes.has(e.data('source')) && c.nodes.has(e.data('target')) && variables.some((v) => c.nodes.has(v))
           : e.hasClass('not-about')
             ? c.nodes.has(e.data('source')) && c.nodes.has(e.data('target')) // stays with its two ends
-            : c.edges.has(e.id())
+            : e.hasClass('relation')
+              ? (e.data('edges') as string[]).some((id) => c.edges.has(id)) // the graph's edges it stands for
+              : c.edges.has(e.id())
         if (!on) e.addClass('faded')
       })
     })
+    labelRelations(focus)
+  }
+
+  // the predicates on the focus's relation links only (a node's, or the link picked): all of them
+  // would cover the graph
+  function labelRelations(focus: KgFocus | null) {
+    const node = focusedNode(focus)
+    const ends = focus && isLink(focus) ? focus.link : null
+    const labelled = cy.edges('.relation').filter((e) => {
+      const [s, t] = [e.data('source') as string, e.data('target') as string]
+      return node ? s === node || t === node : !!ends && ends.includes(s) && ends.includes(t)
+    })
+    cy.batch(() => {
+      cy.edges('.labelled').removeClass('labelled')
+      labelled.addClass('labelled')
+    })
+    placeLabels(labelled.filter('.apart'))
+  }
+
+  // A curved link's label sits on its far side, away from the pair's other link: from the straight
+  // line's middle towards the curve's, by half the label's height. Cytoscape's text margins move it in
+  // the graph's x and y before turning it with the link, so the shift is worked out here
+  function placeLabels(edges: cytoscape.EdgeCollection) {
+    cy.batch(() =>
+      edges.forEach((e) => {
+        const [a, b, m] = [e.source().position(), e.target().position(), e.midpoint()]
+        let [vx, vy] = [m.x - (a.x + b.x) / 2, m.y - (a.y + b.y) / 2]
+        const len = Math.hypot(vx, vy)
+        if (len < 0.01) return
+        const lines = String(e.data('label')).split('\n').length
+        const shift = (lines * LABEL.font * LABEL.line) / 2 + LABEL.gap
+        ;[vx, vy] = [(vx / len) * shift, (vy / len) * shift]
+        e.data({ mx: vx, my: vy })
+      }),
+    )
   }
 
   // a focus from elsewhere (focus(), a redraw): what a tap does, plus the ring
@@ -191,7 +229,8 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
     focused = f
     cy.batch(() => {
       cy.$(':selected').unselect()
-      if (f && !isPair(f)) cy.getElementById(f.node).select() // a pair has no single node to outline
+      const node = focusedNode(f)
+      if (node) cy.getElementById(node).select() // a pair or a link has no single node to outline
     })
     highlight(f)
   }

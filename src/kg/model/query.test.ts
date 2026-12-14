@@ -14,6 +14,7 @@ import { fromKgList, kgParts } from './wire'
 const KG = [...studiesKg, ...relatedKg]
 const G = fromKgList(KG)!
 const ALBUTEROL = 'CHEBI:2549'
+const COUGH = 'HP:0012735'
 
 describe('concept–concept edges (real asthma data)', () => {
   it('are kept, with their predicates and direction, and counted as relations', () => {
@@ -27,13 +28,17 @@ describe('concept–concept edges (real asthma data)', () => {
     })
   })
 
-  it('are marked as relations in the drawing, other edges not', () => {
+  it('are drawn as relations, one link per pair (Cough → asthma and back: one), other edges not', () => {
     const edges = toElements(G).filter((e) => e.group === 'edges')
-    const marked = edges.filter((e) => e.classes === 'relation')
-    expect(marked).toHaveLength(30)
-    expect(marked.find((e) => e.data.source === ALBUTEROL)?.data.predicate).toBe(
-      'has_adverse_event / treats_or_applied_or_studied_to_treat / treats',
+    const marked = edges.filter((e) => String(e.classes ?? '').split(' ').includes('relation'))
+    expect(marked).toHaveLength(29)
+    const albuterol = marked.find((e) => e.data.source === ALBUTEROL)!
+    expect(albuterol.classes).toBe('relation fwd') // an arrowhead at asthma, the object
+    expect(albuterol.data.label).toBe('has adverse event\ntreats or applied or studied to treat\ntreats')
+    expect(albuterol.data.title).toBe(
+      'Albuterol has adverse event asthma · Albuterol treats or applied or studied to treat asthma · Albuterol treats asthma',
     )
+    expect(marked.find((e) => e.data.source === COUGH || e.data.target === COUGH)?.classes).toBe('relation fwd back')
     expect(edges.length - marked.length).toBe(G.edges.length - 30)
   })
 

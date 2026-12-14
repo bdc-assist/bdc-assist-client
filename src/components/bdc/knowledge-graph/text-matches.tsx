@@ -1,4 +1,4 @@
-import { drawnNode, focusConnections, isPair, KG_CSS, nodeLinks, textWords, type KgFocus, type KgGraph } from '@/kg'
+import { drawnNode, focusConnections, focusedNode, KG_CSS, nodeLinks, textWords, type KgFocus, type KgGraph } from '@/kg'
 
 import { NodeLabel } from './marks'
 
@@ -41,7 +41,7 @@ export function TextMatchList({ graph, focus, onPick }: { graph: KgGraph; focus:
             </span>
           )
           if (drawn) {
-            const selected = !!focus && !isPair(focus) && focus.node === drawn.id
+            const selected = focusedNode(focus) === drawn.id
             return (
               <li key={variable.id} className="flex">
                 <button
