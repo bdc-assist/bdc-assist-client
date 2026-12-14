@@ -3,6 +3,7 @@ import { sankey, sankeyLinkHorizontal, type SankeyLink, type SankeyNode } from '
 import { bridges } from '../model/bridges'
 import { bundles } from '../model/bundle'
 import { variablesShown } from '../model/counts'
+import { askedText } from '../model/terms'
 import { AMOUNTS, bandWidth, haloOf, HALO_PAD, KG_CSS } from './marks'
 import { rasterize } from './raster'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
@@ -150,9 +151,12 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
       })
       ring.dataset.ring = ''
       const gap = 6 + pad
+      // the words that found a concept, when they aren't its name: a second line, under it
+      const asked = n.node.asked && askedText(n.node.asked)
+      const y = (y0 + y1) / 2 - (asked ? 6 : 0)
       const text = item.appendChild(document.createElementNS(SVG, 'text'))
       text.setAttribute('x', String(isConcept ? x0 - gap : x1 + gap))
-      text.setAttribute('y', String((y0 + y1) / 2))
+      text.setAttribute('y', String(y))
       text.setAttribute('dominant-baseline', 'middle')
       text.setAttribute('text-anchor', isConcept ? 'end' : 'start')
       Object.assign(text.style, { fill: KG_CSS.label, fontSize: isConcept ? '12px' : '10px', fontWeight: isConcept ? '600' : '400' })
@@ -168,7 +172,14 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
         })
         item.insertBefore(marker, text)
       }
-      title(item, `${n.node.label} (${variablesShown(...totals(n.id))})`)
+      if (asked) {
+        const words = item.appendChild(document.createElementNS(SVG, 'text'))
+        for (const a of ['x', 'dominant-baseline', 'text-anchor']) words.setAttribute(a, text.getAttribute(a) ?? '')
+        words.setAttribute('y', String(y + 14))
+        Object.assign(words.style, { fill: KG_CSS.label, fontSize: '11px' })
+        words.textContent = clip(asked, ((isConcept ? left : right) - gap - 4) / 6)
+      }
+      title(item, `${n.node.label}${asked ? ` ${asked}` : ''}: ${variablesShown(...totals(n.id))}`)
     }
     highlight()
   }

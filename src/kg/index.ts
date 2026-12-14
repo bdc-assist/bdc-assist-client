@@ -14,6 +14,7 @@ export {
 export {
   type KgEdge,
   type KgGraph,
+  type KgAsked,
   type KgNode,
   type KgNodeType,
 } from './model/types'
@@ -45,4 +46,16 @@ export { conceptList, studyList, type ListConceptGroup, type ListStudy, type Lis
 export { nodeLinks, NO_VARIABLE_ACCESSION, type KgLink } from './model/links'
 export { bridges } from './model/bridges'
 export { bundles, type Bundle } from './model/bundle'
+export {
+  askedText,
+  graphTerms,
+  isClosest,
+  matchText,
+  termConcept,
+  termNodes,
+  termsOf,
+  type KgMatch,
+  type KgTerm,
+  type KgTermConcept,
+} from './model/terms' // what was asked about, as Dug resolved it
 export { dugCounts, dugTotal, pairCount, variablesShown } from './model/counts' // Dug's counts, where it gives them

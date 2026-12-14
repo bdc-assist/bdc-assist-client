@@ -14,10 +14,15 @@ export type KgNode = {
   concept_type?: string // concepts: Dug's category, verbatim
   seed?: true // a call asked about it (the API's `seeds`): what the user asked about, not what came back
   description?: string // Dug's, verbatim
-  grouped?: KgNode[] // after groupSynonyms: the concepts merged into this node, first first
+  grouped?: KgNode[] // after groupSynonyms or termNodes: the concepts merged into this node, first first
+  asked?: KgAsked // after termNodes: the words a concept was found by, when they're not its name
   versions?: string[] // after collapseVersions: the versioned ids merged into this node
   attributes?: KgAttributes // Dug's other fields (the first call's value of each)
 }
+
+/** The words a call was asked (Dug's resolved `term`) that found a concept, shown under its name;
+ * `closest`: no concept has them as a name or synonym, so Dug took the closest match. */
+export type KgAsked = { words: string; closest?: true }
 
 /** One thing a call said about a pair, as sent: a predicate (concept → concept), how a match was found
  * (`attributes.via`: mentions, study_mentions, title_match, text_match) and its evidence;

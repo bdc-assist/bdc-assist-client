@@ -13,7 +13,6 @@ import {
   drawnGraph,
   dugTotal,
   viewChoices,
-  withoutExtras,
   type KgFocus,
   type KgGraph,
   type KgNode,
@@ -99,7 +98,8 @@ export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart
   const focus = picks.json === json ? picks.focus : null
   const onFocus = (f: KgFocus | null) => setPicks({ json, focus: f })
   const all = useMemo(() => drawnGraph(raw), [raw]) // versions and synonyms merged
-  const plain = useMemo(() => withoutExtras(raw), [raw]) // nothing merged, as drawn
+  // nothing merged, as drawn (concepts labelled with the words that found them)
+  const plain = useMemo(() => drawnGraph(raw, { collapseVersions: false, groupSynonyms: false }), [raw])
   const merged = grouped ? all : plain
   // what this graph can show, worked out before Shared only so the filter never changes
   // it; the pick where it's available (so it comes back on switching Show back), else Force

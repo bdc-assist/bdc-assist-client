@@ -3,9 +3,12 @@ import { ExternalLinkIcon } from 'lucide-react'
 import {
   dugCounts,
   isPair,
+  matchText,
   nodeLinks,
   pairCount,
   pairVariables,
+  termConcept,
+  termsOf,
   type KgFocus,
   type KgGraph,
   type KgLink,
@@ -28,6 +31,46 @@ function ExternalLink({ link }: { link: KgLink }) {
   )
 }
 
+// what Dug sent about a concept found by a term: how it matched, its variables in BDC
+function conceptFacts(graph: KgGraph, id: string) {
+  const c = termConcept(graph, id)
+  if (!c) return []
+  const n = c.n_variables
+  return [matchText(c.match), n !== undefined && `${n} ${n === 1 ? 'variable' : 'variables'} in BDC`].filter(
+    (f): f is string => Boolean(f),
+  )
+}
+
+// a concept the user asked about: their words (Dug's terms) and Dug's warnings about them
+function TermRows({ node, graph }: { node: KgNode; graph: KgGraph }) {
+  const terms = termsOf(graph, node)
+  if (!terms.length) return null
+  const words = [...new Set(terms.map((t) => t.term))]
+  const warnings = [...new Set(terms.flatMap((t) => t.warnings))]
+  return (
+    <>
+      <dt className="text-muted-foreground">Asked</dt>
+      <dd>{words.map((w) => `“${w}”`).join(', ')}</dd>
+      {!node.grouped && conceptFacts(graph, node.id).length > 0 && (
+        <>
+          <dt className="text-muted-foreground">Match</dt>
+          <dd>{conceptFacts(graph, node.id).join(' · ')}</dd>
+        </>
+      )}
+      {warnings.length > 0 && (
+        <>
+          <dt className="text-muted-foreground">Note</dt>
+          <dd>
+            {warnings.map((w) => (
+              <p key={w}>{w}</p>
+            ))}
+          </dd>
+        </>
+      )}
+    </>
+  )
+}
+
 // The ID is shown as its link(s): a concept's ontology page, or one dbGaP page per
 // release of a study or variable (merged releases list each versioned ID).
 function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
@@ -38,6 +81,7 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
       <dt className="text-muted-foreground">{TYPE_LABELS[node.type]}</dt>
       <dd className="font-medium">{node.label}</dd>
+      <TermRows node={node} graph={graph} />
       {node.description && node.description !== node.label && (
         <>
           <dt className="text-muted-foreground">Description</dt>
@@ -45,7 +89,8 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
         </>
       )}
       {node.grouped ? (
-        // concepts merged by groupSynonyms (e.g. a search's synonyms): each with its page
+        // concepts merged by termNodes (a term's) or groupSynonyms (e.g. a search's synonyms):
+        // each with its page, and how Dug matched it
         <>
           <dt className="text-muted-foreground">Concepts</dt>
           <dd>
@@ -57,6 +102,9 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
                     <span>{c.label}</span>
                     <span className="font-mono">{link ? <ExternalLink link={link} /> : c.id}</span>
                     {c.concept_type && <span className="text-muted-foreground">{c.concept_type}</span>}
+                    {conceptFacts(graph, c.id).length > 0 && (
+                      <span className="text-muted-foreground">{conceptFacts(graph, c.id).join(' · ')}</span>
+                    )}
                   </li>
                 )
               })}

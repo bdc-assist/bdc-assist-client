@@ -98,7 +98,7 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
     if (e.target === cy) pick(null)
   })
   // labels on the canvas are cut short ("…"): show the whole one
-  cy.on('mouseover', 'node', (e) => hover(String(e.target.data('label'))))
+  cy.on('mouseover', 'node', (e) => hover(String(e.target.data('label')).replace('\n', ' ')))
   // a relationship between concepts: name it ("asthma — causes — smoking"). Dug doesn't
   // say which way it reads, so the wording stays neutral.
   cy.on('mouseover', 'edge.relation', (e) => {

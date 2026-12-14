@@ -48,6 +48,11 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       style: { 'background-color': c.study, shape: 'round-rectangle', width: SIZE.study, height: SIZE.study },
     },
     {
+      // a concept with the words that found it under its name (toElements' `asked`): two lines
+      selector: 'node[?asked]',
+      style: { 'text-wrap': 'wrap' },
+    },
+    {
       // round ends reach under the node: a wide bundle's flat end stops at the node's edge,
       // leaving its corners off the curve
       selector: 'edge',

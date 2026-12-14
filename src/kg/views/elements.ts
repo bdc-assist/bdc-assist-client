@@ -2,13 +2,15 @@ import type { ElementDefinition } from 'cytoscape'
 
 import { bundles } from '../model/bundle'
 import { lookup, relations } from '../model/query'
+import { askedText } from '../model/terms'
 import { edgeId, type KgGraph } from '../model/types'
 import { bandWidth } from './marks'
 
 /**
  * Cytoscape elements for a graph. Each node's data carries `order`, the key the
  * radial layout sorts by within a ring: studies by id, variables by their study's
- * id, so a study's variables sit together, next to it. Seeds carry `seed`. Concept → concept
+ * id, so a study's variables sit together, next to it. Seeds carry `seed`; a concept with `asked`
+ * (termNodes) carries `asked`, the words as its label's second line. Concept → concept
  * edges get the class `relation`, and every edge its predicates joined as `predicate`.
  *
  * `bundled`: no variables; instead one edge per concept and study (class `bundle`,
@@ -26,10 +28,12 @@ export function toElements(graph: KgGraph, bundled = false): ElementDefinition[]
       group: 'nodes' as const,
       data: {
         id: n.id,
-        label: n.label,
+        // the words that found a concept, when they aren't its name: a second line
+        label: n.asked ? `${n.label}\n${askedText(n.asked)}` : n.label,
         type: n.type,
         order: order(n.id, n.type),
         ...(n.seed && { seed: true }),
+        ...(n.asked && { asked: true }),
       },
     })),
     ...graph.edges.map((e) => {
