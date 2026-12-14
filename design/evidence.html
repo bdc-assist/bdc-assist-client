@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Evidence, tier and text matches</title>
+<!-- Design scratch page, not part of the app build. Open via the dev server:
+     npm run dev, then /design/evidence.html. Design revisit F (D3) + G. Section 1: ways to
+     show a variable's confidence tier / score, on the find_studies fixture, with a simulated
+     spread (the captures are nearly all tier 1, 0.899). Section 2: find_variables "asthma
+     inhaler": Dug's closest-match warning on the term node and its text_matches.
+     Dug's data copied below from ../bdc-assist/tests/fixtures/dug_*.json (the interceptor
+     doesn't send it yet). Graphs are the app's mountGraph (Force); marks are added on its
+     Cytoscape instance; details are HTML mock-ups. -->
+<style>
+  :root {
+    --bg: #ffffff; --fg: #0a0a0a; --muted: #737373; --line: #e5e5e5; --panel: #fafafa;
+    --kg-concept: #d97706; --kg-variable: #1e40af; --kg-band: #5983d6;
+    --kg-study: #059669; --kg-label: #737373; --kg-edge: #a1a1a1; --kg-selected: #0a0a0a;
+    --kg-halo: #fde047; --kg-halo-opacity: 0.45;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 24px 48px; background: var(--bg); color: var(--fg);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 32px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 13px; margin: 0 0 4px; }
+  p { margin: 0 0 6px; max-width: 80em; }
+  code { font-size: 12px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .controls { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .controls label { display: flex; gap: 6px; align-items: center; }
+  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-top: 12px; }
+  .panel .cy { height: 360px; background: var(--panel); border-radius: 6px; }
+  .panel .note { min-height: 3.2em; }
+  .mock { margin-top: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+  .mock dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+  .mock dt { color: var(--muted); }
+  .mock dd { margin: 0; }
+  .mock .mono { font-family: ui-monospace, monospace; }
+  .mock ul { list-style: none; margin: 0; padding: 0; }
+  .mock li { padding: 1px 0; }
+  .mock .weak { color: #b45309; }
+  .sim { color: #dc2626; }
+</style>
+</head>
+<body>
+<h1>Evidence, tier and text matches</h1>
+<p class="muted">
+  Design revisit F. Each variable's link to a concept comes with Dug's evidence: how it matched (the words, in which
+  fields), how exactly (<code>lexical_support</code>), a <code>confidence_tier</code> (1 strongest) and a score. Agreed:
+  the evidence goes in details whatever we draw. Click a node or link for its details.
+</p>
+
+<h2>1. Showing tier / score</h2>
+<p class="muted">
+  The captures are nearly all tier 1, score 0.899, so the spread here is <span class="sim">simulated</span> (untick it
+  for the real data): some variables tier 2 or 3 with lower scores, and some studies with fewer tier-1 variables than
+  variables (Dug's <code>n_tier1</code>, real for find_studies: all equal in the capture). Variables drawn: marks on
+  each variable or its concept link. Bundled: marks on the concept × study link, from the study's counts.
+</p>
+<div class="controls">
+  <label><input type="checkbox" id="spread" checked /> Simulated spread</label>
+  <label><input type="checkbox" id="vars1" checked /> Variables</label>
+</div>
+<div class="panels" id="tier"></div>
+
+<h2>2. A term with only a closest match, and text matches</h2>
+<p class="muted">
+  find_variables "asthma inhaler": Dug found no exact concept and warned "<span id="warning"></span>"; it
+  returned the closest match's variables (Epinephrine, 3 of 64), and separately 3 <code>text_matches</code>: variables
+  whose text matches the words, with no concept (score 0.2, 0.067).
+</p>
+<p class="muted">
+  No separate term node. The node is the concept Dug matched (Epinephrine, the seed), labelled with its name and,
+  under it in brackets, the user's words: for any match whose words differ from the concept's name (a synonym, e.g.
+  “chronic obstructive pulmonary disease (COPD)”, or a closest match like this one). Each panel tries a way to mark
+  “closest match” on top of that.
+</p>
+<p class="muted">
+  The text matches hang off that node too (they matched the words, not a concept): dashed amber links to their
+  studies, or to the variables when Variables is on. They're behind a <strong>Text matches</strong> toggle (like the
+  title matches' toggle), on here as proposed for a closest-match term; elsewhere it would start off.
+</p>
+<div class="controls">
+  <label><input type="checkbox" id="text" checked /> Text matches</label>
+  <label><input type="checkbox" id="vars2" /> Variables</label>
+</div>
+<div class="panels" id="term"></div>
+
+<h3 style="margin-top:20px">Terms with several concepts</h3>
+<p class="muted">
+  Real captures: find_variables “body mass index” (3 concepts, all exact: two by name, one by synonym) and find_cohort
+  asthma + COPD (COPD: 2 concepts, both exact by synonym). <strong>Group</strong> on (the default, as agreed): one node
+  per term, labelled “first concept + N more” (Dug's first), the user's words under it in brackets when they differ
+  from that name; its details list each concept and how it matched. Off: each concept its own node, labelled with its
+  name and the user's words under it when they differ. Variables as above.
+</p>
+<div class="controls">
+  <label><input type="checkbox" id="groupTerms" checked /> Group</label>
+</div>
+<div class="panels" id="terms"></div>
+
+<h2>3. A variable on two concepts</h2>
+<p class="muted">
+  get_variable MF4 (real capture): “relative weight, exam 1” matched “exam” for two concepts: <em>Exam</em> exactly
+  (tier 1, 0.899) and <em>Examination</em> with no exact wording (tier 2, 0.398). Tier and score belong to each
+  variable–concept link, not to the variable. Same options as section 1; c and d mark the variable, so they use its best
+  link and the weak one doesn't show. Bundled, such a variable counts in each concept's band, and each band takes that
+  link's tier (b's split strand already works per band).
+</p>
+<div class="controls">
+  <label><input type="checkbox" id="group3" /> Group</label>
+  <span class="muted">(the app's default is on: Exam and Examination have the same neighbours, so they merge into “Exam + 1 more”)</span>
+</div>
+<div class="panels" id="multi"></div>
+
+<script type="module">
+import { mountGraph } from '/src/kg/views/graph.ts'
+import { fromKgList } from '/src/kg/model/wire.ts'
+import { drawnGraph } from '/src/kg/model/drawn.ts'
+import { pairVariables } from '/src/kg/model/focus.ts'
+import studies from '/src/kg/fixtures/kg/find_studies.json'
+import getVariable from '/src/kg/fixtures/kg/get_variable.json'
+import bmi from '/src/kg/fixtures/kg/find_variables.json'
+import cohort from '/src/kg/fixtures/kg/find_cohort.json'
+import { repointEdges } from '/src/kg/model/types.ts'
+
+const EVIDENCE = {"phs004733_AA129.v1.p1":[["asthma","asthma med"],["description","name"]],"phs004733_AA131.v1.p1":[["asthma","asthma med"],["description","name"]],"phs004733_AA141C.v1.p1":[["asthma"],["description","name"]],"phs004734_AEX_1010.v1.p1":[["asthma"],["description","name"]],"phs004734_AFT_1000.v1.p1":[["asthma"],["description","name"]],"phs004734_AFT_1010.v1.p1":[["asthma"],["description","name"]],"phs004732_AS107.v1.p1":[["asthma"],["description","name"]],"phs004732_AS109.v1.p1":[["asthma"],["description","name"]],"phs004732_AS110.v1.p1":[["asthma"],["description","name"]],"phv00420856.v1.p1":[["Asthma","Asthma)","asthma"],["description","name"]],"phv00420857.v1.p1":[["Asthma","Asthma)","asthma"],["description","name"]],"phv00420862.v1.p1":[["asthma"],["description"]],"phv00070939.v1.p1":[["asthma"],["description"]],"phv00071046.v1.p1":[["asthma"],["description"]],"phv00071158.v1.p1":[["asthma"],["description"]]}
+const N1 = {"phs004733": [124, 124], "phs004734": [97, 97], "phs004732": [29, 29], "phs001446": [6, 6], "phs000166": [4, 4]}
+
+const INHALER = {
+ "concept": {
+  "id": "CHEBI:28918",
+  "name": "Epinephrine",
+  "category": "biolink:SmallMolecule",
+  "n_variables": 64,
+  "hub": false,
+  "match": {
+   "method": "local_fts",
+   "field": null
+  },
+  "term": "asthma inhaler"
+ },
+ "warning": "no exact concept for 'asthma inhaler'; using closest match CHEBI:28918 (Epinephrine)",
+ "total": 64,
+ "variables": [
+  {
+   "id": "phv00120750.v1.p1",
+   "name": "FL1EPI",
+   "description": "urinary epinephrine (pmol/ml)",
+   "study": [
+    "phs000285.v3.p1",
+    "Coronary Artery Risk Development in Young Adults (CARDIA) Study - Cohort"
+   ],
+   "score": 0.899,
+   "ev": {
+    "via": "mentions",
+    "concept": {
+     "id": "CHEBI:28918",
+     "name": "Epinephrine"
+    },
+    "matched_spans": [
+     "epinephrine"
+    ],
+    "span_fields": [
+     "description"
+    ],
+    "lexical_support": "exact",
+    "confidence_tier": 1,
+    "score": 0.899
+   }
+  },
+  {
+   "id": "phv00120756.v1.p1",
+   "name": "FL1EPIFL",
+   "description": "flag for undetectable epinephrine levels",
+   "study": [
+    "phs000285.v3.p1",
+    "Coronary Artery Risk Development in Young Adults (CARDIA) Study - Cohort"
+   ],
+   "score": 0.899,
+   "ev": {
+    "via": "mentions",
+    "concept": {
+     "id": "CHEBI:28918",
+     "name": "Epinephrine"
+    },
+    "matched_spans": [
+     "epinephrine"
+    ],
+    "span_fields": [
+     "description"
+    ],
+    "lexical_support": "exact",
+    "confidence_tier": 1,
+    "score": 0.899
+   }
+  },
+  {
+   "id": "phv00124057.v1.p1",
+   "name": "epinephrine",
+   "description": "epinephrine (ug/dl)",
+   "study": [
+    "phs000284.v2.p1",
+    "NHLBI Cleveland Family Study (CFS) Candidate Gene Association Resource (CARe)"
+   ],
+   "score": 0.899,
+   "ev": {
+    "via": "mentions",
+    "concept": {
+     "id": "CHEBI:28918",
+     "name": "Epinephrine"
+    },
+    "matched_spans": [
+     "epinephrine",
+     "epinephrine "
+    ],
+    "span_fields": [
+     "description",
+     "name"
+    ],
+    "lexical_support": "exact",
+    "confidence_tier": 1,
+    "score": 0.899
+   }
+  }
+ ],
+ "text": [
+  {
+   "id": "phs004732_MQ120.v1.p1",
+   "name": "20. Felt dependent on my asthma inhalers",
+   "description": "( trim_mqlq ) - 20. felt dependent on my asthma inhalers",
+   "study": [
+    "phs004732.v1.p1",
+    "Trial of Roflumilast in Asthma Management (TRIM-BioLINCC)"
+   ],
+   "score": 0.2,
+   "ev": {
+    "via": "text_match",
+    "score": 0.2,
+    "fts_terms": "asthma inhaler"
+   }
+  },
+  {
+   "id": "phs003637_ISTRD1.v1.p1",
+   "name": "Inhaled steroids for asthma",
+   "description": "( baseline - coremeasures ) - inhaled steroids for asthma",
+   "study": [
+    "phs003637.v2.p1",
+    "Sleep Heart Health Study (SHHS-BioLINCC-NSRR)"
+   ],
+   "score": 0.067,
+   "ev": {
+    "via": "text_match",
+    "score": 0.067,
+    "fts_terms": "asthma inhaler"
+   }
+  },
+  {
+   "id": "phs003637_ISTRD2.v1.p1",
+   "name": "INHALED STEROIDS FOR ASTHMA",
+   "description": "( followup - coremeasures ) - inhaled steroids for asthma",
+   "study": [
+    "phs003637.v2.p1",
+    "Sleep Heart Health Study (SHHS-BioLINCC-NSRR)"
+   ],
+   "score": 0.067,
+   "ev": {
+    "via": "text_match",
+    "score": 0.067,
+    "fts_terms": "asthma inhaler"
+   }
+  }
+ ]
+}
+
+const ASTHMA = 'MONDO:0004979'
+const STYLE_MAX = 12 // style.ts: a bundle is max(1.5, 12 × weight) wide
+const fixedLog = (c) => 1.5 + 10.5 * Math.min(1, Math.log10(Math.max(1, c)) / 3) // A3
+const base = (id) => id.replace(/^dbGaP:/, '').replace(/\.v\d+\.p\d+$/, '')
+const RING = 10
+const arrowScale = (w, d) => d / (0.3 * Math.max(Math.pow(w * 13.37, 0.9), 29))
+
+let views = []
+function el(tag, cls, html = '') {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  e.innerHTML = html
+  return e
+}
+function mount(container, graph, { note, variables, after, details, draw = {} }) {
+  const box = el('div', 'panel')
+  const cyEl = el('div', 'cy')
+  const info = el('div', 'mock')
+  box.append(el('h3', '', note.title), el('p', 'muted note', note.text), cyEl, info)
+  container.append(box)
+  const drawn = drawnGraph(graph, draw)
+  const show = (focus) => (info.innerHTML = details(focus, drawn))
+  show(null)
+  const view = mountGraph(cyEl, graph, { layout: 'force', variables, onFocus: show, ...draw })
+  views.push(view)
+  const cy = cyEl._cyreg.cy // the instance mountGraph made (Cytoscape keeps it on the container)
+  after(cy, (html) => (info.innerHTML = html))
+}
+
+// ---------------------------------------------------------------- 1. tier / score
+
+let spread = true
+let vars1 = true
+const graph1 = fromKgList(studies.kg)
+const VAR_IDS = graph1.nodes.filter((n) => n.type === 'variable').map((n) => base(n.id))
+const SIM_TIERS = [1, 1, 1, 2, 1, 1, 3, 1, 2, 1, 1, 1, 2, 1, 1] // by fixture order
+const SIM_N1 = { phs004733: 124, phs004734: 80, phs004732: 29, phs001446: 2, phs000166: 4 } // simulated n_tier1
+const tierOf = (id) => (spread ? SIM_TIERS[VAR_IDS.indexOf(base(id))] ?? 1 : 1)
+const scoreOf = (id) => (spread ? { 1: 0.899, 2: 0.4, 3: 0.15 }[tierOf(id)] : 0.899)
+const counts = (study) => { const [n, n1] = N1[base(study)]; return [n, spread ? SIM_N1[base(study)] : n1] }
+
+function evidenceLine(id) {
+  const [spans, fields] = EVIDENCE[`${base(id)}.v1.p1`] ?? EVIDENCE[Object.keys(EVIDENCE).find((k) => base(k) === base(id))] ?? [['asthma'], ['description']]
+  const t = tierOf(id)
+  const words = [...new Set(spans.map((s) => s.trim().toLowerCase()))].map((s) => `“${s}”`).join(', ')
+  const where = `its ${fields.join(' and ')}`
+  return t === 1
+    ? `Matched ${words} in ${where} (exact) · tier 1 · score ${scoreOf(id)}`
+    : `<span class="weak">Weak match: ${words} in ${where}, for <em>asthma</em> (no exact wording) · tier ${t} · score ${scoreOf(id)}</span>`
+}
+
+function tierDetails(focus, drawn) {
+  if (!focus) return '<span class="muted">Click a node or link for details.</span>'
+  const byId = (id) => drawn.nodes.find((n) => n.id === id)
+  if (focus.concept) {
+    const [c, s] = [byId(focus.concept), byId(focus.study)]
+    const [n, n1] = counts(s.id)
+    const vs = pairVariables(drawn, c.id, s.id)
+    return `<dl><dt>Concept</dt><dd><strong>${c.label}</strong></dd><dt>Study</dt><dd><strong>${s.label}</strong></dd>
+      <dt>Variables</dt><dd>${n} on asthma${n1 < n ? `, <span class="weak">${n - n1} weaker than tier 1</span>` : ', all tier 1'} · ${vs.length} shown:
+      <ul>${vs.map((v) => `<li title="${evidenceLine(v.id).replace(/<[^>]+>/g, '')}"><span class="mono">${v.label}</span>${tierOf(v.id) > 1 ? ' <span class="weak">· weak</span>' : ''}</li>`).join('')}</ul></dd></dl>`
+  }
+  const node = byId(focus.node)
+  if (node?.type === 'variable') {
+    return `<dl><dt>Variable</dt><dd><strong class="mono">${node.label}</strong></dd>
+      ${node.description ? `<dt>Description</dt><dd>${node.description}</dd>` : ''}
+      <dt>asthma</dt><dd>${evidenceLine(node.id)}</dd></dl>`
+  }
+  if (node?.type === 'study') {
+    const [n, n1] = counts(node.id)
+    return `<dl><dt>Study</dt><dd><strong>${node.label}</strong></dd><dt>asthma</dt><dd>${n} variables, ${n1} tier 1</dd></dl>`
+  }
+  return `<dl><dt>Concept</dt><dd><strong>${node?.label}</strong></dd></dl>`
+}
+
+// each option: how it marks variables (variables drawn) and bundles (not)
+const TIER_OPTIONS = [
+  { title: 'a. Details only', text: 'No mark; tier, score and the matched words in details (agreed regardless).' },
+  { title: 'b. Weaker concept links dashed', text: 'Variables: a tier 2 variable\'s concept link dashed, tier 3 dotted. Bundled: the weaker variables split off as a second, dashed strand beside the band.',
+    variables: (cy) => {
+      for (const e of cy.edges()) {
+        const [s, t] = [e.source(), e.target()]
+        if (s.data('type') === 'variable' && t.data('type') === 'concept') e.addClass(`tier${tierOf(s.id())}`)
+      }
+      cy.style().selector('edge.tier2').style({ 'line-style': 'dashed' }).selector('edge.tier3').style({ 'line-style': 'dotted', width: 1.5 }).update()
+    },
+    bundles: (cy) => {
+      for (const b of cy.edges('.bundle')) {
+        const [n, n1] = counts(b.data('study'))
+        if (n1 >= n) continue
+        const [w1, w2] = [fixedLog(n1), fixedLog(n - n1)]
+        b.data('weight', w1 / STYLE_MAX).addClass('split')
+        cy.add({ group: 'edges', data: { id: `weak:${b.id()}`, source: b.data('concept'), target: b.data('study'), w: w2,
+          dist: -(w1 / 2 + w2 / 2 + 3) }, classes: 'weakstrand' })
+        b.data('dist', 0)
+      }
+      cy.style().selector('edge.weakstrand').style({ 'curve-style': 'unbundled-bezier', 'control-point-distances': 'data(dist)',
+        'control-point-weights': 0.5, 'line-color': '#5983d6', 'line-style': 'dashed', width: 'data(w)', events: 'no' }).update()
+    } },
+  { title: 'c. Weaker variables hollow; bundles ringed', text: 'Variables: tier 2+ drawn as a hollow ring. Bundled: a 10px ring mid-link (C\'s option j) on a link with any weaker variables.',
+    variables: (cy) => {
+      for (const n of cy.nodes('[type = "variable"]')) if (tierOf(n.id()) > 1) n.addClass('weak')
+      cy.style().selector('node.weak').style({ 'background-opacity': 0, 'border-width': 2, 'border-color': '#1e40af' }).update()
+    },
+    bundles: (cy) => {
+      for (const b of cy.edges('.bundle')) { const [n, n1] = counts(b.data('study')); if (n1 < n) b.addClass('weak') }
+      cy.style().selector('edge.bundle.weak').style({ 'mid-target-arrow-shape': 'circle', 'mid-target-arrow-fill': 'hollow',
+        'mid-target-arrow-color': '#0a0a0a', 'mid-target-arrow-width': 1.5,
+        'arrow-scale': (e) => arrowScale(Math.max(1.5, STYLE_MAX * e.data('weight')), RING) }).update()
+    } },
+  { title: 'd. Score as variable size', text: 'Variables: node size from the score (0 → 6px, 1 → 14px; the app\'s is 12). Bundled: nothing (a bundle has many scores).',
+    variables: (cy) => {
+      cy.style().selector('node[type = "variable"]').style({ width: (n) => 6 + 8 * scoreOf(n.id()), height: (n) => 6 + 8 * scoreOf(n.id()) }).update()
+    } },
+]
+
+function drawTier() {
+  const box = document.getElementById('tier')
+  box.innerHTML = ''
+  for (const o of TIER_OPTIONS) {
+    mount(box, graph1, {
+      note: o, variables: vars1, details: tierDetails,
+      after: (cy) => {
+        for (const b of cy.edges('.bundle')) b.data('weight', fixedLog(counts(b.data('study'))[0]) / STYLE_MAX)
+        if (vars1) o.variables?.(cy)
+        else o.bundles?.(cy)
+      },
+    })
+  }
+}
+
+// ---------------------------------------------------------------- 2. closest match + text matches
+
+let showText = true
+let vars2 = false
+document.getElementById('warning').textContent = INHALER.warning
+const TERM = INHALER.concept.id
+
+function inhalerGraph(label) {
+  const nodes = new Map()
+  const edges = []
+  nodes.set(TERM, { id: TERM, label, type: 'concept', seed: true, concept_type: 'SmallMolecule' })
+  for (const v of INHALER.variables) {
+    nodes.set(v.id, { id: v.id, label: v.name, type: 'variable', description: v.description })
+    nodes.set(v.study[0], { id: v.study[0], label: v.study[1], type: 'study' })
+    edges.push({ source: v.id, target: TERM }, { source: v.id, target: v.study[0] })
+  }
+  if (showText) {
+    for (const v of INHALER.text) {
+      nodes.set(v.id, { id: v.id, label: v.name, type: 'variable', description: v.description })
+      nodes.set(v.study[0], { id: v.study[0], label: v.study[1], type: 'study' })
+      edges.push({ source: v.id, target: v.study[0] })
+      // the text link: to the variable when variables are drawn, else to its study (not variable → term,
+      // which would put it in a bundle as if it were on the concept)
+      edges.push(vars2 ? { source: TERM, target: v.id } : { source: TERM, target: v.study[0] })
+    }
+  }
+  const unique = [...new Map(edges.map((e) => [`${e.source} ${e.target}`, e])).values()]
+  return { nodes: [...nodes.values()], edges: unique }
+}
+
+const isText = (id) => INHALER.text.some((v) => base(v.id) === base(id) || base(v.study[0]) === base(id))
+function termDetails(focus, drawn) {
+  if (!focus) return '<span class="muted">Click a node or link for details.</span>'
+  const byId = (id) => drawn.nodes.find((n) => n.id === id)
+  const c = INHALER.concept
+  if (focus.node === TERM) {
+    return `<dl><dt>You asked</dt><dd><strong>asthma inhaler</strong></dd>
+      <dt>Concept</dt><dd><span class="weak">No exact concept; Dug used the closest match:</span> <em>${c.name}</em>
+        <span class="mono">${c.id}</span> · ${c.n_variables} variables (3 shown)</dd>
+      <dt>Dug</dt><dd class="muted">“${INHALER.warning}”</dd>
+      ${showText ? `<dt>Text matches</dt><dd>${INHALER.text.length} variables with the words in their text, no concept</dd>` : ''}</dl>`
+  }
+  if (focus.concept) {
+    const s = byId(focus.study)
+    const vs = pairVariables(drawn, focus.concept, focus.study)
+    return `<dl><dt>Term</dt><dd><strong>asthma inhaler</strong> → <em>${c.name}</em> (closest match)</dd><dt>Study</dt><dd><strong>${s.label}</strong></dd>
+      <dt>Variables</dt><dd>${vs.map((v) => `<span class="mono">${v.label}</span>`).join(', ')}</dd></dl>`
+  }
+  const node = byId(focus.node)
+  const text = INHALER.text.find((v) => base(v.id) === base(node?.id ?? ''))
+  if (text) {
+    return `<dl><dt>Variable</dt><dd><strong>${text.name}</strong></dd><dt>Study</dt><dd>${text.study[1]}</dd>
+      <dt>asthma inhaler</dt><dd>Text match: the words are in its name / description, not linked to a concept · score ${text.score}</dd></dl>`
+  }
+  const v = INHALER.variables.find((x) => base(x.id) === base(node?.id ?? ''))
+  if (v) {
+    return `<dl><dt>Variable</dt><dd><strong class="mono">${v.name}</strong></dd><dt>Description</dt><dd>${v.description}</dd>
+      <dt>${c.name}</dt><dd>Matched “${v.ev.matched_spans[0].trim()}” in its ${v.ev.span_fields.join(' and ')} (exact) · tier ${v.ev.confidence_tier}</dd></dl>`
+  }
+  if (node?.type === 'study') {
+    return `<dl><dt>Study</dt><dd><strong>${node.label}</strong></dd>${isText(node.id) ? '<dt>asthma inhaler</dt><dd>Has text matches</dd>' : ''}</dl>`
+  }
+  return ''
+}
+
+// one node (no separate term node). Label (agreed): the concept Dug matched, the user's words under it in brackets;
+// for any match whose words differ from the concept's name (synonym or closest). The panels: how to mark "closest"
+const TERM_OPTIONS = [
+  { title: 'a. Label only', text: 'No closest-match mark; Dug\'s method and warning in details.', label: 'Epinephrine\n(asthma inhaler)' },
+  { title: 'b. “≈” in the brackets', text: 'The concept is only near the words.', label: 'Epinephrine\n(≈ asthma inhaler)' },
+  { title: 'c. Dashed outline', text: 'The node\'s outline dashed (its halo stays: it was asked about).', label: 'Epinephrine\n(asthma inhaler)',
+    mark: (cy) => cy.style().selector(`node[id = "${TERM}"]`).style({ 'border-width': 2, 'border-style': 'dashed', 'border-color': '#0a0a0a' }).update() },
+]
+
+function drawTerm() {
+  const box = document.getElementById('term')
+  box.innerHTML = ''
+  for (const o of TERM_OPTIONS) {
+    mount(box, inhalerGraph(o.label), {
+      note: o, variables: vars2, details: termDetails,
+      after: (cy) => {
+        for (const b of cy.edges('.bundle')) b.data('weight', fixedLog(b.data('count')) / STYLE_MAX)
+        // text links: concept → study or concept → variable, dashed
+        for (const e of cy.edges()) if (e.source().id() === TERM && isText(e.target().id())) e.addClass('textlink')
+        cy.style().selector('edge.textlink').style({ 'line-style': 'dashed', 'line-color': '#d97706', width: 1.2 }).update()
+        cy.style().selector(`node[id = "${TERM}"]`).style({ 'text-wrap': 'wrap' }).update()
+        o.mark?.(cy)
+      },
+    })
+  }
+}
+
+// ---------------------------------------------------------------- 2, continued: terms with several concepts
+
+// Dug's resolved concepts per term, in Dug's order (from dug_find_variables_bmi.json, dug_find_cohort_asthma_copd.json)
+const MULTI_TERMS = {
+  bmi: [{ term: 'body mass index', concepts: [
+    { id: 'EFO:0004340', name: 'body mass index', method: 'local_exact', field: 'name', n: 195 },
+    { id: 'UMLS:C1305855', name: 'Body mass index', method: 'local_exact', field: 'name', n: 195 },
+    { id: 'NCIT:C138901', name: 'Body Mass Index Finding', method: 'local_exact', field: 'synonym', n: 195 },
+  ] }],
+  cohort: [
+    { term: 'asthma', concepts: [{ id: 'MONDO:0004979', name: 'asthma', method: 'local_exact', field: 'name', n: 1149 }] },
+    { term: 'COPD', concepts: [
+      { id: 'MONDO:0005002', name: 'chronic obstructive pulmonary disease', method: 'local_exact', field: 'synonym', n: 9 },
+      { id: 'MONDO:0011751', name: 'COPD, severe early onset', method: 'local_exact', field: 'synonym', n: 4 },
+    ] },
+  ],
+}
+// each concept its own node: its name, and the user's words under it when they differ
+const conceptLabel = (c, term) => (c.name.toLowerCase() === term.toLowerCase() ? c.name : `${c.name}\n(${term})`)
+// grouped (default, as agreed): one node per term, its concepts merged into Dug's first, labelled
+// "first + N more", the words under it when they differ from the first's name
+let groupTerms = true
+const termLabel = (t) => {
+  const [first, ...rest] = t.concepts
+  const name = first.name + (rest.length ? ` + ${rest.length} more` : '')
+  return first.name.toLowerCase() === t.term.toLowerCase() ? name : `${name}\n(${t.term})`
+}
+function byTerm(graph, terms) {
+  if (!groupTerms) {
+    const label = new Map(terms.flatMap((t) => t.concepts.map((c) => [c.id, conceptLabel(c, t.term)])))
+    return { nodes: graph.nodes.map((n) => (label.has(n.id) ? { ...n, label: label.get(n.id) } : n)), edges: graph.edges }
+  }
+  const idOf = new Map()
+  const label = new Map()
+  for (const t of terms) {
+    for (const c of t.concepts.slice(1)) idOf.set(c.id, t.concepts[0].id)
+    label.set(t.concepts[0].id, termLabel(t))
+  }
+  const nodes = graph.nodes.filter((n) => !idOf.has(n.id)).map((n) => (label.has(n.id) ? { ...n, label: label.get(n.id) } : n))
+  return { nodes, edges: repointEdges(graph.edges, idOf) }
+}
+const methodText = (c) => (c.method === 'local_exact' ? `exact, by ${c.field}` : c.method === 'local_fts' ? 'closest match (text search)' : c.method)
+function termsDetails(terms) {
+  return (focus, drawn) => {
+    if (!focus) return '<span class="muted">Click a node or link for details.</span>'
+    const byId = (id) => drawn.nodes.find((n) => n.id === id)
+    if (focus.concept) {
+      const [c, s] = [byId(focus.concept), byId(focus.study)]
+      return `<dl><dt>Concept</dt><dd><strong>${c.label.replace('\n', ' ')}</strong></dd><dt>Study</dt><dd><strong>${s.label}</strong></dd>
+        <dt>Variables</dt><dd>${pairVariables(drawn, c.id, s.id).length} shown</dd></dl>`
+    }
+    const t = terms.find((x) => x.concepts.some((c) => c.id === focus.node))
+    if (t && groupTerms && t.concepts.length > 1) {
+      return `<dl><dt>You asked</dt><dd><strong>${t.term}</strong></dd>
+        <dt>Concepts</dt><dd><ul>${t.concepts.map((c) => `<li><strong>${c.name}</strong> <span class="mono">${c.id}</span> · ${c.n} variables · ${methodText(c)}</li>`).join('')}</ul></dd></dl>`
+    }
+    if (t) {
+      const c = t.concepts.find((x) => x.id === focus.node)
+      const others = t.concepts.filter((x) => x !== c)
+      return `<dl><dt>Concept</dt><dd><strong>${c.name}</strong> <span class="mono">${c.id}</span> · ${c.n} variables</dd>
+        <dt>You asked</dt><dd><strong>${t.term}</strong>: ${methodText(c)}</dd>
+        ${others.length ? `<dt>Also for “${t.term}”</dt><dd>${others.map((x) => x.name).join(', ')}</dd>` : ''}</dl>`
+    }
+    const n = byId(focus.node)
+    return n ? `<dl><dt>${n.type[0].toUpperCase() + n.type.slice(1)}</dt><dd><strong>${n.label}</strong></dd></dl>` : ''
+  }
+}
+const MULTI_PANELS = [
+  { title: 'find_variables “body mass index”', text: 'Grouped: the words match the first concept\'s name, so no brackets. Ungrouped: two named as the words, one by synonym.', kg: bmi.kg, terms: MULTI_TERMS.bmi },
+  { title: 'find_cohort asthma + COPD', text: 'asthma: same name. COPD: two concepts by synonym (COPD, severe early onset has no variables here).', kg: cohort.kg, terms: MULTI_TERMS.cohort },
+]
+function drawTerms() {
+  const box = document.getElementById('terms')
+  box.innerHTML = ''
+  for (const o of MULTI_PANELS) {
+    mount(box, byTerm(fromKgList(o.kg), o.terms), {
+      note: o, variables: vars2, details: termsDetails(o.terms),
+      after: (cy) => {
+        for (const b of cy.edges('.bundle')) b.data('weight', fixedLog(b.data('count')) / STYLE_MAX)
+        cy.style().selector('node[?seed]').style({ 'text-wrap': 'wrap' }).update()
+      },
+    })
+  }
+}
+
+// ---------------------------------------------------------------- 3. a variable on two concepts
+
+// MF4's evidence_paths, from ../bdc-assist/tests/fixtures/dug_get_variable_mf4.json
+const MF4 = 'phv00000479.v1.p1'
+const MF4_PATHS = {
+  'UMLS:C4284036': { name: 'Exam', spans: ['exam'], fields: ['description'], lexical: 'exact', tier: 1, score: 0.899 },
+  'UMLS:C4321457': { name: 'Examination', spans: ['exam'], fields: ['description'], lexical: 'none', tier: 2, score: 0.398 },
+}
+const graph3 = fromKgList(getVariable.kg)
+let group3 = false
+const best = Object.values(MF4_PATHS).reduce((a, p) => (p.score > a.score ? p : a))
+
+function pathLine(p) {
+  const s = `Matched “${p.spans.join('”, “')}” in its ${p.fields.join(' and ')}`
+  return p.tier === 1
+    ? `${s} (exact) · tier 1 · score ${p.score}`
+    : `<span class="weak">Weak match: ${s} (no exact wording) · tier ${p.tier} · score ${p.score}</span>`
+}
+function multiDetails(focus, drawn) {
+  if (!focus) return '<span class="muted">Click a node for details.</span>'
+  const node = drawn.nodes.find((n) => n.id === focus.node)
+  if (node?.type === 'variable') {
+    return `<dl><dt>Variable</dt><dd><strong class="mono">${node.label}</strong></dd>
+      ${node.description ? `<dt>Description</dt><dd>${node.description}</dd>` : ''}
+      ${Object.values(MF4_PATHS).map((p) => `<dt>${p.name}</dt><dd>${pathLine(p)}</dd>`).join('')}</dl>`
+  }
+  if (node?.grouped) {
+    return `<dl><dt>Concepts</dt><dd><strong>${node.label}</strong></dd>
+      ${node.grouped.map((c) => `<dt>${c.label}</dt><dd>${pathLine(MF4_PATHS[c.id])}</dd>`).join('')}</dl>`
+  }
+  const p = MF4_PATHS[node?.id]
+  if (p) return `<dl><dt>Concept</dt><dd><strong>${p.name}</strong> <span class="mono">${node.id}</span></dd><dt>MF4</dt><dd>${pathLine(p)}</dd></dl>`
+  return node ? `<dl><dt>Study</dt><dd><strong>${node.label}</strong></dd></dl>` : ''
+}
+
+const MULTI_OPTIONS = [
+  { title: 'a. Details only', text: 'No mark; both links\' evidence in the variable\'s details.' },
+  { title: 'b. Weaker concept links dashed', text: 'Each link shows its own tier: Exam solid, Examination dashed.',
+    mark: (cy) => {
+      for (const e of cy.edges()) {
+        const p = MF4_PATHS[e.target().id()] ?? MF4_PATHS[e.source().id()]
+        if (p) e.addClass(`tier${p.tier}`)
+      }
+      cy.style().selector('edge.tier2').style({ 'line-style': 'dashed' }).selector('edge.tier3').style({ 'line-style': 'dotted', width: 1.5 }).update()
+    } },
+  { title: 'c. Weaker variables hollow', text: `By its best link (tier ${best.tier}) MF4 stays solid: the weak Examination link has no mark. (By its worst, it would look weak for Exam too.)`,
+    mark: (cy) => {
+      if (best.tier > 1) cy.$id(MF4).addClass('weak')
+      cy.style().selector('node.weak').style({ 'background-opacity': 0, 'border-width': 2, 'border-color': '#1e40af' }).update()
+    } },
+  { title: 'd. Score as variable size', text: `By its best score (${best.score}): full size, nothing says Examination is weaker.`,
+    mark: (cy) => {
+      cy.style().selector('node[type = "variable"]').style({ width: 6 + 8 * best.score, height: 6 + 8 * best.score }).update()
+    } },
+]
+
+function drawMulti() {
+  const box = document.getElementById('multi')
+  box.innerHTML = ''
+  for (const o of MULTI_OPTIONS) {
+    mount(box, graph3, { note: o, variables: true, details: multiDetails, draw: { groupSynonyms: group3 }, after: (cy) => o.mark?.(cy) })
+  }
+}
+
+function drawAll() {
+  for (const v of views.splice(0)) v.destroy()
+  drawTier()
+  drawTerm()
+  drawTerms()
+  drawMulti()
+}
+document.getElementById('spread').addEventListener('change', (e) => { spread = e.target.checked; drawAll() })
+document.getElementById('vars1').addEventListener('change', (e) => { vars1 = e.target.checked; drawAll() })
+document.getElementById('groupTerms').addEventListener('change', (e) => { groupTerms = e.target.checked; drawAll() })
+document.getElementById('text').addEventListener('change', (e) => { showText = e.target.checked; drawAll() })
+document.getElementById('group3').addEventListener('change', (e) => { group3 = e.target.checked; drawAll() })
+document.getElementById('vars2').addEventListener('change', (e) => { vars2 = e.target.checked; drawAll() })
+drawAll()
+</script>
+</body>
+</html>

@@ -2,17 +2,21 @@ import { describe, expect, it } from 'vitest'
 
 import { bridges, sharedOnly } from './bridges'
 import { collapseVersions } from './collapse'
-import { CHD, COHORT, SEARCH, TWO } from '../test-fixtures'
+import { ASTHMA, bmiKg, COPD, COPD_EARLY, ICARE, MIXED, ROMICAT, STUDIES, unseeded } from '../test-fixtures'
 import type { KgGraph } from './types'
+import { fromKgList } from './wire'
+
+const COHORT_STUDIES = ['phs003968.v1.p1', ROMICAT, ICARE] // each with variables on two seeds
 
 describe('bridges', () => {
-  it('finds the studies with variables on both seeds (real asthma + COPD graph)', () => {
-    expect([...bridges(TWO)].sort()).toEqual(['phs000007', 'phs000280']) // Framingham, ARIC
+  it('finds the studies with variables on two seeds (real asthma studies + asthma/COPD cohort)', () => {
+    expect([...bridges(MIXED)].sort()).toEqual(COHORT_STUDIES)
   })
 
-  it("doesn't count concepts nobody asked about (real BMI search: every variable on 9 synonyms)", () => {
-    expect(SEARCH.nodes.some((n) => n.seed)).toBe(false)
-    expect(bridges(SEARCH).size).toBe(0)
+  it("doesn't count concepts nobody asked about (real BMI variables: every one on 3 synonyms)", () => {
+    const g = fromKgList(unseeded(bmiKg))!
+    expect(g.nodes.some((n) => n.seed)).toBe(false)
+    expect(bridges(g).size).toBe(0)
   })
 
   it('counts only seeds when there are other concepts too', () => {
@@ -30,14 +34,8 @@ describe('bridges', () => {
     expect(bridges(g).size).toBe(0)
   })
 
-  it('counts search terms like concepts (real asthma + COPD cohort search)', () => {
-    const studies = COHORT.nodes.filter((n) => n.type === 'study' && bridges(COHORT).has(n.id))
-    expect(studies.length).toBeGreaterThan(0)
-    expect(sharedOnly(COHORT).nodes.filter((n) => n.type === 'term').map((n) => n.id)).toEqual(['asthma', 'COPD'])
-  })
-
-  it('finds none with a single seed', () => {
-    expect(bridges(CHD).size).toBe(0)
+  it('finds none with a single seed (real asthma studies)', () => {
+    expect(bridges(STUDIES).size).toBe(0)
   })
 
   it('counts a study whose releases only become shared once merged', () => {
@@ -95,19 +93,19 @@ describe('bridges', () => {
 })
 
 describe('sharedOnly', () => {
-  it('keeps the concepts, the shared studies and their variables', () => {
-    const g = sharedOnly(TWO)
+  it('keeps the concepts, the shared studies and their variables (real asthma + COPD)', () => {
+    const g = sharedOnly(MIXED)
     const ids = (t: string) => g.nodes.filter((n) => n.type === t).map((n) => n.id).sort()
-    expect(ids('concept')).toEqual(['MONDO:0004979', 'MONDO:0005002'])
-    expect(ids('study')).toEqual(['phs000007', 'phs000280'])
-    const variables = TWO.edges.filter((e) => e.target === 'phs000007' || e.target === 'phs000280').map((e) => e.source)
+    expect(ids('concept')).toEqual([ASTHMA, COPD, COPD_EARLY])
+    expect(ids('study')).toEqual(COHORT_STUDIES)
+    const variables = MIXED.edges.filter((e) => COHORT_STUDIES.includes(e.target)).map((e) => e.source)
     expect(ids('variable')).toEqual(variables.sort())
     const kept = new Set(g.nodes.map((n) => n.id))
     expect(g.edges.every((e) => kept.has(e.source) && kept.has(e.target))).toBe(true)
   })
 
-  it('leaves just the concepts when nothing is shared', () => {
-    expect(sharedOnly(CHD).nodes.map((n) => n.type)).toEqual(['concept'])
-    expect(sharedOnly(CHD).edges).toEqual([])
+  it('leaves just the concepts when nothing is shared (real asthma studies)', () => {
+    expect(sharedOnly(STUDIES).nodes.map((n) => n.type)).toEqual(['concept'])
+    expect(sharedOnly(STUDIES).edges).toEqual([])
   })
 })

@@ -2,7 +2,7 @@ import cytoscape from 'cytoscape'
 
 import { bridges } from '../model/bridges'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
-import { largestBundle, toElements } from './elements'
+import { bundleRange, toElements } from './elements'
 import { carryFocus, focusConnections, isPair, sameFocus, type KgFocus } from '../model/focus'
 import { arrangeForce as settleForce } from './force'
 import { arrangeRadial, type Box } from './radial'
@@ -16,10 +16,8 @@ export type GraphOptions = KgViewOptions & {
   /** How to arrange the nodes (default 'force'). */
   layout?: KgLayout
   /** Draw each variable (true), or one bundle per concept and study (false, the
-   * default): a link as wide as its variables, with variables whose study isn't
-   * provided bundled to a "No study provided" placeholder. Clicking a bundle focuses
-   * its concept × study pair (without any studies, every bundle goes to the
-   * placeholder). */
+   * default): a link as wide as its variables. Clicking a bundle focuses its
+   * concept × study pair. */
   variables?: boolean
   /** Zoom with the mouse wheel and pinch. false (default): no, the wheel scrolls
    * the page. 'modifier': only with Ctrl/⌘ held (trackpad pinch counts: browsers
@@ -57,9 +55,7 @@ const PADDING = 16
 const FORCE_START: Box = { x1: 0, y1: 0, w: 800, h: 500 }
 
 /**
- * Draw `graph` into `container` (which needs a height). Variables are coloured from
- * --kg-variable-low to --kg-variable-high the more other concepts they link to
- * (related_concepts_count). Seeds get a wide --kg-halo halo and a highlighted label;
+ * Draw `graph` into `container` (which needs a height). Seeds get a wide --kg-halo halo and a highlighted label;
  * nodes connecting two or more seeds (shared) get a narrow one.
  * Clicking a node (or focus() from elsewhere, also for a concept × study pair)
  * highlights what it's connected to (see focusConnections) and fades the rest;
@@ -143,13 +139,13 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
   function draw() {
     drawn = drawnGraph(current, opts)
     // bundles are as wide as their share of the largest one before Shared only, so the
-    // filter hides some without making the rest wider
+    // filter hides some without making the rest wider (or, all even before it, mid-width)
     const unfiltered = opts.sharedOnly ? drawnGraph(current, { ...opts, sharedOnly: false }) : drawn
     const shared = bridges(drawn)
     bundled = wantBundles()
     cy.batch(() => {
       cy.elements().remove()
-      cy.add(toElements(drawn, bundled, bundled ? largestBundle(unfiltered) : undefined))
+      cy.add(toElements(drawn, bundled, bundled ? bundleRange(unfiltered) : undefined))
       // nodes that connect two or more seeds get a halo (`bridge`)
       cy.nodes().forEach((n) => void n.toggleClass('bridge', shared.has(n.id())))
     })

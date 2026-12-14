@@ -1,34 +1,36 @@
 import { describe, expect, it } from 'vitest'
 
-import { collapseVersions } from './collapse'
 import { groupSynonyms } from './group'
-import { cohort, related, SEARCH } from '../test-fixtures' // SEARCH: every variable linked to the same 9 concepts
+import { BMI, bmiKg, RELATED, unseeded } from '../test-fixtures'
 import type { KgGraph } from './types'
+import { fromKgList } from './wire'
+
+// BMI variables, every one linked to the same 3 concepts; nobody asked about them here
+const SYNONYMS = fromKgList(unseeded(bmiKg))!
 
 describe('groupSynonyms', () => {
-  it("merges a search's synonyms into one node (real BMI search)", () => {
-    const g = groupSynonyms(SEARCH)
+  it('merges synonyms into one node (real BMI variables)', () => {
+    const g = groupSynonyms(SYNONYMS)
     const concepts = g.nodes.filter((n) => n.type === 'concept')
     expect(concepts).toHaveLength(1)
     const [group] = concepts
-    const first = SEARCH.nodes.find((n) => n.type === 'concept')!
+    const first = SYNONYMS.nodes.find((n) => n.type === 'concept')!
     expect(group.id).toBe(first.id)
-    expect(group.label).toBe(`${first.label} + 8 more`)
-    expect(group.grouped?.map((c) => c.id)).toEqual(SEARCH.nodes.filter((n) => n.type === 'concept').map((n) => n.id))
+    expect(group.label).toBe(`${first.label} + 2 more`)
+    expect(group.grouped?.map((c) => c.id)).toEqual(SYNONYMS.nodes.filter((n) => n.type === 'concept').map((n) => n.id))
     // one edge from each variable to the group, none left to the others
     const variables = g.nodes.filter((n) => n.type === 'variable')
-    expect(g.edges).toHaveLength(variables.length)
-    expect(g.edges.every((e) => e.target === group.id)).toBe(true)
+    const toConcepts = g.edges.filter((e) => e.target === group.id)
+    expect(toConcepts).toHaveLength(variables.length)
+    expect(g.edges.filter((e) => g.nodes.find((n) => n.id === e.target)?.type === 'concept')).toEqual(toConcepts)
+  })
+
+  it('never merges concepts that were asked about (real BMI variables: their 3 concepts are seeds)', () => {
+    expect(groupSynonyms(BMI).nodes.filter((n) => n.type === 'concept')).toHaveLength(3)
   })
 
   it('leaves concepts without variables alone (real related concepts: a star)', () => {
-    const g = related as KgGraph
-    expect(groupSynonyms(g)).toBe(g)
-  })
-
-  it('never merges search terms (real cohort search)', () => {
-    const g = collapseVersions(cohort as KgGraph)
-    expect(groupSynonyms(g).nodes.filter((n) => n.type === 'term')).toHaveLength(2)
+    expect(groupSynonyms(RELATED)).toBe(RELATED)
   })
 
   const mesh = (extra: Partial<Record<'A' | 'B' | 'C', object>> = {}): KgGraph => ({

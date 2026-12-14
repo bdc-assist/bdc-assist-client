@@ -1,0 +1,405 @@
+{
+ "nodes": [
+  {
+   "id": "MONDO:0004979",
+   "label": "asthma",
+   "type": "concept",
+   "concept_type": "biolink:Disease",
+   "seed": true
+  },
+  {
+   "id": "CHEBI:2549",
+   "label": "Albuterol",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:5134",
+   "label": "Fluticasone",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:28177",
+   "label": "Theophylline",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:100241",
+   "label": "Ciprofloxacin",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:15365",
+   "label": "Aspirin",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:15854",
+   "label": "Quinine",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "UBERON:0000004",
+   "label": "nose",
+   "type": "concept",
+   "concept_type": "biolink:GrossAnatomicalStructure"
+  },
+  {
+   "id": "UBERON:0000011",
+   "label": "parasympathetic nervous system",
+   "type": "concept",
+   "concept_type": "biolink:GrossAnatomicalStructure"
+  },
+  {
+   "id": "UBERON:0000482",
+   "label": "Basal lamina",
+   "type": "concept",
+   "concept_type": "biolink:AnatomicalEntity"
+  },
+  {
+   "id": "CHEBI:6804",
+   "label": "Methacholine",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:15355",
+   "label": "Acetylcholine",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:18357",
+   "label": "Norepinephrine",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:16469",
+   "label": "Estradiol",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:17026",
+   "label": "Progesterone",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:17263",
+   "label": "Estrone",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "HP:0000118",
+   "label": "Phenotypic abnormality",
+   "type": "concept",
+   "concept_type": "biolink:PhenotypicFeature"
+  },
+  {
+   "id": "HP:0002086",
+   "label": "Abnormality of the respiratory system",
+   "type": "concept",
+   "concept_type": "biolink:PhenotypicFeature"
+  },
+  {
+   "id": "HP:0002715",
+   "label": "Abnormality of the immune system",
+   "type": "concept",
+   "concept_type": "biolink:PhenotypicFeature"
+  },
+  {
+   "id": "HP:0002094",
+   "label": "Dyspnea",
+   "type": "concept",
+   "concept_type": "biolink:PhenotypicFeature"
+  },
+  {
+   "id": "HP:0012735",
+   "label": "Cough",
+   "type": "concept",
+   "concept_type": "biolink:PhenotypicFeature"
+  },
+  {
+   "id": "HP:0030828",
+   "label": "Wheezing",
+   "type": "concept",
+   "concept_type": "biolink:PhenotypicFeature"
+  },
+  {
+   "id": "CHEBI:17245",
+   "label": "Carbon monoxide",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:16480",
+   "label": "Nitric Oxide",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "CHEBI:17632",
+   "label": "Nitrate",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "HP:0012042",
+   "label": "Aspirin-induced asthma",
+   "type": "concept",
+   "concept_type": "biolink:PhenotypicFeature"
+  },
+  {
+   "id": "HP:0012652",
+   "label": "Exercise-induced asthma",
+   "type": "concept",
+   "concept_type": "biolink:Disease"
+  },
+  {
+   "id": "UBERON:0002185",
+   "label": "bronchus",
+   "type": "concept",
+   "concept_type": "biolink:GrossAnatomicalStructure"
+  },
+  {
+   "id": "CHEBI:28918",
+   "label": "Epinephrine",
+   "type": "concept",
+   "concept_type": "biolink:SmallMolecule"
+  },
+  {
+   "id": "UBERON:0001707",
+   "label": "nasal cavity",
+   "type": "concept",
+   "concept_type": "biolink:AnatomicalEntity"
+  }
+ ],
+ "edges": [
+  {
+   "source": "CHEBI:2549",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "has_adverse_event",
+    "treats_or_applied_or_studied_to_treat",
+    "treats"
+   ]
+  },
+  {
+   "source": "CHEBI:5134",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "has_adverse_event",
+    "treats_or_applied_or_studied_to_treat"
+   ]
+  },
+  {
+   "source": "CHEBI:28177",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "has_adverse_event",
+    "treats_or_applied_or_studied_to_treat",
+    "treats"
+   ]
+  },
+  {
+   "source": "CHEBI:100241",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "causes"
+   ]
+  },
+  {
+   "source": "CHEBI:15365",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "causes",
+    "contributes_to"
+   ]
+  },
+  {
+   "source": "CHEBI:15854",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "causes"
+   ]
+  },
+  {
+   "source": "MONDO:0004979",
+   "target": "UBERON:0000004",
+   "predicates": [
+    "related_to"
+   ]
+  },
+  {
+   "source": "MONDO:0004979",
+   "target": "UBERON:0000011",
+   "predicates": [
+    "related_to"
+   ]
+  },
+  {
+   "source": "MONDO:0004979",
+   "target": "UBERON:0000482",
+   "predicates": [
+    "related_to"
+   ]
+  },
+  {
+   "source": "CHEBI:6804",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "contributes_to"
+   ]
+  },
+  {
+   "source": "CHEBI:15355",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "contributes_to"
+   ]
+  },
+  {
+   "source": "CHEBI:18357",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "treats"
+   ]
+  },
+  {
+   "source": "CHEBI:16469",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "contraindicated_in"
+   ]
+  },
+  {
+   "source": "CHEBI:17026",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "contraindicated_in"
+   ]
+  },
+  {
+   "source": "CHEBI:17263",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "contraindicated_in"
+   ]
+  },
+  {
+   "source": "MONDO:0004979",
+   "target": "HP:0000118",
+   "predicates": [
+    "subclass_of"
+   ]
+  },
+  {
+   "source": "MONDO:0004979",
+   "target": "HP:0002086",
+   "predicates": [
+    "subclass_of"
+   ]
+  },
+  {
+   "source": "MONDO:0004979",
+   "target": "HP:0002715",
+   "predicates": [
+    "subclass_of"
+   ]
+  },
+  {
+   "source": "HP:0002094",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "manifestation_of"
+   ]
+  },
+  {
+   "source": "HP:0012735",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "manifestation_of"
+   ]
+  },
+  {
+   "source": "HP:0030828",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "manifestation_of"
+   ]
+  },
+  {
+   "source": "CHEBI:17245",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "positively_correlated_with"
+   ]
+  },
+  {
+   "source": "CHEBI:16480",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "positively_correlated_with"
+   ]
+  },
+  {
+   "source": "CHEBI:17632",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "positively_correlated_with"
+   ]
+  },
+  {
+   "source": "HP:0012042",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "subclass_of"
+   ]
+  },
+  {
+   "source": "HP:0012652",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "subclass_of"
+   ]
+  },
+  {
+   "source": "MONDO:0004979",
+   "target": "UBERON:0002185",
+   "predicates": [
+    "affects",
+    "located_in"
+   ]
+  },
+  {
+   "source": "CHEBI:28918",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "ameliorates_condition",
+    "applied_to_treat"
+   ]
+  },
+  {
+   "source": "UBERON:0001707",
+   "target": "MONDO:0004979",
+   "predicates": [
+    "correlated_with"
+   ]
+  },
+  {
+   "source": "MONDO:0004979",
+   "target": "HP:0012735",
+   "predicates": [
+    "positively_correlated_with"
+   ]
+  }
+ ]
+}

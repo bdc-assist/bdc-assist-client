@@ -1,7 +1,8 @@
 import { useAuiState } from '@assistant-ui/react'
 import { lazy, Suspense, useSyncExternalStore } from 'react'
 
-import { Dialog } from '@/components/ui/dialog'
+import { MessageErrorBoundary } from '@/components/bdc/message-error-boundary'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 // "Email…" in an answer's menu, next to Export as Markdown (design/email-export.html): a dialog picks this answer or the whole
 // conversation, with or without its graphs; the email is copied (HTML + plain text, see
@@ -32,6 +33,17 @@ export function useOpenEmail() {
 
 const EmailChoices = lazy(() => import('@/components/bdc/email-choices'))
 
+// instead of the choices when part of the conversation can't be read (say, a malformed graph in
+// an imported one)
+const CANT_EMAIL = (
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Can't email this conversation</DialogTitle>
+      <DialogDescription>Part of it couldn't be read.</DialogDescription>
+    </DialogHeader>
+  </DialogContent>
+)
+
 /** Mount once inside the runtime provider. */
 export function EmailDialog() {
   const answerId = useSyncExternalStore(subscribe, () => target)
@@ -40,7 +52,9 @@ export function EmailDialog() {
     <Dialog open={answerId !== null} onOpenChange={(open) => !open && close()}>
       {answerId !== null && (
         <Suspense fallback={null}>
-          <EmailChoices answerId={answerId} onClose={close} />
+          <MessageErrorBoundary key={answerId} fallback={CANT_EMAIL}>
+            <EmailChoices answerId={answerId} onClose={close} />
+          </MessageErrorBoundary>
         </Suspense>
       )}
     </Dialog>

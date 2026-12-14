@@ -45,7 +45,7 @@ const seeded = (piece: CollectionReturnValue) => (piece.nodes('[?seed]').nonempt
 export function radialRoots(piece: CollectionReturnValue): string[] {
   const seeds = piece.nodes('[?seed]')
   if (seeds.nonempty()) return seeds.map((n) => n.id())
-  const concepts = piece.nodes('[type = "concept"], [type = "term"]')
+  const concepts = piece.nodes('[type = "concept"]')
   // (bundled, concepts link to studies directly)
   const withVariables = concepts.filter((c) => c.neighborhood('node[type = "variable"], node[type = "study"]').nonempty())
   return (withVariables.nonempty() ? withVariables : concepts.nonempty() ? concepts : piece.nodes()).map((n) => n.id())

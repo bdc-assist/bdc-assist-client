@@ -1,6 +1,6 @@
 import { baseId } from './collapse'
 import { lookup } from './query'
-import { edgeId, NO_STUDY, type KgGraph, type KgNode } from './types'
+import { edgeId, type KgGraph, type KgNode } from './types'
 
 export type Connections = { nodes: Set<string>; edges: Set<string> } // edges by edgeId
 
@@ -34,8 +34,7 @@ export function connections(graph: KgGraph, id: string): Connections {
 
 /**
  * What the user picked, the same in every view: a node, or a concept × study pair
- * ("what does this study have on this concept?" — a band in the flow view). The study
- * can be NO_STUDY, the "No study provided" placeholder.
+ * ("what does this study have on this concept?" — a band in the flow view).
  */
 export type KgFocus = { node: string } | { concept: string; study: string }
 
@@ -47,35 +46,20 @@ export const sameFocus = (a: KgFocus | null, b: KgFocus | null): boolean => {
   return !isPair(b) && a.node === b.node
 }
 
-/** The variables whose study isn't provided: the ones under the NO_STUDY placeholder. */
-export function studylessVariables(graph: KgGraph): Set<string> {
-  const { studyOf } = lookup(graph)
-  return new Set(graph.nodes.filter((n) => n.type === 'variable' && !studyOf.has(n.id)).map((n) => n.id))
-}
-
-/** The variables of `study` (or of none: NO_STUDY) that are on `concept`, in graph order. */
+/** The variables of `study` that are on `concept`, in graph order. */
 export function pairVariables(graph: KgGraph, concept: string, study: string): KgNode[] {
-  const { targets, studyOf } = lookup(graph)
+  const { targets } = lookup(graph)
   const on = (id: string, target: string) => targets.get(id)?.includes(target) ?? false
-  const inStudy = (id: string) => (study === NO_STUDY ? !studyOf.has(id) : on(id, study))
-  return graph.nodes.filter((n) => n.type === 'variable' && on(n.id, concept) && inStudy(n.id))
+  return graph.nodes.filter((n) => n.type === 'variable' && on(n.id, concept) && on(n.id, study))
 }
 
 /**
  * What to light up for a focus: a node's connections (see connections), or for a
  * pair the concept, the study and the variables between them, with their edges.
- * NO_STUDY stands in for the missing study: it lights up with its variables, and
- * focused, it lights up them and their concepts. Edges by edgeId, as toElements gives
- * them. Empty if it isn't in the graph.
+ * Edges by edgeId, as toElements gives them. Empty if it isn't in the graph.
  */
 export function focusConnections(graph: KgGraph, focus: KgFocus): Connections {
-  const loose = studylessVariables(graph)
-  if (!isPair(focus)) {
-    if (focus.node === NO_STUDY) return placeholderConnections(graph, loose)
-    const c = connections(graph, focus.node)
-    if ([...c.nodes].some((id) => loose.has(id))) c.nodes.add(NO_STUDY)
-    return c
-  }
+  if (!isPair(focus)) return connections(graph, focus.node)
   const nodes = new Set<string>()
   const edges = new Set<string>()
   const variables = pairVariables(graph, focus.concept, focus.study)
@@ -84,7 +68,7 @@ export function focusConnections(graph: KgGraph, focus: KgFocus): Connections {
   for (const v of variables) {
     nodes.add(v.id)
     edges.add(edgeId(v.id, focus.concept))
-    if (focus.study !== NO_STUDY) edges.add(edgeId(v.id, focus.study))
+    edges.add(edgeId(v.id, focus.study))
   }
   return { nodes, edges }
 }
@@ -107,25 +91,9 @@ export function carryFocus(focus: KgFocus | null, graph: KgGraph): KgFocus | nul
 }
 
 function carryNode(graph: KgGraph, id: string): string | null {
-  if (id === NO_STUDY) return studylessVariables(graph).size ? NO_STUDY : null
   const n =
     lookup(graph).byId.get(id) ??
     graph.nodes.find((n) => n.versions?.includes(id) || n.grouped?.some((m) => m.id === id)) ??
     graph.nodes.find((n) => baseId(n.id) === id)
   return n?.id ?? null
-}
-
-// the placeholder, its variables, and the concepts they're on
-function placeholderConnections(graph: KgGraph, loose: Set<string>): Connections {
-  const nodes = new Set<string>()
-  const edges = new Set<string>()
-  if (!loose.size) return { nodes, edges }
-  nodes.add(NO_STUDY)
-  for (const id of loose) nodes.add(id)
-  for (const e of graph.edges) {
-    if (!loose.has(e.source)) continue
-    nodes.add(e.target)
-    edges.add(edgeId(e.source, e.target))
-  }
-  return { nodes, edges }
 }

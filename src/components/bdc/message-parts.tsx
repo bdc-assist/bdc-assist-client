@@ -15,7 +15,6 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { KgGraph } from '@/kg'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { sourcesByType, type SourceType } from '@/components/bdc/source-types'
 
@@ -254,17 +253,13 @@ const FollowupsUI = makeAssistantDataUI<string[]>({
 // has a graph, not with the page; a placeholder the panel's height stands in.
 const KnowledgeGraph = lazy(() => import('@/components/bdc/knowledge-graph').then((m) => ({ default: m.KnowledgeGraph })))
 
-const GraphUI = makeAssistantDataUI<GraphPartData | KgGraph>({
+const GraphUI = makeAssistantDataUI<GraphPartData>({
   name: GRAPH_PART,
-  render: ({ data }) => {
-    // conversations saved before per-call graphs stored just the graph
-    const { graph, parts } = 'nodes' in data ? { graph: data, parts: [] } : data
-    return (
-      <Suspense fallback={<Skeleton className="my-3 h-[23rem] w-full rounded-lg" aria-label="Loading the knowledge graph" />}>
-        <KnowledgeGraph graph={graph} parts={parts} />
-      </Suspense>
-    )
-  },
+  render: ({ data: { graph, parts } }) => (
+    <Suspense fallback={<Skeleton className="my-3 h-[23rem] w-full rounded-lg" aria-label="Loading the knowledge graph" />}>
+      <KnowledgeGraph graph={graph} parts={parts} />
+    </Suspense>
+  ),
 })
 
 // Related papers (bdc-assist's related_work, after answering): not sources, since the answer isn't based on

@@ -1,0 +1,248 @@
+{
+ "nodes": [
+  {
+   "id": "phs004733_AA129.v1.p1",
+   "label": "29  Child has prescribed asthma med",
+   "type": "variable",
+   "description": "( aa1 ) - 29 child has prescribed asthma med"
+  },
+  {
+   "id": "phs004733.v1.p1",
+   "label": "Childhood Asthma Management Program (CAMP-BioLINCC)",
+   "type": "study"
+  },
+  {
+   "id": "MONDO:0004979",
+   "label": "asthma",
+   "type": "concept",
+   "concept_type": "biolink:Disease",
+   "seed": true
+  },
+  {
+   "id": "phs004733_AA131.v1.p1",
+   "label": "31  Skips asthma medicine sometimes",
+   "type": "variable",
+   "description": "( aa1 ) - 31 skips asthma medicine sometimes"
+  },
+  {
+   "id": "phs004733_AA141C.v1.p1",
+   "label": "41c Better knowledge of asthma",
+   "type": "variable",
+   "description": "( aa1 ) - 41c better knowledge of asthma"
+  },
+  {
+   "id": "phs004734_AEX_1010.v1.p1",
+   "label": "Has the child required albuterol for more than 24 hours or had an unscheduled visit for acute asthma care in a physicianУЂТТs office, urgent care, or emergency department?",
+   "type": "variable",
+   "description": "( acute_ex ) - has the child required albuterol for more than 24 hours or had an unscheduled visit for acute asthma care in a physicianуђттs office, urgent care, or emergency department?"
+  },
+  {
+   "id": "phs004734.v1.p1",
+   "label": "Childhood Asthma Research and Education Network Trial - Prevention of Early Asthma in Kids (CARE-PEAK-BioLINCC)",
+   "type": "study"
+  },
+  {
+   "id": "phs004734_AFT_1000.v1.p1",
+   "label": "During the past month, has the child had any unscheduled physician office, ER, or urgent care visits for asthma symptoms?",
+   "type": "variable",
+   "description": "( aft_eval ) - during the past month, has the child had any unscheduled physician office, er, or urgent care visits for asthma symptoms?"
+  },
+  {
+   "id": "phs004734_AFT_1010.v1.p1",
+   "label": "During the past month, has the child been hospitalized for asthma?",
+   "type": "variable",
+   "description": "( aft_eval ) - during the past month, has the child been hospitalized for asthma?"
+  },
+  {
+   "id": "phs004732_AS107.v1.p1",
+   "label": "7. How many days were you awakened at night by your asthma",
+   "type": "variable",
+   "description": "( trim_asui ) - 7. how many days were you awakened at night by your asthma"
+  },
+  {
+   "id": "phs004732.v1.p1",
+   "label": "Trial of Roflumilast in Asthma Management (TRIM-BioLINCC)",
+   "type": "study"
+  },
+  {
+   "id": "phs004732_AS109.v1.p1",
+   "label": "9. How many days were bothered by side effects of asthma medication",
+   "type": "variable",
+   "description": "( trim_asui ) - 9. how many days were bothered by side effects of asthma medication"
+  },
+  {
+   "id": "phs004732_AS110.v1.p1",
+   "label": "10. How severe were the side effects of your asthma medication",
+   "type": "variable",
+   "description": "( trim_asui ) - 10. how severe were the side effects of your asthma medication"
+  },
+  {
+   "id": "phv00420856.v1.p1",
+   "label": "N_ICUAsthma",
+   "type": "variable",
+   "description": "ever had icu admission because of asthma: medical hx"
+  },
+  {
+   "id": "phs001446.v3.p1",
+   "label": "NHLBI TOPMed: Severe Asthma Research Program (SARP)",
+   "type": "study"
+  },
+  {
+   "id": "phv00420857.v1.p1",
+   "label": "N_VentAsthma",
+   "type": "variable",
+   "description": "ever had intubation or assisted ventilation because of asthma: medical hx"
+  },
+  {
+   "id": "phv00420862.v1.p1",
+   "label": "ervisit",
+   "type": "variable",
+   "description": "er or urgent care visits for asthma in last year: screening questionnaire"
+  },
+  {
+   "id": "phv00070939.v1.p1",
+   "label": "age_onset",
+   "type": "variable",
+   "description": "age at first asthma symptoms"
+  },
+  {
+   "id": "phs000166.v2.p1",
+   "label": "National Heart, Lung, and Blood Institute SNP Health Association Asthma Resource Project (SHARP)",
+   "type": "study"
+  },
+  {
+   "id": "phv00071046.v1.p1",
+   "label": "case_control_peak",
+   "type": "variable",
+   "description": "\"affection status in peak. subjects in the peak protocol were classified as \"\"case\"\" if they had asthma symptoms more than 2 days per week during the 3rd year of the study. therefore, this does not represent \"\"baseline\"\" data. however, peak subjects were not on active study medication during the 3rd year.\""
+  },
+  {
+   "id": "phv00071158.v1.p1",
+   "label": "age_onset",
+   "type": "variable",
+   "description": "age at first asthma symptoms. this is the midpoint of the 10-year age of onset categories from the acrn age of onset field."
+  }
+ ],
+ "edges": [
+  {
+   "source": "phs004733_AA129.v1.p1",
+   "target": "phs004733.v1.p1"
+  },
+  {
+   "source": "phs004733_AA129.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phs004733_AA131.v1.p1",
+   "target": "phs004733.v1.p1"
+  },
+  {
+   "source": "phs004733_AA131.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phs004733_AA141C.v1.p1",
+   "target": "phs004733.v1.p1"
+  },
+  {
+   "source": "phs004733_AA141C.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phs004734_AEX_1010.v1.p1",
+   "target": "phs004734.v1.p1"
+  },
+  {
+   "source": "phs004734_AEX_1010.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phs004734_AFT_1000.v1.p1",
+   "target": "phs004734.v1.p1"
+  },
+  {
+   "source": "phs004734_AFT_1000.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phs004734_AFT_1010.v1.p1",
+   "target": "phs004734.v1.p1"
+  },
+  {
+   "source": "phs004734_AFT_1010.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phs004732_AS107.v1.p1",
+   "target": "phs004732.v1.p1"
+  },
+  {
+   "source": "phs004732_AS107.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phs004732_AS109.v1.p1",
+   "target": "phs004732.v1.p1"
+  },
+  {
+   "source": "phs004732_AS109.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phs004732_AS110.v1.p1",
+   "target": "phs004732.v1.p1"
+  },
+  {
+   "source": "phs004732_AS110.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phv00420856.v1.p1",
+   "target": "phs001446.v3.p1"
+  },
+  {
+   "source": "phv00420856.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phv00420857.v1.p1",
+   "target": "phs001446.v3.p1"
+  },
+  {
+   "source": "phv00420857.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phv00420862.v1.p1",
+   "target": "phs001446.v3.p1"
+  },
+  {
+   "source": "phv00420862.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phv00070939.v1.p1",
+   "target": "phs000166.v2.p1"
+  },
+  {
+   "source": "phv00070939.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phv00071046.v1.p1",
+   "target": "phs000166.v2.p1"
+  },
+  {
+   "source": "phv00071046.v1.p1",
+   "target": "MONDO:0004979"
+  },
+  {
+   "source": "phv00071158.v1.p1",
+   "target": "phs000166.v2.p1"
+  },
+  {
+   "source": "phv00071158.v1.p1",
+   "target": "MONDO:0004979"
+  }
+ ]
+}

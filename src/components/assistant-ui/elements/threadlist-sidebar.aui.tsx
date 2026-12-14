@@ -1,6 +1,7 @@
 // bdc-assist local edits (redo after re-pulling): the header shows the app's favicon and
-// names BDC Assist instead of linking to assistant-ui, and the footer has Delete all conversations
-// and a "saved in this browser only" note instead of a GitHub link (its icon file is gone).
+// names BDC Assist instead of linking to assistant-ui, and the footer has Select, Export all and
+// Import conversations, Delete all conversations and a "saved in this browser only" note instead
+// of a GitHub link (its icon file is gone).
 // On desktop the sidebar starts below the app header (top-10 / height className on <Sidebar>).
 import type * as React from "react";
 import {
@@ -13,6 +14,11 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
+import {
+  ExportAllConversations,
+  ImportConversations,
+  SelectConversations,
+} from "@/components/bdc/conversation-transfer";
 import { DeleteAllConversations } from "@/components/bdc/delete-all-conversations";
 
 export function ThreadListSidebar({
@@ -42,6 +48,9 @@ export function ThreadListSidebar({
       </SidebarContent>
       {props.collapsible !== "none" && <SidebarRail />}
       <SidebarFooter className="aui-sidebar-footer border-t">
+        <SelectConversations />
+        <ExportAllConversations />
+        <ImportConversations />
         <DeleteAllConversations />
         <p className="text-muted-foreground px-2 text-xs">
           Conversations saved only in browser

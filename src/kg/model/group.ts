@@ -5,8 +5,8 @@ import { repointEdges, type KgGraph, type KgNode } from './types'
  * Merge concepts that have exactly the same neighbours, at least one of them a
  * variable, into one node. E.g. a search's synonyms ("body mass index", "body mass
  * index documented", …), each linked to the same variables: drawn apart, they show
- * nothing the one node doesn't. Seeds (what was asked about) and search terms are
- * never merged. The node takes the first concept's id and fields, the label
+ * nothing the one node doesn't. Seeds (what was asked about) are never
+ * merged. The node takes the first concept's id and fields, the label
  * "<first> + N more", and lists the concepts it stands for in `grouped` (graph
  * order). Edges are re-pointed and deduplicated, keeping their predicates. Pure: the
  * input is not modified. Use after collapseVersions, which can make neighbours equal.

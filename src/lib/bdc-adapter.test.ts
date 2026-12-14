@@ -213,17 +213,17 @@ describe('createBdcAdapter', () => {
   // the API's kg: one graph per tool call (merged by fromKgList)
   const kg = [
     {
-      tool: 'get_concept_graph',
+      tool: 'find_variables',
       nodes: [
-        { id: 'MONDO:1', name: 'chd', category: 'NamedThing' },
-        { id: 'phv1', name: 'FC219', category: 'StudyVariable' },
+        { id: 'MONDO:1', name: 'chd', type: 'concept', category: 'biolink:Disease' },
+        { id: 'phv1', name: 'FC219', type: 'variable' },
       ],
       edges: [{ subject: 'phv1', object: 'MONDO:1' }],
     },
   ]
   const graph = {
     nodes: [
-      { id: 'MONDO:1', label: 'chd', type: 'concept', concept_type: 'NamedThing' },
+      { id: 'MONDO:1', label: 'chd', type: 'concept', concept_type: 'biolink:Disease' },
       { id: 'phv1', label: 'FC219', type: 'variable' },
     ],
     edges: [{ source: 'phv1', target: 'MONDO:1' }],
@@ -351,7 +351,7 @@ describe('data parts', () => {
   })
 
   it('adds the graph once known, before the status line, and holds it back in after-check', async () => {
-    const kg = [{ tool: 't', nodes: [{ id: 'C', name: 'c' }, { id: 'v', name: 'v', category: 'StudyVariable' }], edges: [{ subject: 'v', object: 'C' }] }]
+    const kg = [{ tool: 't', nodes: [{ id: 'C', name: 'c' }, { id: 'v', name: 'v', type: 'variable' }], edges: [{ subject: 'v', object: 'C' }] }]
     const events = sse({ type: 'sources', sources: {}, sources_md: '', kg }, { type: 'node', node: 'output_guardrail' }, done({ kg }))
     const stream = await run(events)
     expect(names(stream.yields[0])).toContain(GRAPH_PART)
@@ -364,9 +364,9 @@ describe('data parts', () => {
 
   it('passes each call\'s graph along, labelled, only when there are several', async () => {
     const call = (concept: string) => ({
-      tool: 'get_concept_graph',
-      args: { concept_id: concept },
-      nodes: [{ id: concept, name: concept.toLowerCase() }, { id: `v-${concept}`, name: 'v', category: 'StudyVariable' }],
+      tool: 'find_studies',
+      label: `${concept.toLowerCase()} studies`,
+      nodes: [{ id: concept, name: concept.toLowerCase() }, { id: `v-${concept}`, name: 'v', type: 'variable' }],
       edges: [{ subject: `v-${concept}`, object: concept }],
     })
     const graphData = async (kg: object[]) => {
@@ -375,8 +375,8 @@ describe('data parts', () => {
     }
     expect((await graphData([call('ASTHMA')])).parts).toEqual([])
     expect((await graphData([call('ASTHMA'), call('COPD')])).parts.map((p) => p.label)).toEqual([
-      'asthma concept graph',
-      'copd concept graph',
+      'asthma studies',
+      'copd studies',
     ])
   })
 

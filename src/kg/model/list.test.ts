@@ -1,37 +1,42 @@
 import { describe, expect, it } from 'vitest'
 
 import { conceptList, studyList } from './list'
-import { ASTHMA, CHD, related, TWO } from '../test-fixtures'
+import { ASTHMA, CAMP, COPD, COPD_EARLY, ICARE, MIXED, RELATED, ROMICAT, STUDIES } from '../test-fixtures'
 
 describe('studyList', () => {
-  it('groups every variable under its study', () => {
-    const list = studyList(CHD)
-    expect(list).toHaveLength(7)
+  it('groups every variable under its study (real asthma studies)', () => {
+    const list = studyList(STUDIES)
+    expect(list).toHaveLength(5)
     expect(list.flatMap((s) => s.variables)).toHaveLength(15)
-    const fhs = list.find((s) => s.study?.id === 'phs000007')!
-    expect(fhs.variables.map((v) => v.variable.label)).toEqual(['FB230', 'FC219'])
-    expect(fhs.concepts.map((c) => c.id)).toEqual(['MONDO:0005453'])
+    const camp = list.find((s) => s.study.id === CAMP)!
+    expect(camp.variables.map((v) => v.variable.id).sort()).toEqual([
+      'phs004733_AA129.v1.p1',
+      'phs004733_AA131.v1.p1',
+      'phs004733_AA141C.v1.p1',
+    ])
+    expect(camp.concepts.map((c) => c.id)).toEqual([ASTHMA])
   })
 
   it('sorts studies by name when they cover the same concepts', () => {
-    const names = studyList(CHD).map((s) => s.study!.label)
+    const names = studyList(STUDIES).map((s) => s.study!.label)
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
   })
 
-  it('puts studies shared by several concepts first', () => {
-    const list = studyList(TWO)
-    expect(list.slice(0, 2).map((s) => s.study!.id).sort()).toEqual(['phs000007', 'phs000280'])
-    expect(list[0].concepts.map((c) => c.id)).toEqual(['MONDO:0004979', 'MONDO:0005002']) // graph order
-    expect(list.slice(2).every((s) => s.concepts.length === 1)).toBe(true)
+  it('puts studies shared by several concepts first (real asthma studies + asthma/COPD cohort)', () => {
+    const list = studyList(MIXED)
+    expect(list.slice(0, 3).map((s) => s.study!.id).sort()).toEqual(['phs003968.v1.p1', ROMICAT, ICARE])
+    expect(list[0].study!.id).toBe(ICARE) // then by name: "Improved Cardiovascular Risk …"
+    expect(list[0].concepts.map((c) => c.id)).toEqual([ASTHMA, COPD_EARLY]) // graph order
+    expect(list.slice(3).every((s) => s.concepts.length === 1)).toBe(true)
   })
 
   it('groups each study\'s variables by concept', () => {
-    const fhs = studyList(TWO).find((s) => s.study?.id === 'phs000007')!
-    expect(fhs.byConcept.map((g) => g.concept?.id)).toEqual(['MONDO:0004979', 'MONDO:0005002'])
-    expect(fhs.byConcept.reduce((a, g) => a + g.variables.length, 0)).toBe(fhs.variables.length) // none on both here
-    for (const g of fhs.byConcept) expect(g.variables.every((v) => v.concepts.includes(g.concept!))).toBe(true)
+    const shared = studyList(MIXED).find((s) => s.study.id === ROMICAT)!
+    expect(shared.byConcept.map((g) => g.concept?.id)).toEqual([ASTHMA, COPD])
+    expect(shared.byConcept.reduce((a, g) => a + g.variables.length, 0)).toBe(shared.variables.length) // none on both here
+    for (const g of shared.byConcept) expect(g.variables.every((v) => v.concepts.includes(g.concept!))).toBe(true)
     // one concept: one group per study, holding all its variables
-    for (const s of studyList(CHD)) expect(s.byConcept.map((g) => g.variables.length)).toEqual([s.variables.length])
+    for (const s of studyList(STUDIES)) expect(s.byConcept.map((g) => g.variables.length)).toEqual([s.variables.length])
   })
 
   it('puts a variable on two concepts in both groups', () => {
@@ -52,13 +57,12 @@ describe('studyList', () => {
     expect(s.byConcept.map((g) => [g.concept?.id, g.variables.length])).toEqual([['A', 1], ['B', 1]])
   })
 
-  it("carries each variable's concepts and weight", () => {
-    const hd = studyList(CHD).flatMap((s) => s.variables).find((v) => v.variable.label === 'HEARTDIS')!
-    expect(hd.concepts.map((c) => c.id)).toEqual(['MONDO:0005453'])
-    expect(hd.weight).toBe(0) // 9 related concepts, the fewest
+  it("carries each variable's concepts (real asthma studies)", () => {
+    const v = studyList(STUDIES).flatMap((s) => s.variables).find((v) => v.variable.id === 'phs004733_AA129.v1.p1')!
+    expect(v.concepts.map((c) => c.id)).toEqual([ASTHMA])
   })
 
-  it('keeps variables with no study, last', () => {
+  it('leaves out variables with no study (Dug always gives one)', () => {
     const list = studyList({
       nodes: [
         { id: 'C', label: 'c', type: 'concept' },
@@ -72,7 +76,8 @@ describe('studyList', () => {
         { source: 'v1', target: 'S' },
       ],
     })
-    expect(list.map((s) => s.study?.id ?? null)).toEqual(['S', null])
+    expect(list.map((s) => s.study.id)).toEqual(['S'])
+    expect(list[0].variables.map((v) => v.variable.id)).toEqual(['v1'])
   })
 
   it('ranks studies by the seeds they cover, not synonyms', () => {
@@ -97,15 +102,15 @@ describe('studyList', () => {
         { source: 'v2', target: 'S2' },
       ],
     })
-    expect(list.map((s) => s.study?.id)).toEqual(['S2', 'S1'])
+    expect(list.map((s) => s.study.id)).toEqual(['S2', 'S1'])
   })
 })
 
 describe('conceptList', () => {
   it('lists the concepts, the one asked about first (real asthma related concepts)', () => {
-    const list = conceptList(related)
-    expect(studyList(related)).toEqual([]) // no variables: nothing to list by study
+    const list = conceptList(RELATED)
+    expect(studyList(RELATED)).toEqual([]) // no variables: nothing to list by study
     expect(list[0].id).toBe(ASTHMA)
-    expect(list).toHaveLength(related.nodes.length)
+    expect(list).toHaveLength(RELATED.nodes.length)
   })
 })

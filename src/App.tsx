@@ -1,9 +1,7 @@
-import { createLocalStorageAdapter } from '@assistant-ui/core/react'
 import {
   AssistantRuntimeProvider,
   AuiConfig,
   AuiProvider,
-  createSimpleTitleAdapter,
   Suggestions,
   useAui,
   useLocalRuntime,
@@ -24,13 +22,8 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { createBdcAdapter, type Reveal } from '@/lib/bdc-adapter'
-import {
-  browserStorage,
-  createConversationStorage,
-  readOpenConversation,
-  saveOpenConversation,
-  STORAGE_PREFIX,
-} from '@/lib/conversation-storage'
+import { browserStorage, readOpenConversation, saveOpenConversation } from '@/lib/conversation-storage'
+import { conversations, conversationStorage } from '@/lib/conversations'
 import { loadForms, SIDE_PANEL_URL } from '@/lib/side-panel'
 import { config } from '@/lib/runtime-config'
 
@@ -46,14 +39,8 @@ const adapter = createBdcAdapter(API_URL, { reveal: REVEAL })
 // the forms the side panel can prefill (bdc-side-panel, "sidePanelUrl" in /config.json); none when it's set
 // empty or down
 if (SIDE_PANEL_URL) void loadForms()
-// several conversations, saved in this browser; each is titled with its first question
+// remembers which conversation is open (the conversations themselves: lib/conversations.ts)
 const storage = browserStorage()
-const conversationStorage = createConversationStorage(storage)
-const conversations = createLocalStorageAdapter({
-  storage: conversationStorage,
-  prefix: STORAGE_PREFIX,
-  titleGenerator: createSimpleTitleAdapter(),
-})
 
 // the runtime for one conversation; the thread list supplies its history adapter
 function useConversationRuntime() {
