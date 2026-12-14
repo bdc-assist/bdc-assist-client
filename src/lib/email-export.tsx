@@ -19,7 +19,7 @@ export type AnswerPart = { readonly type: string; readonly text?: string; readon
 /** One question and its answer. `ended`: the answer was stopped, or failed, part way. */
 export type EmailTurn = { question: string; answer: readonly AnswerPart[]; ended?: 'stopped' | 'failed' }
 
-/** How a graph goes into the email: a picture of the view it shows (Force, Radial, Flow),
+/** How a graph goes into the email: a picture of the view it shows (Force, Flow),
  * or for List a table of its studies. */
 export type EmailGraph = { image: { src: string; width: number; height: number }; view: string } | { table: true }
 
