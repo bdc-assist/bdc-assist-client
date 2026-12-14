@@ -4,18 +4,29 @@
    "id": "phs002348_bmi.v1.p1",
    "label": "bmi",
    "type": "variable",
-   "description": "body mass index (bmi)"
+   "description": "body mass index (bmi)",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs002348_bmi.v1.p1"
+   }
   },
   {
    "id": "phs002348.v1.p1",
    "label": "Multicenter Study of Hydroxyurea (MSH)",
-   "type": "study"
+   "type": "study",
+   "attributes": {
+    "link": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs002348.v1.p1"
+   }
   },
   {
    "id": "EFO:0004340",
    "label": "body mass index",
    "type": "concept",
    "concept_type": "biolink:PhenotypicFeature",
+   "attributes": {
+    "n_variables": 195,
+    "hub": false
+   },
    "seed": true
   },
   {
@@ -23,6 +34,10 @@
    "label": "Body mass index",
    "type": "concept",
    "concept_type": "biolink:ClinicalAttribute",
+   "attributes": {
+    "n_variables": 195,
+    "hub": false
+   },
    "seed": true
   },
   {
@@ -30,76 +45,125 @@
    "label": "Body Mass Index Finding",
    "type": "concept",
    "concept_type": "biolink:PhenotypicFeature",
+   "attributes": {
+    "n_variables": 195,
+    "hub": false
+   },
    "seed": true
   },
   {
    "id": "phs002362_PFT_BMI.v1.p1",
    "label": "PFT_BMI",
    "type": "variable",
-   "description": "body mass index"
+   "description": "body mass index",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs002362_PFT_BMI.v1.p1"
+   }
   },
   {
    "id": "phs002362.v1.p1",
    "label": "Cooperative Study of Sickle Cell Disease (CSSCD)",
-   "type": "study"
+   "type": "study",
+   "attributes": {
+    "link": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs002362.v1.p1"
+   }
   },
   {
    "id": "phs003483_BMI.v1.p1",
    "label": "BMI",
    "type": "variable",
-   "description": "derived: body mass index (kg/m^2)"
+   "description": "derived: body mass index (kg/m^2)",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs003483_BMI.v1.p1"
+   }
   },
   {
    "id": "phs003483.v1.p1",
    "label": "Systolic Blood Pressure Intervention Trial (SPRINT-BioLINCC)",
-   "type": "study"
+   "type": "study",
+   "attributes": {
+    "link": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs003483.v1.p1"
+   }
   },
   {
    "id": "phs003594_BMI.v1.p1",
    "label": "BMI",
    "type": "variable",
-   "description": "( fhs-os ) - body mass index (kg/m2)"
+   "description": "( fhs-os ) - body mass index (kg/m2)",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs003594_BMI.v1.p1"
+   }
   },
   {
    "id": "phs003594.v1.p1",
    "label": "Framingham Heart Study-Cohort (FHS-Cohort) - BioLINCC",
-   "type": "study"
+   "type": "study",
+   "attributes": {
+    "link": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs003594.v1.p1"
+   }
   },
   {
    "id": "phs003594_BMI1.v1.p1",
    "label": "BMI1",
    "type": "variable",
-   "description": "( fhs-gen-iii ) - body mass index (kg/mтв), exam 1"
+   "description": "( fhs-gen-iii ) - body mass index (kg/mтв), exam 1",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs003594_BMI1.v1.p1"
+   }
   },
   {
    "id": "phs003594_BMI10.v1.p1",
    "label": "BMI10",
    "type": "variable",
-   "description": "( fhs-cohort ) - body mass index, exam 10"
+   "description": "( fhs-cohort ) - body mass index, exam 10",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs003594_BMI10.v1.p1"
+   }
   },
   {
    "id": "phs003594_BMI11.v1.p1",
    "label": "BMI11",
    "type": "variable",
-   "description": "( fhs-cohort ) - body mass index, exam 11"
+   "description": "( fhs-cohort ) - body mass index, exam 11",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs003594_BMI11.v1.p1"
+   }
   },
   {
    "id": "phs003594_BMI12.v1.p1",
    "label": "BMI12",
    "type": "variable",
-   "description": "( fhs-cohort ) - body mass index, exam 12"
+   "description": "( fhs-cohort ) - body mass index, exam 12",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs003594_BMI12.v1.p1"
+   }
   },
   {
    "id": "phs003594_BMI13.v1.p1",
    "label": "BMI13",
    "type": "variable",
-   "description": "( fhs-cohort ) - body mass index, exam 13"
+   "description": "( fhs-cohort ) - body mass index, exam 13",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs003594_BMI13.v1.p1"
+   }
   },
   {
    "id": "phs003594_BMI14.v1.p1",
    "label": "BMI14",
    "type": "variable",
-   "description": "( fhs-cohort ) - body mass index, exam 14"
+   "description": "( fhs-cohort ) - body mass index, exam 14",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phs003594_BMI14.v1.p1"
+   }
   }
  ],
  "edges": [
@@ -109,15 +173,63 @@
   },
   {
    "source": "phs002348_bmi.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs002348_bmi.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs002348_bmi.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
   },
   {
    "source": "phs002362_PFT_BMI.v1.p1",
@@ -125,15 +237,63 @@
   },
   {
    "source": "phs002362_PFT_BMI.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs002362_PFT_BMI.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs002362_PFT_BMI.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
   },
   {
    "source": "phs003483_BMI.v1.p1",
@@ -141,15 +301,63 @@
   },
   {
    "source": "phs003483_BMI.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs003483_BMI.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs003483_BMI.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI.v1.p1",
@@ -157,15 +365,63 @@
   },
   {
    "source": "phs003594_BMI.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI1.v1.p1",
@@ -173,15 +429,63 @@
   },
   {
    "source": "phs003594_BMI1.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI1.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI1.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI10.v1.p1",
@@ -189,15 +493,63 @@
   },
   {
    "source": "phs003594_BMI10.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI10.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI10.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI11.v1.p1",
@@ -205,15 +557,63 @@
   },
   {
    "source": "phs003594_BMI11.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI11.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI11.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI12.v1.p1",
@@ -221,15 +621,63 @@
   },
   {
    "source": "phs003594_BMI12.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI12.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI12.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI13.v1.p1",
@@ -237,15 +685,63 @@
   },
   {
    "source": "phs003594_BMI13.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI13.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI13.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI14.v1.p1",
@@ -253,15 +749,109 @@
   },
   {
    "source": "phs003594_BMI14.v1.p1",
-   "target": "EFO:0004340"
+   "target": "EFO:0004340",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI14.v1.p1",
-   "target": "UMLS:C1305855"
+   "target": "UMLS:C1305855",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.898
+     }
+    }
+   ]
   },
   {
    "source": "phs003594_BMI14.v1.p1",
-   "target": "NCIT:C138901"
+   "target": "NCIT:C138901",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "body mass index"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.897
+     }
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "tool": "find_variables",
+   "label": "body mass index variables",
+   "attributes": {
+    "total": 195,
+    "terms": [
+     {
+      "term": "body mass index",
+      "concepts": [
+       {
+        "id": "EFO:0004340",
+        "name": "body mass index",
+        "match": {
+         "method": "local_exact",
+         "field": "name"
+        },
+        "n_variables": 195,
+        "hub": false
+       },
+       {
+        "id": "UMLS:C1305855",
+        "name": "Body mass index",
+        "match": {
+         "method": "local_exact",
+         "field": "name"
+        },
+        "n_variables": 195,
+        "hub": false
+       },
+       {
+        "id": "NCIT:C138901",
+        "name": "Body Mass Index Finding",
+        "match": {
+         "method": "local_exact",
+         "field": "synonym"
+        },
+        "n_variables": 195,
+        "hub": false
+       }
+      ]
+     }
+    ]
+   }
   }
  ]
 }

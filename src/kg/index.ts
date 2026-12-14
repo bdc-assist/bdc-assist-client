@@ -40,7 +40,7 @@ export {
 export { edgeId } from './model/types' // the ids of focusConnections' edges
 
 // for your own UI: give these drawnGraph's graph, so ids match what the views draw
-export { drawnGraph, type DrawOptions } from './model/drawn'
+export { drawnGraph, withoutExtras, type DrawOptions } from './model/drawn'
 export { conceptList, studyList, type ListConceptGroup, type ListStudy, type ListVariable } from './model/list'
 export { nodeLinks, NO_VARIABLE_ACCESSION, type KgLink } from './model/links'
 export { bridges } from './model/bridges'

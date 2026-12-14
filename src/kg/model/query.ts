@@ -1,4 +1,4 @@
-import { edgeId, type KgEdge, type KgGraph, type KgNode, type KgNodeType } from './types'
+import { edgeId, isNegated, viaOf, type KgEdge, type KgGraph, type KgNode, type KgNodeType } from './types'
 
 /** A graph's lookups, worked out once: what the model's functions keep asking. */
 export type Lookup = {
@@ -11,7 +11,7 @@ export type Lookup = {
   around: Map<string, { other: string; edge: string }[]>
   /** A variable's study (its edge to a study). */
   studyOf: Map<string, string>
-  /** A variable's concepts, in edge order. */
+  /** A variable's concepts (those it mentions: not a text match's), in edge order. */
   conceptsOf: Map<string, string[]>
 }
 
@@ -45,13 +45,19 @@ export function lookup(graph: KgGraph): Lookup {
     add(l.targets, e.source, e.target)
     add(l.around, e.source, { other: e.target, edge })
     add(l.around, e.target, { other: e.source, edge })
+    if (type.get(e.source) !== 'variable') continue
     const t = type.get(e.target)
     if (t === 'study') l.studyOf.set(e.source, e.target)
-    if (t === 'concept') add(l.conceptsOf, e.source, e.target)
+    if (t === 'concept' && mentions(e)) add(l.conceptsOf, e.source, e.target)
   }
   cache.set(graph, l)
   return l
 }
+
+/** A variable → concept edge says the variable mentions the concept: not only a text match (its words
+ * matched the search, Dug names no concept) or a negated statement. */
+export const mentions = (e: KgEdge) =>
+  !e.statements?.length || e.statements.some((s) => !isNegated(s) && viaOf(s) !== 'text_match')
 
 /** The concept → concept edges: relationships between concepts (e.g. from
  * explain_concept), as opposed to variables' links. */

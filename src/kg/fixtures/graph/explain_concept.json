@@ -5,181 +5,272 @@
    "label": "asthma",
    "type": "concept",
    "concept_type": "biolink:Disease",
+   "attributes": {
+    "n_variables": 1149,
+    "hub": false
+   },
    "seed": true
   },
   {
    "id": "CHEBI:2549",
    "label": "Albuterol",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 109
+   }
   },
   {
    "id": "CHEBI:5134",
    "label": "Fluticasone",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 0
+   }
   },
   {
    "id": "CHEBI:28177",
    "label": "Theophylline",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 33
+   }
   },
   {
    "id": "CHEBI:100241",
    "label": "Ciprofloxacin",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 0
+   }
   },
   {
    "id": "CHEBI:15365",
    "label": "Aspirin",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 309
+   }
   },
   {
    "id": "CHEBI:15854",
    "label": "Quinine",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 35
+   }
   },
   {
    "id": "UBERON:0000004",
    "label": "nose",
    "type": "concept",
-   "concept_type": "biolink:GrossAnatomicalStructure"
+   "concept_type": "biolink:GrossAnatomicalStructure",
+   "attributes": {
+    "n_variables": 43
+   }
   },
   {
    "id": "UBERON:0000011",
    "label": "parasympathetic nervous system",
    "type": "concept",
-   "concept_type": "biolink:GrossAnatomicalStructure"
+   "concept_type": "biolink:GrossAnatomicalStructure",
+   "attributes": {
+    "n_variables": 0
+   }
   },
   {
    "id": "UBERON:0000482",
    "label": "Basal lamina",
    "type": "concept",
-   "concept_type": "biolink:AnatomicalEntity"
+   "concept_type": "biolink:AnatomicalEntity",
+   "attributes": {
+    "n_variables": 0
+   }
   },
   {
    "id": "CHEBI:6804",
    "label": "Methacholine",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 17
+   }
   },
   {
    "id": "CHEBI:15355",
    "label": "Acetylcholine",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 2
+   }
   },
   {
    "id": "CHEBI:18357",
    "label": "Norepinephrine",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 12
+   }
   },
   {
    "id": "CHEBI:16469",
    "label": "Estradiol",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 9
+   }
   },
   {
    "id": "CHEBI:17026",
    "label": "Progesterone",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 115
+   }
   },
   {
    "id": "CHEBI:17263",
    "label": "Estrone",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 11
+   }
   },
   {
    "id": "HP:0000118",
    "label": "Phenotypic abnormality",
    "type": "concept",
-   "concept_type": "biolink:PhenotypicFeature"
+   "concept_type": "biolink:PhenotypicFeature",
+   "attributes": {
+    "n_variables": 0
+   }
   },
   {
    "id": "HP:0002086",
    "label": "Abnormality of the respiratory system",
    "type": "concept",
-   "concept_type": "biolink:PhenotypicFeature"
+   "concept_type": "biolink:PhenotypicFeature",
+   "attributes": {
+    "n_variables": 0
+   }
   },
   {
    "id": "HP:0002715",
    "label": "Abnormality of the immune system",
    "type": "concept",
-   "concept_type": "biolink:PhenotypicFeature"
+   "concept_type": "biolink:PhenotypicFeature",
+   "attributes": {
+    "n_variables": 0
+   }
   },
   {
    "id": "HP:0002094",
    "label": "Dyspnea",
    "type": "concept",
-   "concept_type": "biolink:PhenotypicFeature"
+   "concept_type": "biolink:PhenotypicFeature",
+   "attributes": {
+    "n_variables": 124
+   }
   },
   {
    "id": "HP:0012735",
    "label": "Cough",
    "type": "concept",
-   "concept_type": "biolink:PhenotypicFeature"
+   "concept_type": "biolink:PhenotypicFeature",
+   "attributes": {
+    "n_variables": 1250
+   }
   },
   {
    "id": "HP:0030828",
    "label": "Wheezing",
    "type": "concept",
-   "concept_type": "biolink:PhenotypicFeature"
+   "concept_type": "biolink:PhenotypicFeature",
+   "attributes": {
+    "n_variables": 269
+   }
   },
   {
    "id": "CHEBI:17245",
    "label": "Carbon monoxide",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 13
+   }
   },
   {
    "id": "CHEBI:16480",
    "label": "Nitric Oxide",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 16
+   }
   },
   {
    "id": "CHEBI:17632",
    "label": "Nitrate",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 71
+   }
   },
   {
    "id": "HP:0012042",
    "label": "Aspirin-induced asthma",
    "type": "concept",
-   "concept_type": "biolink:PhenotypicFeature"
+   "concept_type": "biolink:PhenotypicFeature",
+   "attributes": {
+    "n_variables": 0
+   }
   },
   {
    "id": "HP:0012652",
    "label": "Exercise-induced asthma",
    "type": "concept",
-   "concept_type": "biolink:Disease"
+   "concept_type": "biolink:Disease",
+   "attributes": {
+    "n_variables": 0
+   }
   },
   {
    "id": "UBERON:0002185",
    "label": "bronchus",
    "type": "concept",
-   "concept_type": "biolink:GrossAnatomicalStructure"
+   "concept_type": "biolink:GrossAnatomicalStructure",
+   "attributes": {
+    "n_variables": 10
+   }
   },
   {
    "id": "CHEBI:28918",
    "label": "Epinephrine",
    "type": "concept",
-   "concept_type": "biolink:SmallMolecule"
+   "concept_type": "biolink:SmallMolecule",
+   "attributes": {
+    "n_variables": 64
+   }
   },
   {
    "id": "UBERON:0001707",
    "label": "nasal cavity",
    "type": "concept",
-   "concept_type": "biolink:AnatomicalEntity"
+   "concept_type": "biolink:AnatomicalEntity",
+   "attributes": {
+    "n_variables": 2
+   }
   }
  ],
  "edges": [
@@ -190,6 +281,44 @@
     "has_adverse_event",
     "treats_or_applied_or_studied_to_treat",
     "treats"
+   ],
+   "statements": [
+    {
+     "predicate": "has_adverse_event",
+     "attributes": {
+      "FAERS_llr": 10950.875,
+      "agent_type": "manual_agent",
+      "aggregator_knowledge_source": [
+       "infores:drugcentral"
+      ],
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:faers"
+     }
+    },
+    {
+     "predicate": "treats_or_applied_or_studied_to_treat",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ctd",
+      "publications": [
+       "PMID:10023788",
+       "PMID:10480584",
+       "PMID:11142280",
+       "PMID:11729705",
+       "PMID:11991558"
+      ],
+      "n_publications": 46
+     }
+    },
+    {
+     "predicate": "treats",
+     "attributes": {
+      "agent_type": "not_provided",
+      "knowledge_level": "not_provided",
+      "primary_knowledge_source": "infores:hetionet"
+     }
+    }
    ]
   },
   {
@@ -198,6 +327,36 @@
    "predicates": [
     "has_adverse_event",
     "treats_or_applied_or_studied_to_treat"
+   ],
+   "statements": [
+    {
+     "predicate": "has_adverse_event",
+     "attributes": {
+      "FAERS_llr": 1690.25,
+      "agent_type": "manual_agent",
+      "aggregator_knowledge_source": [
+       "infores:drugcentral"
+      ],
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:faers"
+     }
+    },
+    {
+     "predicate": "treats_or_applied_or_studied_to_treat",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ctd",
+      "publications": [
+       "PMID:11101185",
+       "PMID:11379810",
+       "PMID:11555383",
+       "PMID:11559968",
+       "PMID:11596838"
+      ],
+      "n_publications": 9
+     }
+    }
    ]
   },
   {
@@ -207,6 +366,44 @@
     "has_adverse_event",
     "treats_or_applied_or_studied_to_treat",
     "treats"
+   ],
+   "statements": [
+    {
+     "predicate": "has_adverse_event",
+     "attributes": {
+      "FAERS_llr": 1368.238,
+      "agent_type": "manual_agent",
+      "aggregator_knowledge_source": [
+       "infores:drugcentral"
+      ],
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:faers"
+     }
+    },
+    {
+     "predicate": "treats_or_applied_or_studied_to_treat",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ctd",
+      "publications": [
+       "PMID:10596698",
+       "PMID:10916367",
+       "PMID:11758890",
+       "PMID:11951074",
+       "PMID:12070353"
+      ],
+      "n_publications": 40
+     }
+    },
+    {
+     "predicate": "treats",
+     "attributes": {
+      "agent_type": "not_provided",
+      "knowledge_level": "not_provided",
+      "primary_knowledge_source": "infores:hetionet"
+     }
+    }
    ]
   },
   {
@@ -214,6 +411,19 @@
    "target": "MONDO:0004979",
    "predicates": [
     "causes"
+   ],
+   "statements": [
+    {
+     "predicate": "causes",
+     "attributes": {
+      "agent_type": "not_provided",
+      "aggregator_knowledge_source": [
+       "infores:hetionet"
+      ],
+      "knowledge_level": "not_provided",
+      "primary_knowledge_source": "infores:sider"
+     }
+    }
    ]
   },
   {
@@ -222,6 +432,33 @@
    "predicates": [
     "causes",
     "contributes_to"
+   ],
+   "statements": [
+    {
+     "predicate": "causes",
+     "attributes": {
+      "agent_type": "not_provided",
+      "aggregator_knowledge_source": [
+       "infores:hetionet"
+      ],
+      "knowledge_level": "not_provided",
+      "primary_knowledge_source": "infores:sider"
+     }
+    },
+    {
+     "predicate": "contributes_to",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ctd",
+      "publications": [
+       "PMID:16340173",
+       "PMID:1751016",
+       "PMID:3539408"
+      ],
+      "n_publications": 3
+     }
+    }
    ]
   },
   {
@@ -229,6 +466,19 @@
    "target": "MONDO:0004979",
    "predicates": [
     "causes"
+   ],
+   "statements": [
+    {
+     "predicate": "causes",
+     "attributes": {
+      "agent_type": "not_provided",
+      "aggregator_knowledge_source": [
+       "infores:hetionet"
+      ],
+      "knowledge_level": "not_provided",
+      "primary_knowledge_source": "infores:sider"
+     }
+    }
    ]
   },
   {
@@ -236,6 +486,16 @@
    "target": "UBERON:0000004",
    "predicates": [
     "related_to"
+   ],
+   "statements": [
+    {
+     "predicate": "related_to",
+     "attributes": {
+      "agent_type": "not_provided",
+      "knowledge_level": "not_provided",
+      "primary_knowledge_source": "infores:hetionet"
+     }
+    }
    ]
   },
   {
@@ -243,6 +503,16 @@
    "target": "UBERON:0000011",
    "predicates": [
     "related_to"
+   ],
+   "statements": [
+    {
+     "predicate": "related_to",
+     "attributes": {
+      "agent_type": "not_provided",
+      "knowledge_level": "not_provided",
+      "primary_knowledge_source": "infores:hetionet"
+     }
+    }
    ]
   },
   {
@@ -250,6 +520,16 @@
    "target": "UBERON:0000482",
    "predicates": [
     "related_to"
+   ],
+   "statements": [
+    {
+     "predicate": "related_to",
+     "attributes": {
+      "agent_type": "not_provided",
+      "knowledge_level": "not_provided",
+      "primary_knowledge_source": "infores:hetionet"
+     }
+    }
    ]
   },
   {
@@ -257,6 +537,24 @@
    "target": "MONDO:0004979",
    "predicates": [
     "contributes_to"
+   ],
+   "statements": [
+    {
+     "predicate": "contributes_to",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ctd",
+      "publications": [
+       "PMID:12944497",
+       "PMID:15700024",
+       "PMID:17343743",
+       "PMID:18775882",
+       "PMID:22484343"
+      ],
+      "n_publications": 8
+     }
+    }
    ]
   },
   {
@@ -264,6 +562,22 @@
    "target": "MONDO:0004979",
    "predicates": [
     "contributes_to"
+   ],
+   "statements": [
+    {
+     "predicate": "contributes_to",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ctd",
+      "publications": [
+       "PMID:10550748",
+       "PMID:17336541",
+       "PMID:34774659"
+      ],
+      "n_publications": 3
+     }
+    }
    ]
   },
   {
@@ -271,6 +585,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "treats"
+   ],
+   "statements": [
+    {
+     "predicate": "treats",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugcentral"
+     }
+    }
    ]
   },
   {
@@ -278,6 +602,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "contraindicated_in"
+   ],
+   "statements": [
+    {
+     "predicate": "contraindicated_in",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugcentral"
+     }
+    }
    ]
   },
   {
@@ -285,6 +619,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "contraindicated_in"
+   ],
+   "statements": [
+    {
+     "predicate": "contraindicated_in",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugcentral"
+     }
+    }
    ]
   },
   {
@@ -292,6 +636,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "contraindicated_in"
+   ],
+   "statements": [
+    {
+     "predicate": "contraindicated_in",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugcentral"
+     }
+    }
    ]
   },
   {
@@ -299,6 +653,16 @@
    "target": "HP:0000118",
    "predicates": [
     "subclass_of"
+   ],
+   "statements": [
+    {
+     "predicate": "subclass_of",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ubergraph"
+     }
+    }
    ]
   },
   {
@@ -306,6 +670,16 @@
    "target": "HP:0002086",
    "predicates": [
     "subclass_of"
+   ],
+   "statements": [
+    {
+     "predicate": "subclass_of",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ubergraph"
+     }
+    }
    ]
   },
   {
@@ -313,6 +687,16 @@
    "target": "HP:0002715",
    "predicates": [
     "subclass_of"
+   ],
+   "statements": [
+    {
+     "predicate": "subclass_of",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ubergraph"
+     }
+    }
    ]
   },
   {
@@ -320,6 +704,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "manifestation_of"
+   ],
+   "statements": [
+    {
+     "predicate": "manifestation_of",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugmechdb"
+     }
+    }
    ]
   },
   {
@@ -327,6 +721,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "manifestation_of"
+   ],
+   "statements": [
+    {
+     "predicate": "manifestation_of",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugmechdb"
+     }
+    }
    ]
   },
   {
@@ -334,6 +738,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "manifestation_of"
+   ],
+   "statements": [
+    {
+     "predicate": "manifestation_of",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugmechdb"
+     }
+    }
    ]
   },
   {
@@ -341,6 +755,21 @@
    "target": "MONDO:0004979",
    "predicates": [
     "positively_correlated_with"
+   ],
+   "statements": [
+    {
+     "predicate": "positively_correlated_with",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "statistical_association",
+      "primary_knowledge_source": "infores:ctd",
+      "publications": [
+       "PMID:20123607",
+       "PMID:29317916"
+      ],
+      "n_publications": 2
+     }
+    }
    ]
   },
   {
@@ -348,6 +777,20 @@
    "target": "MONDO:0004979",
    "predicates": [
     "positively_correlated_with"
+   ],
+   "statements": [
+    {
+     "predicate": "positively_correlated_with",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "statistical_association",
+      "primary_knowledge_source": "infores:ctd",
+      "publications": [
+       "PMID:20123607"
+      ],
+      "n_publications": 1
+     }
+    }
    ]
   },
   {
@@ -355,6 +798,20 @@
    "target": "MONDO:0004979",
    "predicates": [
     "positively_correlated_with"
+   ],
+   "statements": [
+    {
+     "predicate": "positively_correlated_with",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "statistical_association",
+      "primary_knowledge_source": "infores:ctd",
+      "publications": [
+       "PMID:32816747"
+      ],
+      "n_publications": 1
+     }
+    }
    ]
   },
   {
@@ -362,6 +819,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "subclass_of"
+   ],
+   "statements": [
+    {
+     "predicate": "subclass_of",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ubergraph"
+     }
+    }
    ]
   },
   {
@@ -369,6 +836,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "subclass_of"
+   ],
+   "statements": [
+    {
+     "predicate": "subclass_of",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:ubergraph"
+     }
+    }
    ]
   },
   {
@@ -377,6 +854,24 @@
    "predicates": [
     "affects",
     "located_in"
+   ],
+   "statements": [
+    {
+     "predicate": "affects",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugmechdb"
+     }
+    },
+    {
+     "predicate": "located_in",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugmechdb"
+     }
+    }
    ]
   },
   {
@@ -385,6 +880,24 @@
    "predicates": [
     "ameliorates_condition",
     "applied_to_treat"
+   ],
+   "statements": [
+    {
+     "predicate": "ameliorates_condition",
+     "attributes": {
+      "agent_type": "not_provided",
+      "knowledge_level": "not_provided",
+      "primary_knowledge_source": "infores:hetionet"
+     }
+    },
+    {
+     "predicate": "applied_to_treat",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugcentral"
+     }
+    }
    ]
   },
   {
@@ -392,6 +905,16 @@
    "target": "MONDO:0004979",
    "predicates": [
     "correlated_with"
+   ],
+   "statements": [
+    {
+     "predicate": "correlated_with",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugmechdb"
+     }
+    }
    ]
   },
   {
@@ -399,7 +922,112 @@
    "target": "HP:0012735",
    "predicates": [
     "positively_correlated_with"
+   ],
+   "statements": [
+    {
+     "predicate": "positively_correlated_with",
+     "attributes": {
+      "agent_type": "manual_agent",
+      "knowledge_level": "knowledge_assertion",
+      "primary_knowledge_source": "infores:drugmechdb"
+     }
+    }
    ]
+  }
+ ],
+ "calls": [
+  {
+   "tool": "explain_concept",
+   "label": "asthma related concepts",
+   "attributes": {
+    "relationships": [
+     {
+      "predicate": "has_adverse_event",
+      "direction": "incoming",
+      "total": 67
+     },
+     {
+      "predicate": "causes",
+      "direction": "incoming",
+      "total": 45
+     },
+     {
+      "predicate": "related_to",
+      "direction": "outgoing",
+      "total": 23
+     },
+     {
+      "predicate": "treats_or_applied_or_studied_to_treat",
+      "direction": "incoming",
+      "total": 22
+     },
+     {
+      "predicate": "contributes_to",
+      "direction": "incoming",
+      "total": 12
+     },
+     {
+      "predicate": "treats",
+      "direction": "incoming",
+      "total": 11
+     },
+     {
+      "predicate": "contraindicated_in",
+      "direction": "incoming",
+      "total": 10
+     },
+     {
+      "predicate": "subclass_of",
+      "direction": "outgoing",
+      "total": 7
+     },
+     {
+      "predicate": "manifestation_of",
+      "direction": "incoming",
+      "total": 5
+     },
+     {
+      "predicate": "positively_correlated_with",
+      "direction": "incoming",
+      "total": 5
+     },
+     {
+      "predicate": "subclass_of",
+      "direction": "incoming",
+      "total": 2
+     },
+     {
+      "predicate": "affects",
+      "direction": "outgoing",
+      "total": 1
+     },
+     {
+      "predicate": "ameliorates_condition",
+      "direction": "incoming",
+      "total": 1
+     },
+     {
+      "predicate": "applied_to_treat",
+      "direction": "incoming",
+      "total": 1
+     },
+     {
+      "predicate": "correlated_with",
+      "direction": "incoming",
+      "total": 1
+     },
+     {
+      "predicate": "located_in",
+      "direction": "outgoing",
+      "total": 1
+     },
+     {
+      "predicate": "positively_correlated_with",
+      "direction": "outgoing",
+      "total": 1
+     }
+    ]
+   }
   }
  ]
 }

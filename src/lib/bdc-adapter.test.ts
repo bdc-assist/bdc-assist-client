@@ -227,6 +227,7 @@ describe('createBdcAdapter', () => {
       { id: 'phv1', label: 'FC219', type: 'variable' },
     ],
     edges: [{ source: 'phv1', target: 'MONDO:1' }],
+    calls: [{ tool: 'find_variables', label: 'find variables' }],
   }
 
   it('keeps the graph from the sources event, and lets done override it', async () => {

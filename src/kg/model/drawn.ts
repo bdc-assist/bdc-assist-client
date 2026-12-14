@@ -1,7 +1,7 @@
 import { sharedOnly } from './bridges'
 import { collapseVersions } from './collapse'
 import { groupSynonyms } from './group'
-import type { KgGraph } from './types'
+import { isNegated, viaOf, type KgEdge, type KgGraph, type KgStatement } from './types'
 
 /** How a graph is drawn: what's merged, and what's left out. Every view takes these. */
 export type DrawOptions = {
@@ -20,13 +20,34 @@ export const DRAW_DEFAULTS = { collapseVersions: true, groupSynonyms: true, shar
 export const DRAW_OPTIONS = Object.keys(DRAW_DEFAULTS) as (keyof DrawOptions)[]
 
 /**
- * The graph as the views draw it with `options`: releases merged, then synonyms, then
- * reduced to what the seeds share (after merging: it can create bridges). Use it for
- * anything shown next to a view (a list, details), so ids match what's drawn.
+ * The graph as the views draw it with `options`: what no view draws yet left out (withoutExtras),
+ * releases merged, then synonyms, then reduced to what the seeds share (after merging: it can
+ * create bridges). Use it for anything shown next to a view (a list, details), so ids match what's drawn.
  */
 export function drawnGraph(graph: KgGraph, options: DrawOptions = {}): KgGraph {
   const o = { ...DRAW_DEFAULTS, ...options }
-  let g = o.collapseVersions ? collapseVersions(graph) : graph
+  let g = withoutExtras(graph)
+  if (o.collapseVersions) g = collapseVersions(g)
   if (o.groupSynonyms) g = groupSynonyms(g)
   return o.sharedOnly ? sharedOnly(g) : g
+}
+
+// what a study's description, its title, or a variable's words matched: drawn their own way (not yet)
+const EXTRA_VIAS = new Set(['study_mentions', 'title_match', 'text_match'])
+const isExtra = (s: KgStatement) => isNegated(s) || EXTRA_VIAS.has(viaOf(s) ?? '')
+const isCore = (e: KgEdge) => !e.statements?.length || e.statements.some((s) => !isExtra(s))
+
+/**
+ * The graph without what the views don't draw yet: edges with nothing but negated statements
+ * (explain_concept's "does not") or matches by a study's description or title or a variable's
+ * words (study → concept, text matches); then the nodes those edges alone linked, and studies
+ * found by their title only. Variables' own links and concept relationships stay. The graph
+ * itself when there's nothing to leave out.
+ */
+export function withoutExtras(graph: KgGraph): KgGraph {
+  const edges = graph.edges.filter(isCore)
+  const linked = new Set(edges.flatMap((e) => [e.source, e.target]))
+  const before = new Set(graph.edges.flatMap((e) => [e.source, e.target]))
+  const nodes = graph.nodes.filter((n) => linked.has(n.id) || (!before.has(n.id) && !n.attributes?.title_match))
+  return edges.length === graph.edges.length && nodes.length === graph.nodes.length ? graph : { ...graph, nodes, edges }
 }

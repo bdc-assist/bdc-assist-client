@@ -25,7 +25,7 @@ describe('flowData', () => {
     expect(into(CAMP)).toEqual([ASTHMA])
     // every variable–concept edge is counted once
     const type = new Map(MIXED.nodes.map((n) => [n.id, n.type]))
-    const onConcepts = MIXED.edges.filter((e) => type.get(e.target) === 'concept').length
+    const onConcepts = MIXED.edges.filter((e) => type.get(e.source) === 'variable' && type.get(e.target) === 'concept').length
     expect(links.reduce((a, l) => a + l.variables.length, 0)).toBe(onConcepts)
   })
 

@@ -12,6 +12,7 @@ import {
   bridges,
   drawnGraph,
   viewChoices,
+  withoutExtras,
   type KgFocus,
   type KgGraph,
   type KgNode,
@@ -92,13 +93,14 @@ export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart
   const focus = picks.json === json ? picks.focus : null
   const onFocus = (f: KgFocus | null) => setPicks({ json, focus: f })
   const all = useMemo(() => drawnGraph(raw), [raw]) // versions and synonyms merged
-  const merged = grouped ? all : raw
+  const plain = useMemo(() => withoutExtras(raw), [raw]) // nothing merged, as drawn
+  const merged = grouped ? all : plain
   // what this graph can show, worked out before Shared only so the filter never changes
   // it; the pick where it's available (so it comes back on switching Show back), else Force
   const choices = useMemo(() => viewChoices(merged), [merged])
   const choice = choices.views[picked] === true ? picked : choices.default
   // offered only when it changes something
-  const canGroup = all.nodes.length !== raw.nodes.length
+  const canGroup = all.nodes.length !== plain.nodes.length
   const sharedStudies = useMemo(() => {
     const ids = bridges(merged)
     return merged.nodes.filter((n) => n.type === 'study' && ids.has(n.id)).length

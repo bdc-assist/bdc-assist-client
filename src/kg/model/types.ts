@@ -3,6 +3,10 @@
 
 export type KgNodeType = 'concept' | 'variable' | 'study'
 
+/** Fields the source gives beyond the ones below, under its own names (Dug's: bdc-assist README, the kg
+ * contract), e.g. a study's n_variables, a variable's relevance_score, a call's total. */
+export type KgAttributes = Record<string, unknown>
+
 export type KgNode = {
   id: string // concept id, dbGaP variable accession, or dbGaP study accession (with version)
   label: string
@@ -12,20 +16,50 @@ export type KgNode = {
   description?: string // Dug's, verbatim
   grouped?: KgNode[] // after groupSynonyms: the concepts merged into this node, first first
   versions?: string[] // after collapseVersions: the versioned ids merged into this node
+  attributes?: KgAttributes // Dug's other fields (the first call's value of each)
 }
 
-/** variable → concept, variable → study, and concept → concept (e.g. from
- * explain_concept) with Dug's predicates: two concepts can be related in
- * more than one way (asthma — ameliorates condition, applied to treat — epinephrine). */
-export type KgEdge = { source: string; target: string; predicates?: string[] }
+/** One thing a call said about a pair, as sent: a predicate (concept → concept), how a match was found
+ * (`attributes.via`: mentions, study_mentions, title_match, text_match) and its evidence;
+ * `attributes.negated`: Dug says it does NOT hold. */
+export type KgStatement = { predicate?: string; attributes?: KgAttributes }
+
+/** variable → concept, variable → study, study → concept, and concept → concept (e.g. from
+ * explain_concept), one per pair: `statements` is everything said about the pair, `predicates` the
+ * predicates of those that hold (not negated): two concepts can be related in more than one way
+ * (asthma — ameliorates condition, applied to treat — epinephrine). */
+export type KgEdge = { source: string; target: string; predicates?: string[]; statements?: KgStatement[] }
 
 /** An edge's id, as the views and highlighting (Connections) use it: "source->target". */
 export const edgeId = (source: string, target: string) => `${source}->${target}`
 
-export type KgGraph = { nodes: KgNode[]; edges: KgEdge[] }
+/** A tool call that made the graph: its tool, its label, its graph attributes (Dug's total, terms, warnings, …). */
+export type KgCall = { tool: string; label: string; attributes?: KgAttributes }
+
+/** `calls`: the calls it was made from (fromKgList), carried through every model function. */
+export type KgGraph = { nodes: KgNode[]; edges: KgEdge[]; calls?: KgCall[] }
+
+/** Dug says the statement does NOT hold. */
+export const isNegated = (s: KgStatement) => s.attributes?.negated === true
+
+/** How Dug found the statement (an evidence path's `via`), if it says. */
+export const viaOf = (s: KgStatement): string | undefined =>
+  typeof s.attributes?.via === 'string' ? s.attributes.via : undefined
+
+/** `statements` with `more` added, each once (same predicate and attributes). */
+export function addStatements(statements: KgStatement[] | undefined, more: KgStatement[]): KgStatement[] {
+  const out = [...(statements ?? [])]
+  const seen = new Set(out.map((s) => JSON.stringify(s)))
+  for (const s of more) {
+    const key = JSON.stringify(s)
+    if (!seen.has(key)) out.push(s)
+    seen.add(key)
+  }
+  return out
+}
 
 /** Edges with their ends renamed (`idOf`: old id → new id; others stay), one per
- * pair, keeping every predicate of the edges merged into it. For merging nodes. */
+ * pair, keeping every predicate and statement of the edges merged into it. For merging nodes. */
 export function repointEdges(edges: KgEdge[], idOf: Map<string, string>): KgEdge[] {
   const out = new Map<string, KgEdge>()
   for (const e of edges) {
@@ -34,7 +68,8 @@ export function repointEdges(edges: KgEdge[], idOf: Map<string, string>): KgEdge
     const key = JSON.stringify([source, target])
     const seen = out.get(key)
     const predicates = [...new Set([...(seen?.predicates ?? []), ...(e.predicates ?? [])])]
-    out.set(key, { source, target, ...(predicates.length && { predicates }) })
+    const statements = addStatements(seen?.statements, e.statements ?? [])
+    out.set(key, { source, target, ...(predicates.length && { predicates }), ...(statements.length && { statements }) })
   }
   return [...out.values()]
 }

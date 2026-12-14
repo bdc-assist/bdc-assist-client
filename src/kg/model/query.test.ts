@@ -20,7 +20,7 @@ describe('concept–concept edges (real asthma data)', () => {
     expect(relations(G)).toHaveLength(30)
     expect(relations(G).every((e) => (e.source === ASTHMA || e.target === ASTHMA) && e.predicates?.length)).toBe(true)
     // albuterol → asthma: three of Dug's relationships on one pair, merged into one edge
-    expect(relations(G).find((e) => e.source === ALBUTEROL)).toEqual({
+    expect(relations(G).find((e) => e.source === ALBUTEROL)).toMatchObject({
       source: ALBUTEROL,
       target: ASTHMA,
       predicates: ['has_adverse_event', 'treats_or_applied_or_studied_to_treat', 'treats'],

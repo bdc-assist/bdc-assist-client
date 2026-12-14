@@ -35,6 +35,7 @@ export function sharedOnly(graph: KgGraph): KgGraph {
     return t === 'variable' && shared.has(studyOf.get(id) ?? '')
   }
   return {
+    ...graph,
     nodes: graph.nodes.filter((n) => keep(n.id)),
     edges: graph.edges.filter((e) => keep(e.source) && keep(e.target)),
   }

@@ -10,7 +10,12 @@ describe('fromKgList', () => {
     expect(Object.keys(current)).toContain('find_studies')
     const pairs = Object.keys(current).map((tool): [KgWireEntry[], KgGraph] => [currentKg[tool], current[tool]])
     for (const [wire, b] of pairs) {
-      const g = fromKgList(wire)!
+      const g = fromKgList(wire)
+      if (b === null) {
+        expect(g).toBeNull() // a title match only: nothing to draw (yet)
+        continue
+      }
+      if (!g) throw new Error('no graph')
       expect(['concept', 'variable', 'study'].map((t) => count(g, t))).toEqual(
         ['concept', 'variable', 'study'].map((t) => count(b, t)),
       )
@@ -25,6 +30,7 @@ describe('fromKgList', () => {
       id: CAMP,
       label: 'Childhood Asthma Management Program (CAMP-BioLINCC)',
       type: 'study',
+      attributes: expect.objectContaining({ n_variables: 124, about_concept: true }),
     })
     expect(g.nodes.find((n) => n.id === ASTHMA)).toMatchObject({ type: 'concept', concept_type: 'biolink:Disease' })
   })
@@ -49,7 +55,52 @@ describe('fromKgList', () => {
       { id: 'D', label: 'd', type: 'concept' },
       { id: 'v', label: 'V', type: 'variable' },
     ])
-    expect(g.edges).toContainEqual({ source: 'C', target: 'D', predicates: ['related_to'] })
+    expect(g.edges).toContainEqual({
+      source: 'C',
+      target: 'D',
+      predicates: ['related_to'],
+      statements: [{ predicate: 'related_to' }],
+    })
+  })
+
+  it("keeps Dug's attributes: a node's, an edge's statements, each call's (real Dug results)", () => {
+    const g = fromKgList([...studiesKg, ...mf4Kg])!
+    expect(g.calls).toEqual([
+      expect.objectContaining({ tool: 'find_studies', label: 'asthma studies', attributes: expect.objectContaining({ total: 99 }) }),
+      { tool: 'get_variable', label: 'MF4 variable' },
+    ])
+    const exam = g.edges.find((e) => e.target === 'UMLS:C4321457')!
+    expect(exam.statements).toEqual([{ attributes: expect.objectContaining({ via: 'mentions', confidence_tier: 2 }) }])
+    // TRIM: its description and its title both match asthma: two statements on one edge
+    const trim = g.edges.find((e) => e.source === 'phs004732.v1.p1' && e.target === ASTHMA)!
+    expect(trim.statements?.map((s) => s.attributes?.via)).toEqual(['study_mentions', 'title_match'])
+  })
+
+  it('keeps negated statements out of predicates, one statement each, once', () => {
+    const entry = (negated: boolean) => ({
+      tool: 'explain_concept',
+      nodes: [{ id: 'A' }, { id: 'B' }],
+      edges: [{ subject: 'A', object: 'B', predicate: 'treats', ...(negated && { attributes: { negated: true } }) }],
+    })
+    const g = fromKgList([entry(true), entry(false), entry(true)])!
+    expect(g.edges).toEqual([
+      {
+        source: 'A',
+        target: 'B',
+        predicates: ['treats'],
+        statements: [{ predicate: 'treats', attributes: { negated: true } }, { predicate: 'treats' }],
+      },
+    ])
+  })
+
+  it('merges attributes over calls, the first value of each staying', () => {
+    const call = (attributes: Record<string, unknown>) => ({
+      tool: 't',
+      nodes: [{ id: 's', type: 'study', attributes }, { id: 'v', type: 'variable' }],
+      edges: [{ subject: 'v', object: 's' }],
+    })
+    const g = fromKgList([call({ n_variables: 3 }), call({ n_variables: 9, link: 'L' })])!
+    expect(g.nodes.find((n) => n.id === 's')?.attributes).toEqual({ n_variables: 3, link: 'L' })
   })
 
   it('is null for no list, an empty list, or graphs without edges', () => {

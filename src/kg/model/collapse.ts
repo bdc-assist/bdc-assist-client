@@ -27,5 +27,5 @@ export function collapseVersions(graph: KgGraph): KgGraph {
     if (!merged) nodes.set(id, versioned ? { ...n, id, versions: [n.id] } : { ...n })
     else if (merged.versions && !merged.versions.includes(n.id)) merged.versions.push(n.id)
   }
-  return { nodes: [...nodes.values()], edges: repointEdges(graph.edges, idOf) }
+  return { ...graph, nodes: [...nodes.values()], edges: repointEdges(graph.edges, idOf) }
 }

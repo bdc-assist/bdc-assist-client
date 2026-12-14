@@ -9,7 +9,7 @@ describe('bundles', () => {
     const keys = all.map((b) => `${b.concept} ${b.study}`)
     expect(new Set(keys).size).toBe(keys.length)
     const type = new Map(MIXED.nodes.map((n) => [n.id, n.type]))
-    const onConcepts = MIXED.edges.filter((e) => type.get(e.target) === 'concept').length
+    const onConcepts = MIXED.edges.filter((e) => type.get(e.source) === 'variable' && type.get(e.target) === 'concept').length
     expect(all.reduce((a, b) => a + b.variables.length, 0)).toBe(onConcepts)
     // a shared study: a bundle from each concept
     expect(all.filter((b) => b.study === ROMICAT).map((b) => b.concept).sort()).toEqual([ASTHMA, COPD])

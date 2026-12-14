@@ -37,5 +37,5 @@ export function groupSynonyms(graph: KgGraph): KgGraph {
     if (id === undefined) return [n]
     return id === n.id ? [merged.get(id)!] : []
   })
-  return { nodes, edges: repointEdges(graph.edges, idOf) }
+  return { ...graph, nodes, edges: repointEdges(graph.edges, idOf) }
 }
