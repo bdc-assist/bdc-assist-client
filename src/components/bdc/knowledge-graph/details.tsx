@@ -16,6 +16,8 @@ import {
   pairVariables,
   termConcept,
   termsOf,
+  titleMatchesOf,
+  titleWords,
   tierOf,
   variableEvidence,
   type KgFocus,
@@ -137,6 +139,13 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
       )}
       {node.type === 'variable' && <EvidenceRows node={node} graph={graph} />}
       {node.type === 'study' && <AboutRows study={node} graph={graph} />}
+      {node.type === 'study' && node.attributes?.title_match === true && (
+        <>
+          <dt className="text-muted-foreground">Title</dt>
+          <dd>Has {titleWords(graph).map((w) => `“${w}”`).join(', ') || 'the words searched for'} in it</dd>
+        </>
+      )}
+      {node.type === 'concept' && <TitleRows concept={node} graph={graph} />}
       {standIns.length > 0 && (
         <>
           <dt className="text-muted-foreground">dbGaP</dt>
@@ -170,6 +179,35 @@ function EvidenceRows({ node, graph }: { node: KgNode; graph: KgGraph }) {
       </dd>
     </Fragment>
   ))
+}
+
+// the studies found by their title only that a concept's words matched (drawn or not)
+function TitleRows({ concept, graph }: { concept: KgNode; graph: KgGraph }) {
+  const studies = titleMatchesOf(graph, concept)
+  if (!studies.length) return null
+  const words = titleWords(graph).map((w) => `“${w}”`).join(', ')
+  return (
+    <>
+      <dt className="text-muted-foreground">By title</dt>
+      <dd>
+        <p>
+          {studies.length} {studies.length === 1 ? 'study has' : 'studies have'} {words || 'the words'} in{' '}
+          {studies.length === 1 ? 'its' : 'their'} title, no variables on it here:
+        </p>
+        <ul className="max-h-24 overflow-y-auto">
+          {studies.map((s) => {
+            const link = nodeLinks(s, graph).find((l) => !l.note)
+            return (
+              <li key={s.id} className="flex flex-wrap items-baseline gap-x-2">
+                <span>{s.label}</span>
+                {link ? <ExternalLink link={link} /> : <span className="font-mono">{s.id}</span>}
+              </li>
+            )
+          })}
+        </ul>
+      </dd>
+    </>
+  )
 }
 
 // what a study's description mentions (Dug's study evidence), and the concepts it has variables

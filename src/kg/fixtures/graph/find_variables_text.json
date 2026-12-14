@@ -247,6 +247,10 @@
   {
    "tool": "find_variables",
    "label": "asthma inhaler variables",
+   "args": {
+    "query": "asthma inhaler",
+    "limit": 3
+   },
    "attributes": {
     "total": 64,
     "warnings": [

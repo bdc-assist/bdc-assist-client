@@ -1,5 +1,6 @@
 import type { DrawOptions } from '../model/drawn'
 import type { KgFocus } from '../model/focus'
+import { bundles } from '../model/bundle'
 import { shapeOf } from '../model/shape'
 import type { KgGraph } from '../model/types'
 
@@ -28,9 +29,8 @@ export const isLayout = (view: KgViewName): view is KgViewName & KgLayout => (KG
 export type KgViewChoices = { views: Record<KgViewName, true | string>; default: KgViewName }
 
 /**
- * Which views suit `graph`, from what it contains (shapeOf): Flow needs studies; Force and
- * List always work. The default is Force, for every
- * shape so far. Work it out before "Shared only", so the filter never changes which
+ * Which views suit `graph`, from what it contains (shapeOf): Flow needs bands (a study's variables
+ * on a concept); Force and List always work. The default is Force, for every shape so far. Work it out before "Shared only", so the filter never changes which
  * views are offered.
  */
 export function viewChoices(graph: KgGraph): KgViewChoices {
@@ -38,7 +38,8 @@ export function viewChoices(graph: KgGraph): KgViewChoices {
   return {
     views: {
       force: true,
-      flow: shape.studies || 'Needs studies',
+      // Flow draws bands: variables a study has on a concept (none for studies found by their title only)
+      flow: !shape.studies ? 'Needs studies' : bundles(graph).length > 0 || 'Needs variables on concepts',
       list: true,
     },
     default: 'force',

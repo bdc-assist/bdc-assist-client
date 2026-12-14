@@ -7,6 +7,7 @@ import {
   isLayout,
   mountFlow,
   mountGraph,
+  onlyTitles,
   sameFocus,
   type FlowView,
   type GraphView,
@@ -21,6 +22,7 @@ import { Legend } from './legend'
 import { SourcePicker, ViewPicker } from './pickers'
 import type { ViewMode } from './shared'
 import { StudyList } from './study-list'
+import { onlyTitlesLine, TitleMatchList, titleNote } from './title-matches'
 
 /** Legend, graph and the clicked node's details: one mountGraph view. Rendered
  * in the answer's card and, separately, in the tool view. Carries the --kg-* colours
@@ -37,6 +39,9 @@ export type GraphBodyProps = {
   canGroup: boolean // merging changes something: offer the toggle
   variables: boolean // the graph draws each variable, not bundles (see mountGraph)
   onVariables: (on: boolean) => void
+  titleMatches: boolean // studies found by their title only drawn (see drawnGraph), not just listed
+  onTitleMatches: (on: boolean) => void
+  canTitle: boolean // there are some, and something else to draw: offer the toggle
   sharedOnly: boolean
   onSharedOnly: (on: boolean) => void
   canShare: boolean // some study connects two or more seeds: offer the filter
@@ -58,7 +63,7 @@ export function GraphBody(props: GraphBodyProps) {
   const { sources, source, onSource, grouped, onGrouped, canGroup, forcePositions } = props
   const { detailsStrip } = props
   const { focus, onFocus } = props
-  const { variables, onVariables } = props
+  const { variables, onVariables, titleMatches, onTitleMatches, canTitle } = props
   const mode: ViewMode = isLayout(choice) ? 'graph' : choice
   const layout = isLayout(choice) ? choice : undefined
   const types = useMemo(() => new Set(shown.nodes.map((n) => n.type)), [shown])
@@ -84,6 +89,7 @@ export function GraphBody(props: GraphBodyProps) {
       collapseVersions: grouped,
       groupSynonyms: grouped,
       sharedOnly,
+      titleMatches,
       zoomGestures,
       variables,
       forcePositions,
@@ -101,7 +107,7 @@ export function GraphBody(props: GraphBodyProps) {
       view.current = null
       clearTimeout(hintTimer.current)
     }
-  }, [raw]) // eslint-disable-line react-hooks/exhaustive-deps -- layout, grouped, sharedOnly, variables: see below
+  }, [raw]) // eslint-disable-line react-hooks/exhaustive-deps -- layout, grouped, sharedOnly, titleMatches, variables: see below
 
   // the flow (Sankey): its own view of the same graph, kept mounted like the graph
   useEffect(() => {
@@ -126,6 +132,8 @@ export function GraphBody(props: GraphBodyProps) {
     if (layout) view.current?.setOptions({ layout })
   }, [layout])
   useEffect(() => view.current?.setOptions({ variables }), [variables])
+  // Flow draws no title-only studies (they have no bands): the graph only
+  useEffect(() => view.current?.setOptions({ titleMatches }), [titleMatches])
   // the focus, picked here or in the other copy (card or tool view): every view shows it,
   // also when just mounted (the tool view opening)
   useEffect(() => {
@@ -193,6 +201,19 @@ export function GraphBody(props: GraphBodyProps) {
               </TooltipContent>
             </Tooltip>
           )}
+          {mode === 'graph' && canTitle && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={titleMatches} onChange={(e) => onTitleMatches(e.target.checked)} />
+                  Title matches
+                </label>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                Also draw the studies found only by the words in their title (always in the List)
+              </TooltipContent>
+            </Tooltip>
+          )}
           {canShare && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -207,9 +228,14 @@ export function GraphBody(props: GraphBodyProps) {
           <ViewPicker choice={choice} views={views} onChoice={onChoice} />
         </div>
       </div>
+      {onlyTitles(shown) && (
+        // the words matched no concept with variables: only studies with them in their title
+        <p className="text-muted-foreground border-t px-3 py-1.5">{onlyTitlesLine(shown)}</p>
+      )}
       {mode === 'list' && (
         <div className={`overflow-y-auto border-t ${canvasClass}`}>
           <StudyList graph={shown} focus={focus} onPick={pickFromList} />
+          <TitleMatchList graph={shown} focus={focus} onPick={pickFromList} />
         </div>
       )}
       {/* the flow's own box (mountFlow fills it) */}
@@ -219,6 +245,12 @@ export function GraphBody(props: GraphBodyProps) {
           className="h-full w-full"
           aria-label="Knowledge graph as flows from concepts to studies. The List view shows the same as text."
         />
+        {/* title-only studies have no variables, so no bands: said, not drawn */}
+        {!!shown.titleOnly?.length && (
+          <p className="text-muted-foreground bg-background/80 absolute bottom-1 left-2 rounded px-1">
+            {titleNote(shown)} (in the List)
+          </p>
+        )}
       </div>
       {/* kept mounted while another view shows, so the graph keeps its layout and zoom */}
       <div className={`relative border-t ${canvasClass} ${mode === 'graph' ? '' : 'hidden'}`}>

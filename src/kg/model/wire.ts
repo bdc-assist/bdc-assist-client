@@ -47,7 +47,8 @@ const nodeType = (n: KgWireNode): KgNodeType => (n.type && TYPES.includes(n.type
  * edge per pair, keeping everything said about it as `statements`, and the
  * predicates of those that hold as `predicates`). A node any call asked about
  * (its `seeds`) is a `seed`. Each call is listed in `calls`, with its graph attributes.
- * Returns null when there is nothing to draw (no list, or no edges).
+ * Returns null when there is nothing to draw (no list, or no nodes). A graph can have nodes
+ * and no edges: e.g. studies found by their title only, when the words matched no concept.
  */
 export function fromKgList(value: unknown): KgGraph | null {
   if (!Array.isArray(value)) return null
@@ -57,7 +58,12 @@ export function fromKgList(value: unknown): KgGraph | null {
   const calls: KgCall[] = []
   for (const entry of value as KgWireEntry[]) {
     if (!entry) continue
-    calls.push({ tool: entry.tool, label: kgLabel(entry), ...(entry.attributes && { attributes: entry.attributes }) })
+    calls.push({
+      tool: entry.tool,
+      label: kgLabel(entry),
+      ...(entry.args && { args: entry.args }),
+      ...(entry.attributes && { attributes: entry.attributes }),
+    })
     for (const id of entry.seeds ?? []) seeds.add(id)
     for (const n of entry.nodes ?? []) {
       if (!n?.id) continue
@@ -93,7 +99,7 @@ export function fromKgList(value: unknown): KgGraph | null {
   }
   // an edge to a node no call described (shouldn't happen): keep the graph consistent
   const kept = [...edges.values()].filter((e) => nodes.has(e.source) && nodes.has(e.target))
-  return kept.length ? { nodes: [...nodes.values()], edges: kept, calls } : null
+  return nodes.size ? { nodes: [...nodes.values()], edges: kept, calls } : null
 }
 
 export type KgPart = { label: string; graph: KgGraph } // one tool call's graph, for showing it on its own

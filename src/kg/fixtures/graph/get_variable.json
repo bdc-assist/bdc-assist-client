@@ -79,7 +79,10 @@
  "calls": [
   {
    "tool": "get_variable",
-   "label": "MF4 variable"
+   "label": "MF4 variable",
+   "args": {
+    "variable_id": "phv00000479"
+   }
   }
  ]
 }

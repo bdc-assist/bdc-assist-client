@@ -812,6 +812,12 @@
   {
    "tool": "find_variables",
    "label": "body mass index variables",
+   "args": {
+    "concepts": [
+     "body mass index"
+    ],
+    "limit": 10
+   },
    "attributes": {
     "total": 195,
     "terms": [

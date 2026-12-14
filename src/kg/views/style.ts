@@ -97,6 +97,12 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       },
     },
     {
+      // a study found by its title only (drawn with titleMatches): a thin dashed link in the
+      // study colour, straight (the not-about link is the curved one)
+      selector: 'edge.title-match',
+      style: { 'line-color': c.study, 'line-style': 'dashed', width: 1.2 },
+    },
+    {
       // concept → concept: a light tint of the concept colour (not opacity: that means faded)
       selector: 'edge.relation',
       style: { 'line-color': c.relation, width: 1.5 },

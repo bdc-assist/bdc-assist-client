@@ -451,6 +451,17 @@
   {
    "tool": "find_cohort",
    "label": "asthma + COPD cohort",
+   "args": {
+    "groups": [
+     [
+      "asthma"
+     ],
+     [
+      "COPD"
+     ]
+    ],
+    "limit": 5
+   },
    "attributes": {
     "total": 3,
     "terms": [

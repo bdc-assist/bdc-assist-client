@@ -712,6 +712,13 @@
   {
    "tool": "find_studies",
    "label": "asthma + COPD studies",
+   "args": {
+    "concepts": [
+     "asthma",
+     "COPD"
+    ],
+    "limit": 5
+   },
    "attributes": {
     "total": 128,
     "terms": [

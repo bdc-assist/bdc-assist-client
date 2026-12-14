@@ -5,7 +5,7 @@ import { bundles } from '../model/bundle'
 import { lookup, relations } from '../model/query'
 import { isWeak, tierOf } from '../model/evidence'
 import { askedText } from '../model/terms'
-import { edgeId, type KgGraph } from '../model/types'
+import { edgeId, viaOf, type KgGraph } from '../model/types'
 import { bandWidth } from './marks'
 
 /**
@@ -15,7 +15,8 @@ import { bandWidth } from './marks'
  * (termNodes) carries `asked`, the words as its label's second line. Concept → concept
  * edges get the class `relation`, and every edge its predicates joined as `predicate`. A variable →
  * concept edge whose evidence is weaker than tier 1 gets `tier2` (or `tier3`, for 3 and weaker).
- * A study not about a concept it has variables on gets one more edge (see notAboutElements).
+ * A study's link to a concept by its title only gets `title-match`. A study not about a concept it
+ * has variables on gets one more edge (see notAboutElements).
  *
  * `bundled`: no variables; instead one edge per concept and study (class `bundle`,
  * id "bundle:concept->study", data `concept`, `study`, its drawn `variables`, `count`
@@ -63,7 +64,9 @@ function plainElements(graph: KgGraph): ElementDefinition[] {
       // variable → concept: a weaker match than tier 1 (Dug's evidence) gets `tier2` or `tier3`
       const tier = type.get(e.source) === 'variable' && type.get(e.target) === 'concept' ? tierOf(e) : undefined
       const weak = isWeak(tier) ? `tier${Math.min(3, tier!)}` : undefined
-      const classes = [relation && 'relation', weak].filter(Boolean).join(' ')
+      // study → concept by its title only (drawn with titleMatches: see withoutExtras)
+      const title = type.get(e.source) === 'study' && !!e.statements?.every((s) => viaOf(s) === 'title_match')
+      const classes = [relation && 'relation', weak, title && 'title-match'].filter(Boolean).join(' ')
       return {
         group: 'edges' as const,
         data: { id: edgeId(e.source, e.target), source: e.source, target: e.target, predicate: e.predicates?.join(' / ') },

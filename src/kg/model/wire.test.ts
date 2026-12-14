@@ -11,10 +11,6 @@ describe('fromKgList', () => {
     const pairs = Object.keys(current).map((tool): [KgWireEntry[], KgGraph] => [currentKg[tool], current[tool]])
     for (const [wire, b] of pairs) {
       const g = fromKgList(wire)
-      if (b === null) {
-        expect(g).toBeNull() // a title match only: nothing to draw (yet)
-        continue
-      }
       if (!g) throw new Error('no graph')
       expect(['concept', 'variable', 'study'].map((t) => count(g, t))).toEqual(
         ['concept', 'variable', 'study'].map((t) => count(b, t)),
@@ -67,7 +63,7 @@ describe('fromKgList', () => {
     const g = fromKgList([...studiesKg, ...mf4Kg])!
     expect(g.calls).toEqual([
       expect.objectContaining({ tool: 'find_studies', label: 'asthma studies', attributes: expect.objectContaining({ total: 99 }) }),
-      { tool: 'get_variable', label: 'MF4 variable' },
+      { tool: 'get_variable', label: 'MF4 variable', args: { variable_id: 'phv00000479' } },
     ])
     const exam = g.edges.find((e) => e.target === 'UMLS:C4321457')!
     expect(exam.statements).toEqual([{ attributes: expect.objectContaining({ via: 'mentions', confidence_tier: 2 }) }])
@@ -103,11 +99,18 @@ describe('fromKgList', () => {
     expect(g.nodes.find((n) => n.id === 's')?.attributes).toEqual({ n_variables: 3, link: 'L' })
   })
 
-  it('is null for no list, an empty list, or graphs without edges', () => {
+  it('is null for no list, an empty list, or graphs without nodes', () => {
     expect(fromKgList(undefined)).toBeNull()
     expect(fromKgList({})).toBeNull()
     expect(fromKgList([])).toBeNull()
-    expect(fromKgList([{ tool: 't', nodes: [{ id: 'a' }], edges: [] }])).toBeNull()
+    expect(fromKgList([{ tool: 't', nodes: [], edges: [] }])).toBeNull()
+  })
+
+  it('keeps a graph without edges (real title match: no concept for "asthma COPD", TRIM by its title)', () => {
+    const g = fromKgList(currentKg.find_studies_title)!
+    expect(g.nodes.map((n) => [n.id, n.attributes?.title_match])).toEqual([['phs004732.v1.p1', true]])
+    expect(g.edges).toEqual([])
+    expect(g.calls?.[0].args).toEqual({ query: 'asthma COPD', limit: 5 })
   })
 })
 

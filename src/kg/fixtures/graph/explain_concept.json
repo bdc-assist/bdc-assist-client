@@ -939,6 +939,10 @@
   {
    "tool": "explain_concept",
    "label": "asthma related concepts",
+   "args": {
+    "concept_id": "MONDO:0004979",
+    "per_predicate": 3
+   },
    "attributes": {
     "relationships": [
      {

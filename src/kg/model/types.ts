@@ -43,11 +43,17 @@ export type KgEdge = { source: string; target: string; predicates?: string[]; st
 /** An edge's id, as the views and highlighting (Connections) use it: "source->target". */
 export const edgeId = (source: string, target: string) => `${source}->${target}`
 
-/** A tool call that made the graph: its tool, its label, its graph attributes (Dug's total, terms, warnings, …). */
-export type KgCall = { tool: string; label: string; attributes?: KgAttributes }
+/** A tool call that made the graph: its tool, its label, its arguments (e.g. the `query` asked), its
+ * graph attributes (Dug's total, terms, warnings, …). */
+export type KgCall = { tool: string; label: string; args?: KgAttributes; attributes?: KgAttributes }
 
-/** `calls`: the calls it was made from (fromKgList), carried through every model function. */
-export type KgGraph = { nodes: KgNode[]; edges: KgEdge[]; calls?: KgCall[] }
+/** A study found only by its title (no variables on what was asked): the concepts the words
+ * resolved to (none when they resolved to none). */
+export type KgTitleMatch = { study: KgNode; concepts: string[] }
+
+/** `calls`: the calls it was made from (fromKgList), carried through every model function.
+ * `titleOnly`: after withoutExtras, the studies found by their title only, drawn or not. */
+export type KgGraph = { nodes: KgNode[]; edges: KgEdge[]; calls?: KgCall[]; titleOnly?: KgTitleMatch[] }
 
 /** Dug says the statement does NOT hold. */
 export const isNegated = (s: KgStatement) => s.attributes?.negated === true

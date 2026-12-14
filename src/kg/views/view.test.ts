@@ -21,5 +21,7 @@ describe('viewChoices', () => {
     for (const tool of ['find_studies', 'find_cohort', 'find_variables', 'get_variable'])
       expect([tool, viewChoices(current[tool]).views]).toEqual([tool, every])
     expect(viewChoices(current.explain_concept).views).toEqual({ ...every, flow: 'Needs studies' })
+    // studies found by their title only: no bands to draw
+    expect(viewChoices(current.find_studies_title).views).toEqual({ ...every, flow: 'Needs variables on concepts' })
   })
 })

@@ -854,6 +854,10 @@
   {
    "tool": "find_studies",
    "label": "asthma studies",
+   "args": {
+    "query": "asthma",
+    "limit": 5
+   },
    "attributes": {
     "total": 99,
     "terms": [

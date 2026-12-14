@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { sharedOnly } from './bridges'
 import { baseId, collapseVersions } from './collapse'
-import { drawnGraph } from './drawn'
+import { studyAbout } from './about'
+import { drawnGraph, withoutExtras } from './drawn'
 import { groupSynonyms } from './group'
 import { termNodes } from './terms'
 import { bmiKg, MIXED, ROMICAT, unseeded } from '../test-fixtures'
@@ -26,7 +27,7 @@ describe('drawnGraph', () => {
 
   it('reduces to what the seeds share, after merging (real asthma studies + asthma/COPD cohort)', () => {
     const drawn = drawnGraph(MIXED, { sharedOnly: true })
-    expect(drawn).toEqual(sharedOnly(groupSynonyms(termNodes(collapseVersions(MIXED)))))
+    expect(drawn).toEqual(sharedOnly(groupSynonyms(termNodes(collapseVersions(withoutExtras(studyAbout(MIXED)))))))
     expect(drawn.nodes.some((n) => n.id === baseId(ROMICAT))).toBe(true) // merged and shared
   })
 })
