@@ -11,6 +11,7 @@ import {
 import {
   bridges,
   drawnGraph,
+  dugTotal,
   viewChoices,
   withoutExtras,
   type KgFocus,
@@ -36,13 +37,18 @@ import { GraphBody } from './graph-body'
 
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-// counts what the views draw: grouped (versions and synonyms merged) or not
+// counts what the views draw: grouped (versions and synonyms merged) or not; "5 of 99
+// studies" where the graph is one call that says how many Dug found in all
 function summary(g: KgGraph) {
-  const count = (t: KgNode['type']) => g.nodes.filter((n) => n.type === t).length
+  const total = dugTotal(g)
+  const count = (t: KgNode['type'], one: string, many: string) => {
+    const n = g.nodes.filter((n) => n.type === t).length
+    return total?.type === t && total.total > n ? `${n} of ${counted(total.total, one, many)}` : counted(n, one, many)
+  }
   return [
-    counted(count('concept'), 'concept', 'concepts'),
-    counted(count('variable'), 'variable', 'variables'),
-    counted(count('study'), 'study', 'studies'),
+    count('concept', 'concept', 'concepts'),
+    count('variable', 'variable', 'variables'),
+    count('study', 'study', 'studies'),
   ].join(' · ')
 }
 

@@ -2,7 +2,8 @@ import { sankey, sankeyLinkHorizontal, type SankeyLink, type SankeyNode } from '
 
 import { bridges } from '../model/bridges'
 import { bundles } from '../model/bundle'
-import { AMOUNTS, haloOf, HALO_PAD, KG_CSS } from './marks'
+import { variablesShown } from '../model/counts'
+import { AMOUNTS, bandWidth, haloOf, HALO_PAD, KG_CSS } from './marks'
 import { rasterize } from './raster'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
 import { carryFocus, focusConnections, isPair, sameFocus, type KgFocus } from '../model/focus'
@@ -10,17 +11,17 @@ import type { KgGraph, KgNode } from '../model/types'
 import type { KgView, KgViewOptions } from './view'
 
 export type FlowNode = { id: string; node: KgNode } // a concept or a study
-export type FlowLink = { source: string; target: string; variables: string[] } // concept → study
+export type FlowLink = { source: string; target: string; variables: string[]; count: number } // concept → study
 export type FlowData = { nodes: FlowNode[]; links: FlowLink[] }
 
 /**
  * The graph as flows from concepts to studies: one link per concept and study,
- * carrying the study's variables on that concept (its width). A variable on two
- * concepts counts in both. Only studies with variables appear; concepts and links
+ * carrying the study's drawn variables on that concept and how many it has (`count`,
+ * Bundle's: its width). A variable on two concepts counts in both. Only studies with variables appear; concepts and links
  * keep graph order.
  */
 export function flowData(graph: KgGraph): FlowData {
-  const links = bundles(graph).map((b) => ({ source: b.concept, target: b.study, variables: b.variables }))
+  const links = bundles(graph).map((b) => ({ source: b.concept, target: b.study, variables: b.variables, count: b.count }))
   const used = new Set(links.flatMap((l) => [l.source, l.target]))
   const nodes: FlowNode[] = graph.nodes.filter((n) => used.has(n.id)).map((n) => ({ id: n.id, node: n }))
   return { nodes, links }
@@ -42,7 +43,8 @@ const RING = 3 // the focus's ring: this far outside its bar
 /**
  * Draw `graph` into `container` (which needs a size) as a Sankey diagram: concepts
  * on the left, studies on the right, each concept → study band as wide as the
- * study's variables on that concept (layout by d3-sankey, drawn as plain SVG).
+ * study's variables on that concept, on bandWidth's log scale, as node-link's bundles
+ * (layout by d3-sankey, drawn as plain SVG).
  * Clicking a concept or study focuses it, a band its concept × study pair; what the
  * focus connects stays, the rest fades (see focusConnections); clicking the
  * background clears it. Same interface as mountGraph, so a host can switch between
@@ -96,8 +98,14 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
       ])
     const { nodes, links } = layout({
       nodes: data.nodes.map((n) => ({ ...n })),
-      links: data.links.map((l) => ({ ...l, value: l.variables.length })),
+      links: data.links.map((l) => ({ ...l, value: bandWidth(l.count) })),
     })
+    // a bar's variables: its bands' counts and drawn variables, added up (bar heights are on
+    // the log scale, so they can't be read back as counts)
+    const totals = (id: string): [number, number] =>
+      data.links
+        .filter((l) => l.source === id || l.target === id)
+        .reduce<[number, number]>(([c, v], l) => [c + l.count, v + l.variables.length], [0, 0])
     const path = sankeyLinkHorizontal()
     const g = (cls: string) => {
       const el = svg.appendChild(document.createElementNS(SVG, 'g'))
@@ -111,7 +119,7 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
       el.setAttribute('d', path(l) ?? '')
       Object.assign(el.dataset, { concept: s.id, study: t.id })
       Object.assign(el.style, { fill: 'none', stroke: KG_CSS.band, strokeOpacity: String(AMOUNTS.flowBand), strokeWidth: String(Math.max(1, l.width ?? 1)), cursor: 'pointer' })
-      title(el, `${s.node.label} → ${t.node.label}: ${l.value} variable${l.value === 1 ? '' : 's'}`)
+      title(el, `${s.node.label} → ${t.node.label}: ${variablesShown(l.count, l.variables.length)}`)
     }
     const boxes = g('kg-flow-nodes')
     const halo = haloOf(container)
@@ -160,7 +168,7 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
         })
         item.insertBefore(marker, text)
       }
-      title(item, `${n.node.label} (${n.value} variable${n.value === 1 ? '' : 's'})`)
+      title(item, `${n.node.label} (${variablesShown(...totals(n.id))})`)
     }
     highlight()
   }

@@ -1,3 +1,4 @@
+import { dugCounts, pairCount } from './counts'
 import { lookup } from './query'
 import { type KgGraph, type KgNode } from './types'
 
@@ -9,6 +10,7 @@ export type ListVariable = {
 export type ListConceptGroup = {
   concept: KgNode | null // null: variables on no concept
   variables: ListVariable[] // the study's variables on it (a concept × study pair), by label, then id
+  count: number // how many it has: Dug's count where it gives one (see dugCounts), else as many as are listed
 }
 
 export type ListStudy = {
@@ -28,6 +30,7 @@ export type ListStudy = {
  */
 export function studyList(graph: KgGraph): ListStudy[] {
   const { byId, studyOf, conceptsOf: conceptIdsOf } = lookup(graph)
+  const dug = dugCounts(graph)
   const conceptOrder = new Map(graph.nodes.filter((n) => n.type === 'concept').map((n, i) => [n.id, i]))
   const conceptsOf = (id: string) => (conceptIdsOf.get(id) ?? []).map((c) => byId.get(c)!)
   const inOrder = (cs: KgNode[]) => [...new Set(cs)].sort((a, b) => conceptOrder.get(a.id)! - conceptOrder.get(b.id)!)
@@ -50,12 +53,12 @@ export function studyList(graph: KgGraph): ListStudy[] {
     .map(([id, variables]) => {
       const sorted = variables.sort(byLabel)
       const concepts = inOrder(variables.flatMap((v) => v.concepts))
-      const byConcept: ListConceptGroup[] = concepts.map((c) => ({
-        concept: c,
-        variables: sorted.filter((v) => v.concepts.includes(c)),
-      }))
+      const byConcept: ListConceptGroup[] = concepts.map((c) => {
+        const vs = sorted.filter((v) => v.concepts.includes(c))
+        return { concept: c, variables: vs, count: pairCount(dug(c.id, id), vs.length) }
+      })
       const loose = sorted.filter((v) => !v.concepts.length)
-      if (loose.length) byConcept.push({ concept: null, variables: loose })
+      if (loose.length) byConcept.push({ concept: null, variables: loose, count: loose.length })
       return { study: byId.get(id)!, concepts, variables: sorted, byConcept }
     })
     .sort((a, b) => covered(b.concepts) - covered(a.concepts) || a.study.label.localeCompare(b.study.label))

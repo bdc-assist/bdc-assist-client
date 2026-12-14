@@ -72,6 +72,6 @@ describe('flowData', () => {
       ],
     })
     expect(nodes.map((n) => n.id)).toEqual(['C', 'S'])
-    expect(links).toEqual([{ source: 'C', target: 'S', variables: ['v'] }])
+    expect(links).toEqual([{ source: 'C', target: 'S', variables: ['v'], count: 1 }])
   })
 })

@@ -33,7 +33,7 @@ describe('bundles', () => {
       ],
     })
     expect(all).toEqual([
-      { concept: 'C', study: 'S', variables: ['v', 'w'] },
+      { concept: 'C', study: 'S', variables: ['v', 'w'], count: 2 },
     ])
   })
 })

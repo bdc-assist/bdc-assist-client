@@ -3,6 +3,7 @@ import type { ElementDefinition } from 'cytoscape'
 import { bundles } from '../model/bundle'
 import { lookup, relations } from '../model/query'
 import { edgeId, type KgGraph } from '../model/types'
+import { bandWidth } from './marks'
 
 /**
  * Cytoscape elements for a graph. Each node's data carries `order`, the key the
@@ -11,14 +12,12 @@ import { edgeId, type KgGraph } from '../model/types'
  * edges get the class `relation`, and every edge its predicates joined as `predicate`.
  *
  * `bundled`: no variables; instead one edge per concept and study (class `bundle`,
- * id "bundle:concept->study", data `concept`, `study`, its `variables` and their `count`).
- * A bundle's `weight` is its count over the largest (0..1): its width, in proportion; when
- * every bundle has the same count, there's nothing to compare, so they're all EVEN_WEIGHT
- * (not all the widest). `range` defaults to the graph's own (bundleRange); pass another
- * graph's to keep widths when a filter hides some.
+ * id "bundle:concept->study", data `concept`, `study`, its drawn `variables`, `count`
+ * (how many it has: Bundle's) and `width` (bandWidth(count), px: one scale for every graph,
+ * so a filter hiding some leaves the rest as they were).
  */
-export function toElements(graph: KgGraph, bundled = false, range?: BundleRange): ElementDefinition[] {
-  if (bundled) return bundledElements(graph, range ?? bundleRange(graph))
+export function toElements(graph: KgGraph, bundled = false): ElementDefinition[] {
+  if (bundled) return bundledElements(graph)
   const { studyOf } = lookup(graph)
   const related = new Set(relations(graph))
   const order = (id: string, type: string) => (type === 'variable' ? `${studyOf.get(id) ?? ''} ${id}` : id)
@@ -45,24 +44,7 @@ export function toElements(graph: KgGraph, bundled = false, range?: BundleRange)
   ]
 }
 
-/** Bundles' weight when they all have the same count: the middle of the widths. */
-export const EVEN_WEIGHT = 0.5
-
-/** The fewest and most variables in one bundle (concept × study); 0 and 0 without variables. */
-export type BundleRange = { smallest: number; largest: number }
-
-/** `graph`'s BundleRange. */
-export function bundleRange(graph: KgGraph): BundleRange {
-  const counts = bundles(graph).map((b) => b.variables.length)
-  // a loop, not Math.min(...counts): spreading a very long list overflows the stack
-  let [smallest, largest] = [Infinity, 0]
-  for (const c of counts) [smallest, largest] = [Math.min(smallest, c), Math.max(largest, c)]
-  return { smallest: counts.length ? smallest : 0, largest }
-}
-
-function bundledElements(graph: KgGraph, { smallest, largest }: BundleRange): ElementDefinition[] {
-  const weight = (count: number) =>
-    largest <= 0 ? 1 : smallest === largest ? EVEN_WEIGHT : Math.min(1, count / largest)
+function bundledElements(graph: KgGraph): ElementDefinition[] {
   const all = bundles(graph)
   const variables = new Set(graph.nodes.filter((n) => n.type === 'variable').map((n) => n.id))
   const rest: KgGraph = {
@@ -80,8 +62,8 @@ function bundledElements(graph: KgGraph, { smallest, largest }: BundleRange): El
         concept: b.concept,
         study: b.study,
         variables: b.variables,
-        count: b.variables.length,
-        weight: weight(b.variables.length),
+        count: b.count,
+        width: bandWidth(b.count),
       },
       classes: 'bundle',
     })),

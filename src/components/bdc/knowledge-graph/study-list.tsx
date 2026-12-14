@@ -146,7 +146,7 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
           </div>
           {!folded.has(study.id) && (
             <ul className="pl-6">
-              {byConcept.map(({ concept, variables: vs }) => (
+              {byConcept.map(({ concept, variables: vs, count }) => (
                 <li key={concept?.id ?? '(no concept)'}>
                   <div className="flex">
                     {concept ? (
@@ -156,7 +156,9 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
                         isPairOf(concept.id, study.id),
                         // a pair row: lit only when both its concept and its study are
                         dimmed(concept.id) || dimmed(study.id),
-                        <span className="text-muted-foreground shrink-0">· {vs.length}</span>,
+                        <span className="text-muted-foreground shrink-0">
+                          · {vs.length < count ? `${vs.length} of ${count}` : vs.length}
+                        </span>,
                         { title: `What this study has on ${concept.label}` },
                       )
                     ) : (

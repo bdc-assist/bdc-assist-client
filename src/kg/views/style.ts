@@ -1,13 +1,9 @@
 import type { EdgeSingular, StylesheetJson } from 'cytoscape'
 
-import { AMOUNTS, HALO_PAD, resolvedColors } from './marks'
+import { AMOUNTS, BAND_WIDTH, HALO_PAD, resolvedColors } from './marks'
 
-// node sizes (px across): a bundle's width is scaled from them
+// node sizes (px across)
 const SIZE = { concept: 24, study: 16, variable: 12 } as const
-// a bundle (toElements' `weight`, 0..1): in proportion to its variables, the graph's largest at
-// 1.5 × a study's radius (when all have the same count, half that) (bundles end at studies, the smaller of their two nodes); never below
-// `min`, so a thin one is still visible, clickable, and wider than a plain edge
-const BUNDLE_WIDTH = { min: 1.5, max: (SIZE.study / 2) * 1.5 } as const
 
 /** mountGraph's Cytoscape style, with the --kg-* colours read from `el` (see marks.ts).
  * Exported for pages that draw toElements' elements their own way (e.g.
@@ -59,11 +55,11 @@ export function styleFor(el: HTMLElement): StylesheetJson {
     },
     {
       // a concept's variables in one study: --kg-band (a summary of variables, as
-      // Flow's bands), as wide as there are, in proportion, as Flow's bands
+      // Flow's bands), as wide as it has variables (toElements' `width`: bandWidth)
       selector: 'edge.bundle',
       style: {
         'line-color': c.band,
-        width: (e: EdgeSingular) => Math.max(BUNDLE_WIDTH.min, BUNDLE_WIDTH.max * ((e.data('weight') as number) ?? 1)),
+        width: (e: EdgeSingular) => (e.data('width') as number | undefined) ?? BAND_WIDTH.min,
       },
     },
     {

@@ -91,7 +91,7 @@ import { pairVariables } from '/src/kg/model/focus.ts'
 import studies from '/src/kg/fixtures/kg/find_studies.json'
 
 const ASTHMA = 'MONDO:0004979'
-const STYLE_MAX = 12 // style.ts: a bundle is max(1.5, 12 × weight) wide
+// style.ts: a bundle is data('width') px wide (bandWidth)
 const fixedLog = (c) => 1.5 + 10.5 * Math.min(1, Math.log10(Math.max(1, c)) / 3) // A3
 
 // Dug's, from the raw capture; keys without the release (the app collapses them)
@@ -134,14 +134,14 @@ function mount(container, g, { note, marks, details }) {
   const view = mountGraph(cyEl, g, { layout: 'force', variables: showVariables, onFocus: show })
   views.push(view)
   const cy = cyEl._cyreg.cy // the instance mountGraph made (Cytoscape keeps it on the container)
-  for (const e of cy.edges('.bundle')) e.data('weight', fixedLog(N[base(e.data('study'))] ?? e.data('count')) / STYLE_MAX)
+  for (const e of cy.edges('.bundle')) e.data('width', fixedLog(N[base(e.data('study'))] ?? e.data('count')))
   marks?.(cy)
   return view
 }
 
 // a bundle's px width, and the arrow-scale that makes an arrow shape `d` px across on it (Cytoscape sizes
 // arrows max((width × 13.37)^0.9, 29) × scale, and a circle is 0.3 of that across)
-const bandPx = (e) => Math.max(1.5, STYLE_MAX * e.data('weight'))
+const bandPx = (e) => e.data('width')
 const RING = 10 // j's ring, px across: fixed, smaller than every node (SIZE in style.ts: 24, 16, 12)
 const arrowScale = (e, d) => d / (0.3 * Math.max(Math.pow(bandPx(e) * 13.37, 0.9), 29))
 
@@ -150,7 +150,7 @@ const ABOUT_OPTIONS = [
   { title: 'b. Dot at the study end', text: 'A small dot where the link meets the study: "the study\'s description mentions this concept".',
     marks: (cy) => {
       cy.style().selector('edge.bundle.about').style({ 'target-arrow-shape': 'circle', 'target-arrow-color': '#0a0a0a',
-        'arrow-scale': (e) => 7 / Math.max(1.5, STYLE_MAX * e.data('weight')) }).update()
+        'arrow-scale': (e) => 7 / e.data('width') }).update()
     } },
   { title: 'c. Separate description link', text: 'A thin dashed curve from the concept to each study about it (D4 as planned): beside the bundle, or alone when variables are drawn.',
     marks: (cy) => {
@@ -168,7 +168,7 @@ const ABOUT_OPTIONS = [
   { title: 'e. Not-about: hollow band', text: 'The link is an outline in the band colour, empty inside.',
     marks: (cy) => {
       cy.style().selector('edge.bundle.notabout').style({ 'line-color': '#fafafa', 'line-outline-width': 1.5,
-        'line-outline-color': '#5983d6', width: (e) => Math.max(2, STYLE_MAX * e.data('weight') - 3) }).update()
+        'line-outline-color': '#5983d6', width: (e) => Math.max(2, e.data('width') - 3) }).update()
     } },
   { title: 'f. Not-about: grey band', text: 'The link takes the plain edge colour, not the band blue.',
     marks: (cy) => {
@@ -181,7 +181,7 @@ const ABOUT_OPTIONS = [
   { title: 'h. Not-about: tee at the study end', text: 'A short bar across the link where it meets the study.',
     marks: (cy) => {
       cy.style().selector('edge.bundle.notabout').style({ 'target-arrow-shape': 'tee', 'target-arrow-color': '#0a0a0a',
-        'arrow-scale': (e) => 9 / Math.max(1.5, STYLE_MAX * e.data('weight')) }).update()
+        'arrow-scale': (e) => 9 / e.data('width') }).update()
     } },
   { title: 'i. Not-about: study node dashed border', text: 'The mark is on the study, not the link, so it stays when variables are drawn. Unambiguous while a find_studies graph has one term.',
     marks: (cy) => {

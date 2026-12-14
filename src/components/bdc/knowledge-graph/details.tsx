@@ -1,8 +1,10 @@
 import { ExternalLinkIcon } from 'lucide-react'
 
 import {
+  dugCounts,
   isPair,
   nodeLinks,
+  pairCount,
   pairVariables,
   type KgFocus,
   type KgGraph,
@@ -95,6 +97,7 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
  * linking to its dbGaP page. */
 function PairDetails({ concept, study, graph }: { concept: KgNode; study: KgNode; graph: KgGraph }) {
   const variables = pairVariables(graph, concept.id, study.id)
+  const count = pairCount(dugCounts(graph)(concept.id, study.id), variables.length)
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
       <dt className="text-muted-foreground">{TYPE_LABELS[concept.type]}</dt>
@@ -102,6 +105,11 @@ function PairDetails({ concept, study, graph }: { concept: KgNode; study: KgNode
       <dt className="text-muted-foreground">Study</dt>
       <dd className="font-medium">{study.label}</dd>
       <dt className="text-muted-foreground">Variables</dt>
+      <dd>
+        {count} on {concept.label}
+        {count > variables.length && <span className="text-muted-foreground"> · {variables.length} shown</span>}
+      </dd>
+      <dt />
       <dd className="flex max-h-24 flex-wrap gap-x-3 overflow-y-auto font-mono">
         {variables.map((v) => {
           // only a variable's own page; one without a dbGaP accession stays plain text

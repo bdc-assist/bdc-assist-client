@@ -2,7 +2,8 @@ import cytoscape from 'cytoscape'
 
 import { bridges } from '../model/bridges'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
-import { bundleRange, toElements } from './elements'
+import { toElements } from './elements'
+import { variablesShown } from '../model/counts'
 import { carryFocus, focusConnections, isPair, sameFocus, type KgFocus } from '../model/focus'
 import { arrangeForce as settleForce } from './force'
 import { arrangeRadial, type Box } from './radial'
@@ -107,8 +108,8 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
   })
   cy.on('mouseover', 'edge.bundle', (e) => {
     const [s, t] = [e.target.source().data('label'), e.target.target().data('label')]
-    const n = e.target.data('count') as number
-    hover(`${s} — ${n} ${n === 1 ? 'variable' : 'variables'} — ${t}`)
+    const [n, shown] = [e.target.data('count') as number, (e.target.data('variables') as string[]).length]
+    hover(`${s} — ${variablesShown(n, shown)} — ${t}`)
   })
   cy.on('mouseout', 'node, edge.relation, edge.bundle', unhover)
   // a node dragged in Force stays where it was put, also across redraws
@@ -138,14 +139,11 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
   let placed = opts.forcePositions ?? new Map<string, { x: number; y: number }>()
   function draw() {
     drawn = drawnGraph(current, opts)
-    // bundles are as wide as their share of the largest one before Shared only, so the
-    // filter hides some without making the rest wider (or, all even before it, mid-width)
-    const unfiltered = opts.sharedOnly ? drawnGraph(current, { ...opts, sharedOnly: false }) : drawn
     const shared = bridges(drawn)
     bundled = wantBundles()
     cy.batch(() => {
       cy.elements().remove()
-      cy.add(toElements(drawn, bundled, bundled ? bundleRange(unfiltered) : undefined))
+      cy.add(toElements(drawn, bundled))
       // nodes that connect two or more seeds get a halo (`bridge`)
       cy.nodes().forEach((n) => void n.toggleClass('bridge', shared.has(n.id())))
     })

@@ -278,7 +278,7 @@ const INHALER = {
 }
 
 const ASTHMA = 'MONDO:0004979'
-const STYLE_MAX = 12 // style.ts: a bundle is max(1.5, 12 × weight) wide
+// style.ts: a bundle is data('width') px wide (bandWidth)
 const fixedLog = (c) => 1.5 + 10.5 * Math.min(1, Math.log10(Math.max(1, c)) / 3) // A3
 const base = (id) => id.replace(/^dbGaP:/, '').replace(/\.v\d+\.p\d+$/, '')
 const RING = 10
@@ -368,7 +368,7 @@ const TIER_OPTIONS = [
         const [n, n1] = counts(b.data('study'))
         if (n1 >= n) continue
         const [w1, w2] = [fixedLog(n1), fixedLog(n - n1)]
-        b.data('weight', w1 / STYLE_MAX).addClass('split')
+        b.data('width', w1).addClass('split')
         cy.add({ group: 'edges', data: { id: `weak:${b.id()}`, source: b.data('concept'), target: b.data('study'), w: w2,
           dist: -(w1 / 2 + w2 / 2 + 3) }, classes: 'weakstrand' })
         b.data('dist', 0)
@@ -385,7 +385,7 @@ const TIER_OPTIONS = [
       for (const b of cy.edges('.bundle')) { const [n, n1] = counts(b.data('study')); if (n1 < n) b.addClass('weak') }
       cy.style().selector('edge.bundle.weak').style({ 'mid-target-arrow-shape': 'circle', 'mid-target-arrow-fill': 'hollow',
         'mid-target-arrow-color': '#0a0a0a', 'mid-target-arrow-width': 1.5,
-        'arrow-scale': (e) => arrowScale(Math.max(1.5, STYLE_MAX * e.data('weight')), RING) }).update()
+        'arrow-scale': (e) => arrowScale(e.data('width'), RING) }).update()
     } },
   { title: 'd. Score as variable size', text: 'Variables: node size from the score (0 → 6px, 1 → 14px; the app\'s is 12). Bundled: nothing (a bundle has many scores).',
     variables: (cy) => {
@@ -400,7 +400,7 @@ function drawTier() {
     mount(box, graph1, {
       note: o, variables: vars1, details: tierDetails,
       after: (cy) => {
-        for (const b of cy.edges('.bundle')) b.data('weight', fixedLog(counts(b.data('study'))[0]) / STYLE_MAX)
+        for (const b of cy.edges('.bundle')) b.data('width', fixedLog(counts(b.data('study'))[0]))
         if (vars1) o.variables?.(cy)
         else o.bundles?.(cy)
       },
@@ -489,7 +489,7 @@ function drawTerm() {
     mount(box, inhalerGraph(o.label), {
       note: o, variables: vars2, details: termDetails,
       after: (cy) => {
-        for (const b of cy.edges('.bundle')) b.data('weight', fixedLog(b.data('count')) / STYLE_MAX)
+        for (const b of cy.edges('.bundle')) b.data('width', fixedLog(b.data('count')))
         // text links: concept → study or concept → variable, dashed
         for (const e of cy.edges()) if (e.source().id() === TERM && isText(e.target().id())) e.addClass('textlink')
         cy.style().selector('edge.textlink').style({ 'line-style': 'dashed', 'line-color': '#d97706', width: 1.2 }).update()
@@ -578,7 +578,7 @@ function drawTerms() {
     mount(box, byTerm(fromKgList(o.kg), o.terms), {
       note: o, variables: vars2, details: termsDetails(o.terms),
       after: (cy) => {
-        for (const b of cy.edges('.bundle')) b.data('weight', fixedLog(b.data('count')) / STYLE_MAX)
+        for (const b of cy.edges('.bundle')) b.data('width', fixedLog(b.data('count')))
         cy.style().selector('node[?seed]').style({ 'text-wrap': 'wrap' }).update()
       },
     })

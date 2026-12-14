@@ -45,3 +45,4 @@ export { conceptList, studyList, type ListConceptGroup, type ListStudy, type Lis
 export { nodeLinks, NO_VARIABLE_ACCESSION, type KgLink } from './model/links'
 export { bridges } from './model/bridges'
 export { bundles, type Bundle } from './model/bundle'
+export { dugCounts, dugTotal, pairCount, variablesShown } from './model/counts' // Dug's counts, where it gives them

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { bundleRange, EVEN_WEIGHT, toElements } from './elements'
+import { toElements } from './elements'
+import { BAND_WIDTH, bandWidth } from './marks'
 import { ASTHMA, CAMP, STUDIES } from '../test-fixtures'
 import type { KgGraph } from '../model/types'
 
@@ -72,24 +73,22 @@ describe('toElements', () => {
       expect(edges[1].data).toMatchObject({ concept: 'C', study: 'S', variables: ['v', 'w'], count: 2 })
     })
 
-    it('weights bundles in proportion: their variables over the largest bundle', () => {
-      const weight = (es: typeof els, id: string) => es.find((e) => e.data.id === id)?.data.weight
-      expect(bundleRange(graph)).toEqual({ smallest: 1, largest: 2 })
-      expect(weight(els, 'bundle:C->S')).toBe(1) // 2 variables: the largest
-      expect(weight(els, 'bundle:C->T')).toBe(0.5) // 1 variable: half
-      // another graph's range (before a filter): this graph's bundles scale to it
-      expect(weight(toElements(graph, true, { smallest: 1, largest: 8 }), 'bundle:C->S')).toBe(0.25)
+    it('sizes bundles by count on one log scale, the same in every graph', () => {
+      const width = (es: typeof els, id: string) => es.find((e) => e.data.id === id)?.data.width
+      expect(width(els, 'bundle:C->S')).toBe(bandWidth(2))
+      expect(width(els, 'bundle:C->T')).toBe(BAND_WIDTH.min) // 1 variable: the thinnest
     })
 
-    it('draws bundles mid-width when they all have the same count: nothing to compare', () => {
-      const bundleWeights = (es: typeof els) => es.filter((e) => e.classes === 'bundle').map((e) => e.data.weight)
-      const single = toElements({ ...graph, edges: graph.edges.filter((e) => e.source !== 'w') }, true)
-      expect(bundleWeights(single)).toEqual([EVEN_WEIGHT, EVEN_WEIGHT])
-      // real asthma studies: 3 variables each
-      expect(new Set(bundleWeights(toElements(STUDIES, true)))).toEqual(new Set([EVEN_WEIGHT]))
-      // even before a filter, so still even after it
-      expect(bundleWeights(toElements(graph, true, { smallest: 2, largest: 2 }))).toEqual([EVEN_WEIGHT, EVEN_WEIGHT])
-      expect(bundleRange({ nodes: [], edges: [] })).toEqual({ smallest: 0, largest: 0 })
+    it("counts Dug's variables where it gives them (real asthma studies: CAMP has 124, 3 drawn)", () => {
+      const camp = toElements(STUDIES, true).find((e) => e.data.id === `bundle:${ASTHMA}->${CAMP}`)?.data
+      expect(camp).toMatchObject({ count: 124, width: bandWidth(124) })
+      expect(camp?.variables).toHaveLength(3)
     })
+  })
+})
+
+describe('bandWidth', () => {
+  it('is log10 of the count: 1 thinnest, 1000 and more widest', () => {
+    expect([0, 1, 10, 1000, 5000].map(bandWidth)).toEqual([1.5, 1.5, 5, 12, 12])
   })
 })
