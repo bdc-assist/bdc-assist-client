@@ -1,3 +1,4 @@
+import { isAbout } from './about'
 import { dugCounts, pairCount } from './counts'
 import { lookup } from './query'
 import { type KgGraph, type KgNode } from './types'
@@ -11,6 +12,7 @@ export type ListConceptGroup = {
   concept: KgNode | null // null: variables on no concept
   variables: ListVariable[] // the study's variables on it (a concept × study pair), by label, then id
   count: number // how many it has: Dug's count where it gives one (see dugCounts), else as many as are listed
+  about?: boolean // whether the study's description mentions the concept, where Dug says (isAbout)
 }
 
 export type ListStudy = {
@@ -55,7 +57,8 @@ export function studyList(graph: KgGraph): ListStudy[] {
       const concepts = inOrder(variables.flatMap((v) => v.concepts))
       const byConcept: ListConceptGroup[] = concepts.map((c) => {
         const vs = sorted.filter((v) => v.concepts.includes(c))
-        return { concept: c, variables: vs, count: pairCount(dug(c.id, id), vs.length) }
+        const about = isAbout(byId.get(id)!, c)
+        return { concept: c, variables: vs, count: pairCount(dug(c.id, id), vs.length), ...(about !== undefined && { about }) }
       })
       const loose = sorted.filter((v) => !v.concepts.length)
       if (loose.length) byConcept.push({ concept: null, variables: loose, count: loose.length })

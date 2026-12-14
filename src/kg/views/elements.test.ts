@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { toElements } from './elements'
 import { BAND_WIDTH, bandWidth } from './marks'
-import { ASTHMA, CAMP, MF4, STUDIES } from '../test-fixtures'
+import { ASTHMA, CAMP, current, MF4, STUDIES } from '../test-fixtures'
+import { drawnGraph } from '../model/drawn'
 import type { KgGraph } from '../model/types'
 
 describe('toElements', () => {
@@ -105,3 +106,20 @@ describe('tier marks', () => {
     expect(toElements(MF4, true).some((e) => /tier/.test(String(e.classes ?? '')))).toBe(false)
   })
 })
+
+describe('not-about links', () => {
+  // real asthma + COPD: 3 studies with asthma variables whose descriptions mention COPD only
+  const drawn = drawnGraph(current.find_studies_multi)
+  const notAbout = (bundled: boolean) => toElements(drawn, bundled).filter((e) => e.classes === 'not-about')
+
+  it('are drawn beside bundles and with variables alike', () => {
+    expect(notAbout(true)).toHaveLength(3)
+    expect(notAbout(false).map((e) => e.data.id)).toEqual(notAbout(true).map((e) => e.data.id))
+    expect(notAbout(true)[0].data).toMatchObject({ source: ASTHMA })
+  })
+
+  it('are none where every study is about its concepts (real asthma studies)', () => {
+    expect(toElements(drawnGraph(STUDIES), true).some((e) => e.classes === 'not-about')).toBe(false)
+  })
+})
+

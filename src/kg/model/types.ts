@@ -16,6 +16,7 @@ export type KgNode = {
   description?: string // Dug's, verbatim
   grouped?: KgNode[] // after groupSynonyms or termNodes: the concepts merged into this node, first first
   asked?: KgAsked // after termNodes: the words a concept was found by, when they're not its name
+  about?: KgAbout[] // after studyAbout: the concepts a study's description mentions (Dug's study evidence)
   versions?: string[] // after collapseVersions: the versioned ids merged into this node
   attributes?: KgAttributes // Dug's other fields (the first call's value of each)
 }
@@ -23,6 +24,10 @@ export type KgNode = {
 /** The words a call was asked (Dug's resolved `term`) that found a concept, shown under its name;
  * `closest`: no concept has them as a name or synonym, so Dug took the closest match. */
 export type KgAsked = { words: string; closest?: true }
+
+/** A concept a study's description mentions, as Dug's evidence says (see studyAbout): the concept's id
+ * and name, and the evidence (matched_spans, span_fields, lexical_support, confidence_tier, score). */
+export type KgAbout = { concept: string; label: string; evidence: KgAttributes }
 
 /** One thing a call said about a pair, as sent: a predicate (concept → concept), how a match was found
  * (`attributes.via`: mentions, study_mentions, title_match, text_match) and its evidence;

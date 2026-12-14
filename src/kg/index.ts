@@ -14,6 +14,7 @@ export {
 export {
   type KgEdge,
   type KgGraph,
+  type KgAbout,
   type KgAsked,
   type KgNode,
   type KgNodeType,
@@ -46,6 +47,7 @@ export { conceptList, studyList, type ListConceptGroup, type ListStudy, type Lis
 export { nodeLinks, NO_VARIABLE_ACCESSION, type KgLink } from './model/links'
 export { bridges } from './model/bridges'
 export { bundles, type Bundle } from './model/bundle'
+export { aboutText, isAbout, notAbout, studyAbout } from './model/about' // what a study's description mentions
 export {
   evidenceOf,
   evidenceText,

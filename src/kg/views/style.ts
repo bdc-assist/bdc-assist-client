@@ -78,6 +78,25 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       style: { 'line-style': 'dotted', width: 1.5 },
     },
     {
+      // a study with variables on a concept its description doesn't mention (toElements'
+      // not-about): a thin dashed curve beside the bundle, a slash through its middle
+      selector: 'edge.not-about',
+      style: {
+        'curve-style': 'unbundled-bezier',
+        'control-point-distances': [22],
+        'control-point-weights': [0.5],
+        'line-color': c.label, // grey, as labels: follows the theme
+        'line-style': 'dashed',
+        width: 1.2,
+        events: 'no',
+        label: '/',
+        'font-size': 16,
+        'font-weight': 'bold',
+        color: c.selected,
+        'text-rotation': 'autorotate',
+      },
+    },
+    {
       // concept → concept: a light tint of the concept colour (not opacity: that means faded)
       selector: 'edge.relation',
       style: { 'line-color': c.relation, width: 1.5 },

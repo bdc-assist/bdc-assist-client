@@ -2,13 +2,16 @@ import { ExternalLinkIcon } from 'lucide-react'
 import { Fragment } from 'react'
 
 import {
+  aboutText,
   dugCounts,
   evidenceOf,
   evidenceText,
+  isAbout,
   isPair,
   isWeak,
   matchText,
   nodeLinks,
+  notAbout,
   pairCount,
   pairVariables,
   termConcept,
@@ -133,6 +136,7 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
         </>
       )}
       {node.type === 'variable' && <EvidenceRows node={node} graph={graph} />}
+      {node.type === 'study' && <AboutRows study={node} graph={graph} />}
       {standIns.length > 0 && (
         <>
           <dt className="text-muted-foreground">dbGaP</dt>
@@ -168,6 +172,30 @@ function EvidenceRows({ node, graph }: { node: KgNode; graph: KgGraph }) {
   ))
 }
 
+// what a study's description mentions (Dug's study evidence), and the concepts it has variables
+// on that it doesn't (notAbout); nothing where Dug doesn't say (e.g. find_cohort's studies)
+function AboutRows({ study, graph }: { study: KgNode; graph: KgGraph }) {
+  if (!study.about) return null
+  const label = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id
+  const not = notAbout(graph).filter((b) => b.study === study.id)
+  return (
+    <>
+      {study.about.map((a) => (
+        <Fragment key={a.concept}>
+          <dt className="text-muted-foreground">{a.label}</dt>
+          <dd>{aboutText(a)}</dd>
+        </Fragment>
+      ))}
+      {not.length > 0 && (
+        <>
+          <dt className="text-muted-foreground">Not in its description</dt>
+          <dd>{not.map((b) => label(b.concept)).join(', ')}: only its variables mention it</dd>
+        </>
+      )}
+    </>
+  )
+}
+
 function PairDetails({ concept, study, graph }: { concept: KgNode; study: KgNode; graph: KgGraph }) {
   const variables = pairVariables(graph, concept.id, study.id)
   const count = pairCount(dugCounts(graph)(concept.id, study.id), variables.length)
@@ -184,6 +212,18 @@ function PairDetails({ concept, study, graph }: { concept: KgNode; study: KgNode
       <dd className="font-medium">{concept.label}</dd>
       <dt className="text-muted-foreground">Study</dt>
       <dd className="font-medium">{study.label}</dd>
+      {isAbout(study, concept) !== undefined && (
+        <>
+          <dt className="text-muted-foreground">About</dt>
+          <dd>
+            {isAbout(study, concept)
+              ? study.about
+                  ?.filter((a) => a.concept === concept.id || concept.grouped?.some((c) => c.id === a.concept))
+                  .map((a) => <p key={a.concept}>{aboutText(a)}</p>)
+              : `Its description doesn't mention ${concept.label}: only its variables do`}
+          </dd>
+        </>
+      )}
       <dt className="text-muted-foreground">Variables</dt>
       <dd>
         {count} on {concept.label}

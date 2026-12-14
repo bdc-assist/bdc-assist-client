@@ -1,6 +1,7 @@
 import { sankey, sankeyLinkHorizontal, type SankeyLink, type SankeyNode } from 'd3-sankey'
 
 import { bridges } from '../model/bridges'
+import { notAbout } from '../model/about'
 import { bundles } from '../model/bundle'
 import { variablesShown } from '../model/counts'
 import { askedText } from '../model/terms'
@@ -8,11 +9,12 @@ import { AMOUNTS, bandWidth, haloOf, HALO_PAD, KG_CSS } from './marks'
 import { rasterize } from './raster'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
 import { carryFocus, focusConnections, isPair, sameFocus, type KgFocus } from '../model/focus'
-import type { KgGraph, KgNode } from '../model/types'
+import { edgeId, type KgGraph, type KgNode } from '../model/types'
 import type { KgView, KgViewOptions } from './view'
 
 export type FlowNode = { id: string; node: KgNode } // a concept or a study
-export type FlowLink = { source: string; target: string; variables: string[]; count: number } // concept → study
+// concept → study; `notAbout`: the study's description doesn't mention the concept (see notAbout)
+export type FlowLink = { source: string; target: string; variables: string[]; count: number; notAbout?: true }
 export type FlowData = { nodes: FlowNode[]; links: FlowLink[] }
 
 /**
@@ -22,7 +24,14 @@ export type FlowData = { nodes: FlowNode[]; links: FlowLink[] }
  * keep graph order.
  */
 export function flowData(graph: KgGraph): FlowData {
-  const links = bundles(graph).map((b) => ({ source: b.concept, target: b.study, variables: b.variables, count: b.count }))
+  const not = new Set(notAbout(graph).map((b) => edgeId(b.concept, b.study)))
+  const links = bundles(graph).map((b) => ({
+    source: b.concept,
+    target: b.study,
+    variables: b.variables,
+    count: b.count,
+    ...(not.has(edgeId(b.concept, b.study)) && { notAbout: true as const }),
+  }))
   const used = new Set(links.flatMap((l) => [l.source, l.target]))
   const nodes: FlowNode[] = graph.nodes.filter((n) => used.has(n.id)).map((n) => ({ id: n.id, node: n }))
   return { nodes, links }
@@ -121,6 +130,26 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
       Object.assign(el.dataset, { concept: s.id, study: t.id })
       Object.assign(el.style, { fill: 'none', stroke: KG_CSS.band, strokeOpacity: String(AMOUNTS.flowBand), strokeWidth: String(Math.max(1, l.width ?? 1)), cursor: 'pointer' })
       title(el, `${s.node.label} → ${t.node.label}: ${variablesShown(l.count, l.variables.length)}`)
+    }
+    // not about the concept: a thin dashed line along the band's centre, a slash at its middle
+    // (as node-link's not-about link), faded with its band; clicks go to the band
+    const marks = g('kg-flow-not-about')
+    for (const l of (links as SLink[]).filter((l) => l.notAbout)) {
+      const [s, t] = [l.source as SNode, l.target as SNode]
+      const [x0, x1, y0, y1] = [s.x1 ?? 0, t.x0 ?? 0, l.y0 ?? 0, l.y1 ?? 0]
+      const line = marks.appendChild(document.createElementNS(SVG, 'path'))
+      line.setAttribute('d', path(l) ?? '')
+      Object.assign(line.dataset, { concept: s.id, study: t.id })
+      Object.assign(line.style, { fill: 'none', stroke: KG_CSS.label, strokeWidth: '1.2', strokeDasharray: '4 3', pointerEvents: 'none' })
+      // the curve's slope at its middle: the slash crosses it there on the slant
+      const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2]
+      const angle = (Math.atan2(1.5 * (y1 - y0), 0.75 * (x1 - x0)) * 180) / Math.PI
+      const slash = marks.appendChild(document.createElementNS(SVG, 'text'))
+      Object.assign(slash.dataset, { concept: s.id, study: t.id })
+      for (const [k, v] of Object.entries({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: `rotate(${angle} ${x} ${y})` }))
+        slash.setAttribute(k, String(v))
+      Object.assign(slash.style, { fill: KG_CSS.selected, fontSize: '16px', fontWeight: '700', pointerEvents: 'none' })
+      slash.textContent = '/'
     }
     const boxes = g('kg-flow-nodes')
     const halo = haloOf(container)

@@ -1,5 +1,6 @@
 import type { ElementDefinition } from 'cytoscape'
 
+import { notAbout } from '../model/about'
 import { bundles } from '../model/bundle'
 import { lookup, relations } from '../model/query'
 import { isWeak, tierOf } from '../model/evidence'
@@ -14,6 +15,7 @@ import { bandWidth } from './marks'
  * (termNodes) carries `asked`, the words as its label's second line. Concept → concept
  * edges get the class `relation`, and every edge its predicates joined as `predicate`. A variable →
  * concept edge whose evidence is weaker than tier 1 gets `tier2` (or `tier3`, for 3 and weaker).
+ * A study not about a concept it has variables on gets one more edge (see notAboutElements).
  *
  * `bundled`: no variables; instead one edge per concept and study (class `bundle`,
  * id "bundle:concept->study", data `concept`, `study`, its drawn `variables`, `count`
@@ -21,7 +23,24 @@ import { bandWidth } from './marks'
  * so a filter hiding some leaves the rest as they were).
  */
 export function toElements(graph: KgGraph, bundled = false): ElementDefinition[] {
-  if (bundled) return bundledElements(graph)
+  if (bundled) return [...bundledElements(graph), ...notAboutElements(graph)]
+  return [...plainElements(graph), ...notAboutElements(graph)]
+}
+
+/**
+ * A study with variables on a concept its description doesn't mention (notAbout): its own
+ * edge from the concept, beside any bundle (class `not-about`, id "not-about:concept->study"),
+ * drawn whether variables are or not.
+ */
+function notAboutElements(graph: KgGraph): ElementDefinition[] {
+  return notAbout(graph).map((b) => ({
+    group: 'edges' as const,
+    data: { id: `not-about:${edgeId(b.concept, b.study)}`, source: b.concept, target: b.study },
+    classes: 'not-about',
+  }))
+}
+
+function plainElements(graph: KgGraph): ElementDefinition[] {
   const { studyOf, type } = lookup(graph)
   const related = new Set(relations(graph))
   const order = (id: string, type: string) => (type === 'variable' ? `${studyOf.get(id) ?? ''} ${id}` : id)
@@ -62,7 +81,7 @@ function bundledElements(graph: KgGraph): ElementDefinition[] {
     edges: graph.edges.filter((e) => !variables.has(e.source) && !variables.has(e.target)),
   }
   return [
-    ...toElements(rest),
+    ...plainElements(rest),
     ...all.map((b) => ({
       group: 'edges' as const,
       data: {

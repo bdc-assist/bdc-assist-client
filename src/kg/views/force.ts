@@ -66,7 +66,8 @@ export function arrangeForce(cy: Core) {
   for (const piece of pieces) {
     // in graph order, not the order components() walks it: the result depends on it
     const nodes: NodeCollection = cy.nodes().filter((n) => piece.has(n))
-    const links: EdgeCollection = cy.edges().filter((e) => piece.has(e))
+    // a not-about link (toElements) adds nothing to pull on: its ends are linked already
+    const links: EdgeCollection = cy.edges().filter((e) => piece.has(e) && !e.hasClass('not-about'))
     const settled = settle(
       nodes.map((n) => ({ id: n.id(), ...n.position() })),
       links.map((e) => ({ source: e.source().id(), target: e.target().id() })),

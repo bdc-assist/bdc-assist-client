@@ -157,7 +157,7 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
 
   // everything not connected to the focus gets `faded`; null clears it. Worked out on
   // the whole graph (variables included); a bundle stays when its two ends and some
-  // of its variables do
+  // of its variables do, a not-about link when its two ends do
   function highlight(focus: KgFocus | null) {
     const c = focus ? focusConnections(drawn, focus) : null
     cy.batch(() => {
@@ -171,7 +171,9 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
           ? c.nodes.has(e.data('concept')) &&
             c.nodes.has(e.data('study')) &&
             (e.data('variables') as string[]).some((v) => c.nodes.has(v))
-          : c.edges.has(e.id())
+          : e.hasClass('not-about')
+            ? c.nodes.has(e.data('source')) && c.nodes.has(e.data('target')) // stays with its two ends
+            : c.edges.has(e.id())
         if (!on) e.addClass('faded')
       })
     })

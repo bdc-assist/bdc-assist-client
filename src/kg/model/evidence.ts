@@ -39,17 +39,23 @@ export function evidenceText(e: KgEvidence): string {
   const spans = (e.matched_spans ?? []).map((s) => s.trim()).filter(Boolean)
   const words = spans.length ? and(spans.map((s) => `“${s}”`)) : undefined
   const fields = e.span_fields?.length ? `in its ${and(e.span_fields)}` : undefined
-  const support =
-    e.lexical_support === 'exact' ? 'exact' : e.lexical_support === 'none' ? 'no exact wording' : e.lexical_support
+  const support = supportText(e)
   const match = [words, fields, support && `(${support})`].filter(Boolean).join(' ')
   const lead = isWeak(e.confidence_tier) ? `Weak match${match ? `: ${match}` : ''}` : `Matched${match ? ` ${match}` : ''}`
+  return [lead, ...strength(e)].join(' · ')
+}
+
+/** How exactly the words matched, in words: "exact", "no exact wording", else Dug's word (e.g. "token"). */
+export function supportText(e: KgEvidence): string | undefined {
+  return e.lexical_support === 'none' ? 'no exact wording' : e.lexical_support
+}
+
+/** ["tier 1", "score 0.899"], those Dug gives. */
+export function strength(e: KgEvidence): string[] {
   return [
-    lead,
-    e.confidence_tier !== undefined && `tier ${e.confidence_tier}`,
-    e.score !== undefined && `score ${e.score}`,
+    ...(e.confidence_tier !== undefined ? [`tier ${e.confidence_tier}`] : []),
+    ...(e.score !== undefined ? [`score ${e.score}`] : []),
   ]
-    .filter(Boolean)
-    .join(' · ')
 }
 
 /** A variable's links to concepts with their evidence (graph order), for its details. */
