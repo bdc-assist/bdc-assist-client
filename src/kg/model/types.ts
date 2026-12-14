@@ -51,9 +51,20 @@ export type KgCall = { tool: string; label: string; args?: KgAttributes; attribu
  * resolved to (none when they resolved to none). */
 export type KgTitleMatch = { study: KgNode; concepts: string[] }
 
+/** A variable Dug found by the words of a term in its text (find_variables' text_matches), not by
+ * a concept: its link to the term's concept (`concept`), its study, Dug's `score` and the `words` matched. */
+export type KgTextMatch = { variable: KgNode; concept: string; study?: KgNode; score?: number; words?: string }
+
 /** `calls`: the calls it was made from (fromKgList), carried through every model function.
- * `titleOnly`: after withoutExtras, the studies found by their title only, drawn or not. */
-export type KgGraph = { nodes: KgNode[]; edges: KgEdge[]; calls?: KgCall[]; titleOnly?: KgTitleMatch[] }
+ * `titleOnly`: after withoutExtras, the studies found by their title only, drawn or not.
+ * `textMatches`: after withoutExtras, the variables found by their text (text matches), drawn or not. */
+export type KgGraph = {
+  nodes: KgNode[]
+  edges: KgEdge[]
+  calls?: KgCall[]
+  titleOnly?: KgTitleMatch[]
+  textMatches?: KgTextMatch[]
+}
 
 /** Dug says the statement does NOT hold. */
 export const isNegated = (s: KgStatement) => s.attributes?.negated === true

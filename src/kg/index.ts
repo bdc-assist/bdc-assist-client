@@ -15,6 +15,7 @@ export {
   type KgEdge,
   type KgGraph,
   type KgAbout,
+  type KgTextMatch,
   type KgTitleMatch,
   type KgAsked,
   type KgNode,
@@ -48,7 +49,17 @@ export { conceptList, studyList, type ListConceptGroup, type ListStudy, type Lis
 export { nodeLinks, NO_VARIABLE_ACCESSION, type KgLink } from './model/links'
 export { bridges } from './model/bridges'
 export { bundles, type Bundle } from './model/bundle'
-export { drawnStudy, onlyTitles, titleMatchesOf, titleOnly, titleWords } from './model/titles' // studies found by their title
+export { drawnNode, onlyTitles, titleMatchesOf, titleOnly, titleWords } from './model/titles' // studies found by their title
+export {
+  closestConcept,
+  closestTexts,
+  textLinks,
+  textMatchesOf,
+  textMatchList,
+  textMatchText,
+  textWords,
+  type TextLink,
+} from './model/texts' // variables found by their text, not a concept
 export { aboutText, isAbout, notAbout, studyAbout } from './model/about' // what a study's description mentions
 export {
   evidenceOf,

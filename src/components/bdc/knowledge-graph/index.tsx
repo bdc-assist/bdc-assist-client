@@ -62,6 +62,9 @@ export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart
   const [grouped, setGrouped] = useState(true) // versions and synonyms merged, as the views do by default
   const [variables, setVariables] = useState(false) // each variable, not bundles, as mountGraph does by default
   const [titleMatches, setTitleMatches] = useState(true) // studies found by their title only drawn, not just listed
+  // variables found by their text drawn, not just listed: null until picked, drawn for a closest-match term
+  const [textPicked, setTextMatches] = useState<boolean | null>(null)
+  const textMatches: boolean | 'closest' = textPicked ?? 'closest'
   const [source, setSource] = useState(-1) // which graph: -1 all merged, else parts[source]
   // changes made in the tool view's chat. states[at] is the graph shown, null the answer's own;
   // Undo and Redo move `at`, a new change drops what was undone. Reset to original is a change too (undoable).
@@ -111,6 +114,7 @@ export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart
   const canGroup = all.nodes.length !== plain.nodes.length
   // studies found by their title only, with something else to draw (else they're drawn anyway)
   const canTitle = !!all.titleOnly?.length && !onlyTitles(all)
+  const canText = !!all.textMatches?.length
   const sharedStudies = useMemo(() => {
     const ids = bridges(merged)
     return merged.nodes.filter((n) => n.type === 'study' && ids.has(n.id)).length
@@ -119,18 +123,18 @@ export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart
   const sharedOnly = sharedOnlyWanted && sharedStudies > 0
   // what the list and the details see: what the views draw, with the options they get
   const shown = useMemo(
-    () => drawnGraph(raw, { collapseVersions: grouped, groupSynonyms: grouped, sharedOnly, titleMatches }),
-    [raw, grouped, sharedOnly, titleMatches],
+    () => drawnGraph(raw, { collapseVersions: grouped, groupSynonyms: grouped, sharedOnly, titleMatches, textMatches }),
+    [raw, grouped, sharedOnly, titleMatches, textMatches],
   )
   // for an email of the answer: draw the graph as it's shown here
   useEffect(() => {
     setShownGraph(graph, {
       graph: raw,
       view: choice,
-      options: { collapseVersions: grouped, groupSynonyms: grouped, sharedOnly, variables, titleMatches },
+      options: { collapseVersions: grouped, groupSynonyms: grouped, sharedOnly, variables, titleMatches, textMatches },
       forcePositions,
     })
-  }, [graph, raw, choice, grouped, sharedOnly, variables, titleMatches, forcePositions])
+  }, [graph, raw, choice, grouped, sharedOnly, variables, titleMatches, textMatches, forcePositions])
   // what was asked about, in this graph (all results, or the one call shown)
   const asked = merged.nodes.filter((n) => n.seed).map((n) => n.label)
   // the card's and the tool header's summary line
@@ -146,6 +150,9 @@ export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart
     titleMatches,
     onTitleMatches: setTitleMatches,
     canTitle,
+    textMatches,
+    onTextMatches: setTextMatches,
+    canText,
     sharedOnly,
     onSharedOnly: setSharedOnly,
     canShare: sharedStudies > 0,

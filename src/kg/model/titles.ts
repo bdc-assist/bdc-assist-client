@@ -35,6 +35,6 @@ export function titleMatchesOf(graph: KgGraph, concept: KgNode): KgNode[] {
 export const onlyTitles = (graph: KgGraph) =>
   graph.nodes.length > 0 && graph.nodes.every((n) => n.type === 'study' && n.attributes?.title_match === true)
 
-/** The drawn node for a study id: itself, or the node its releases were merged into. */
-export const drawnStudy = (graph: KgGraph, id: string) =>
+/** The drawn node for an id (a study, a variable): itself, or the node its releases were merged into. */
+export const drawnNode = (graph: KgGraph, id: string) =>
   graph.nodes.find((n) => n.id === id || n.versions?.includes(id))

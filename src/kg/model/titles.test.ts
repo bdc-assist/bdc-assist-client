@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { drawnGraph, withoutExtras } from './drawn'
-import { drawnStudy, onlyTitles, titleMatchesOf, titleOnly, titleWords } from './titles'
+import { drawnNode, onlyTitles, titleMatchesOf, titleOnly, titleWords } from './titles'
 import { toElements } from '../views/elements'
 import { viewChoices } from '../views/view'
 import { ASTHMA, current, STUDIES } from '../test-fixtures'
@@ -24,12 +24,12 @@ describe('title matches', () => {
     expect(g.titleOnly?.map((t) => t.study.id)).toEqual(TITLE_ONLY)
     expect(g.nodes.some((n) => TITLE_ONLY.includes(n.id))).toBe(false)
     expect(titleMatchesOf(g, g.nodes.find((n) => n.id === ASTHMA)!)).toHaveLength(6)
-    expect(drawnStudy(g, TITLE_ONLY[0])).toBeUndefined()
+    expect(drawnNode(g, TITLE_ONLY[0])).toBeUndefined()
   })
 
   it('are drawn by default, linked by their title (class title-match)', () => {
     const g = drawnGraph(STUDIES)
-    for (const id of TITLE_ONLY) expect(drawnStudy(g, id)).toBeDefined()
+    for (const id of TITLE_ONLY) expect(drawnNode(g, id)).toBeDefined()
     const titled = toElements(g, true).filter((e) => e.classes === 'title-match')
     expect(titled).toHaveLength(6)
     expect(titled.every((e) => e.data.target === ASTHMA)).toBe(true)

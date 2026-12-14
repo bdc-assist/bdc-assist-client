@@ -16,6 +16,9 @@ import {
   pairVariables,
   termConcept,
   termsOf,
+  textMatchesOf,
+  textMatchText,
+  textWords,
   titleMatchesOf,
   titleWords,
   tierOf,
@@ -138,6 +141,7 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
         </>
       )}
       {node.type === 'variable' && <EvidenceRows node={node} graph={graph} />}
+      {node.type !== 'concept' && <TextRows node={node} graph={graph} />}
       {node.type === 'study' && <AboutRows study={node} graph={graph} />}
       {node.type === 'study' && node.attributes?.title_match === true && (
         <>
@@ -146,6 +150,7 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
         </>
       )}
       {node.type === 'concept' && <TitleRows concept={node} graph={graph} />}
+      {node.type === 'concept' && <ConceptTextRows concept={node} graph={graph} />}
       {standIns.length > 0 && (
         <>
           <dt className="text-muted-foreground">dbGaP</dt>
@@ -179,6 +184,69 @@ function EvidenceRows({ node, graph }: { node: KgNode; graph: KgGraph }) {
       </dd>
     </Fragment>
   ))
+}
+
+// a node's own id or one merged into it (its releases)
+const isOrMerged = (node: KgNode, id: string) => node.id === id || !!node.versions?.includes(id)
+
+// the concept (as drawn: maybe merged) a text match's term found, by name
+function conceptLabel(graph: KgGraph, id: string) {
+  const drawn = graph.nodes.find((n) => n.id === id || n.grouped?.some((m) => m.id === id))
+  return drawn?.label ?? termConcept(graph, id)?.name ?? id
+}
+
+// a variable found by its text (one row per concept whose term found it), or a study's variables that were
+function TextRows({ node, graph }: { node: KgNode; graph: KgGraph }) {
+  if (node.type === 'variable') {
+    const texts = (graph.textMatches ?? []).filter((t) => isOrMerged(node, t.variable.id))
+    return [...new Map(texts.map((t) => [t.concept, t])).values()].map((t) => (
+      <Fragment key={t.concept}>
+        <dt className="text-muted-foreground">{conceptLabel(graph, t.concept)}</dt>
+        <dd>{textMatchText(t)}</dd>
+      </Fragment>
+    ))
+  }
+  const texts = (graph.textMatches ?? []).filter((t) => t.study && isOrMerged(node, t.study.id))
+  const labels = [...new Set(texts.map((t) => t.variable.label))]
+  if (!labels.length) return null
+  const words = textWords(graph).map((w) => `“${w}”`).join(', ') || 'the words'
+  return (
+    <>
+      <dt className="text-muted-foreground">By text</dt>
+      <dd>
+        {labels.length === 1 ? '1 variable has' : `${labels.length} variables have`} {words} in{' '}
+        {labels.length === 1 ? 'its' : 'their'} text, not linked to a concept:{' '}
+        <span className="font-mono">{labels.join(', ')}</span>
+      </dd>
+    </>
+  )
+}
+
+// the variables found by their text that a concept's term found (drawn or not)
+function ConceptTextRows({ concept, graph }: { concept: KgNode; graph: KgGraph }) {
+  const texts = textMatchesOf(graph, concept)
+  const variables = [...new Map(texts.map((t) => [t.variable.id, t])).values()]
+  if (!variables.length) return null
+  const words = [...new Set(texts.flatMap((t) => (t.words ? [`“${t.words}”`] : [])))].join(', ') || 'the words'
+  return (
+    <>
+      <dt className="text-muted-foreground">By text</dt>
+      <dd>
+        <p>
+          {variables.length} {variables.length === 1 ? 'variable has' : 'variables have'} {words} in{' '}
+          {variables.length === 1 ? 'its' : 'their'} text, not linked to {concept.label}:
+        </p>
+        <ul className="max-h-24 overflow-y-auto">
+          {variables.map((t) => (
+            <li key={t.variable.id} className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-mono">{t.variable.label}</span>
+              {t.study && <span className="text-muted-foreground">{t.study.label}</span>}
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </>
+  )
 }
 
 // the studies found by their title only that a concept's words matched (drawn or not)

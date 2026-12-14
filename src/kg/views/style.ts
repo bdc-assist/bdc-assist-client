@@ -4,6 +4,8 @@ import { AMOUNTS, BAND_WIDTH, HALO_PAD, resolvedColors } from './marks'
 
 // node sizes (px across)
 const SIZE = { concept: 24, study: 16, variable: 12 } as const
+// how far a link beside a bundle curves off it (px): not-about one way, a text match the other
+const BESIDE = 22
 
 /** mountGraph's Cytoscape style, with the --kg-* colours read from `el` (see marks.ts).
  * Exported for pages that draw toElements' elements their own way (e.g.
@@ -83,7 +85,7 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       selector: 'edge.not-about',
       style: {
         'curve-style': 'unbundled-bezier',
-        'control-point-distances': [22],
+        'control-point-distances': [BESIDE],
         'control-point-weights': [0.5],
         'line-color': c.label, // grey, as labels: follows the theme
         'line-style': 'dashed',
@@ -101,6 +103,22 @@ export function styleFor(el: HTMLElement): StylesheetJson {
       // study colour, straight (the not-about link is the curved one)
       selector: 'edge.title-match',
       style: { 'line-color': c.study, 'line-style': 'dashed', width: 1.2 },
+    },
+    {
+      // a variable found by its text, not a concept (toElements' text-match; bundled: to its study): a thin
+      // dashed link in the concept colour, off the term's concept
+      selector: 'edge.text-match',
+      style: { 'line-color': c.concept, 'line-style': 'dashed', width: 1.2 },
+    },
+    {
+      // …beside a bundle on the same pair (bundled): curved off it, the other way from a not-about
+      // link, so bundle, not-about and text match stay apart
+      selector: 'edge.text-match.beside',
+      style: {
+        'curve-style': 'unbundled-bezier',
+        'control-point-distances': [-BESIDE],
+        'control-point-weights': [0.5],
+      },
     },
     {
       // concept → concept: a light tint of the concept colour (not opacity: that means faded)

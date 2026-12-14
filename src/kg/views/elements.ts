@@ -2,7 +2,8 @@ import type { ElementDefinition } from 'cytoscape'
 
 import { notAbout } from '../model/about'
 import { bundles } from '../model/bundle'
-import { lookup, relations } from '../model/query'
+import { isTextMatch, lookup, relations } from '../model/query'
+import { textLinks } from '../model/texts'
 import { isWeak, tierOf } from '../model/evidence'
 import { askedText } from '../model/terms'
 import { edgeId, viaOf, type KgGraph } from '../model/types'
@@ -15,13 +16,16 @@ import { bandWidth } from './marks'
  * (termNodes) carries `asked`, the words as its label's second line. Concept → concept
  * edges get the class `relation`, and every edge its predicates joined as `predicate`. A variable →
  * concept edge whose evidence is weaker than tier 1 gets `tier2` (or `tier3`, for 3 and weaker).
- * A study's link to a concept by its title only gets `title-match`. A study not about a concept it
- * has variables on gets one more edge (see notAboutElements).
+ * A study's link to a concept by its title only gets `title-match`, and a variable's by a text match only
+ * `text-match` (data `words`). A study not about a concept it has variables on gets one more edge (see
+ * notAboutElements).
  *
  * `bundled`: no variables; instead one edge per concept and study (class `bundle`,
  * id "bundle:concept->study", data `concept`, `study`, its drawn `variables`, `count`
  * (how many it has: Bundle's) and `width` (bandWidth(count), px: one scale for every graph,
- * so a filter hiding some leaves the rest as they were).
+ * so a filter hiding some leaves the rest as they were). Text matches aren't in bundles: one edge per
+ * concept and study instead (class `text-match`, id "text:concept->study", data `variables`, `words`), plus
+ * `beside` when the pair has a bundle too (drawn curved off it).
  */
 export function toElements(graph: KgGraph, bundled = false): ElementDefinition[] {
   if (bundled) return [...bundledElements(graph), ...notAboutElements(graph)]
@@ -66,10 +70,19 @@ function plainElements(graph: KgGraph): ElementDefinition[] {
       const weak = isWeak(tier) ? `tier${Math.min(3, tier!)}` : undefined
       // study → concept by its title only (drawn with titleMatches: see withoutExtras)
       const title = type.get(e.source) === 'study' && !!e.statements?.every((s) => viaOf(s) === 'title_match')
-      const classes = [relation && 'relation', weak, title && 'title-match'].filter(Boolean).join(' ')
+      // variable → concept by its text only (drawn with textMatches: see withoutExtras)
+      const text = isTextMatch(e)
+      const words = text ? e.statements?.find((s) => viaOf(s) === 'text_match')?.attributes?.fts_terms : undefined
+      const classes = [relation && 'relation', weak, title && 'title-match', text && 'text-match'].filter(Boolean).join(' ')
       return {
         group: 'edges' as const,
-        data: { id: edgeId(e.source, e.target), source: e.source, target: e.target, predicate: e.predicates?.join(' / ') },
+        data: {
+          id: edgeId(e.source, e.target),
+          source: e.source,
+          target: e.target,
+          predicate: e.predicates?.join(' / '),
+          ...(typeof words === 'string' && { words }),
+        },
         ...(classes && { classes }),
       }
     }),
@@ -78,6 +91,7 @@ function plainElements(graph: KgGraph): ElementDefinition[] {
 
 function bundledElements(graph: KgGraph): ElementDefinition[] {
   const all = bundles(graph)
+  const paired = new Set(all.map((b) => edgeId(b.concept, b.study)))
   const variables = new Set(graph.nodes.filter((n) => n.type === 'variable').map((n) => n.id))
   const rest: KgGraph = {
     nodes: graph.nodes.filter((n) => !variables.has(n.id)),
@@ -98,6 +112,18 @@ function bundledElements(graph: KgGraph): ElementDefinition[] {
         width: bandWidth(b.count),
       },
       classes: 'bundle',
+    })),
+    // text matches: from the term's concept to the study, not in its bundle; `beside` one (curved off it)
+    ...textLinks(graph).map((t) => ({
+      group: 'edges' as const,
+      data: {
+        id: `text:${edgeId(t.concept, t.study)}`,
+        source: t.concept,
+        target: t.study,
+        variables: t.variables,
+        ...(t.words && { words: t.words }),
+      },
+      classes: paired.has(edgeId(t.concept, t.study)) ? 'text-match beside' : 'text-match',
     })),
   ]
 }

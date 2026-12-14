@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { TooltipIconButton } from '@/components/assistant-ui/elements/tooltip-icon-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
+  closestTexts,
   isLayout,
   mountFlow,
   mountGraph,
@@ -22,6 +23,7 @@ import { Legend } from './legend'
 import { SourcePicker, ViewPicker } from './pickers'
 import type { ViewMode } from './shared'
 import { StudyList } from './study-list'
+import { TextMatchList, textNote } from './text-matches'
 import { onlyTitlesLine, TitleMatchList, titleNote } from './title-matches'
 
 /** Legend, graph and the clicked node's details: one mountGraph view. Rendered
@@ -42,6 +44,9 @@ export type GraphBodyProps = {
   titleMatches: boolean // studies found by their title only drawn (see drawnGraph), not just listed
   onTitleMatches: (on: boolean) => void
   canTitle: boolean // there are some, and something else to draw: offer the toggle
+  textMatches: boolean | 'closest' // variables found by their text drawn (see drawnGraph), not just listed
+  onTextMatches: (on: boolean) => void
+  canText: boolean // there are some: offer the toggle
   sharedOnly: boolean
   onSharedOnly: (on: boolean) => void
   canShare: boolean // some study connects two or more seeds: offer the filter
@@ -64,6 +69,9 @@ export function GraphBody(props: GraphBodyProps) {
   const { detailsStrip } = props
   const { focus, onFocus } = props
   const { variables, onVariables, titleMatches, onTitleMatches, canTitle } = props
+  const { textMatches, onTextMatches, canText } = props
+  // 'closest' (not picked yet): ticked when some are drawn that way
+  const textTicked = textMatches === 'closest' ? closestTexts(shown) : textMatches
   const mode: ViewMode = isLayout(choice) ? 'graph' : choice
   const layout = isLayout(choice) ? choice : undefined
   const types = useMemo(() => new Set(shown.nodes.map((n) => n.type)), [shown])
@@ -90,6 +98,7 @@ export function GraphBody(props: GraphBodyProps) {
       groupSynonyms: grouped,
       sharedOnly,
       titleMatches,
+      textMatches,
       zoomGestures,
       variables,
       forcePositions,
@@ -107,7 +116,7 @@ export function GraphBody(props: GraphBodyProps) {
       view.current = null
       clearTimeout(hintTimer.current)
     }
-  }, [raw]) // eslint-disable-line react-hooks/exhaustive-deps -- layout, grouped, sharedOnly, titleMatches, variables: see below
+  }, [raw]) // eslint-disable-line react-hooks/exhaustive-deps -- layout, grouped, sharedOnly, titleMatches, textMatches, variables: see below
 
   // the flow (Sankey): its own view of the same graph, kept mounted like the graph
   useEffect(() => {
@@ -134,6 +143,8 @@ export function GraphBody(props: GraphBodyProps) {
   useEffect(() => view.current?.setOptions({ variables }), [variables])
   // Flow draws no title-only studies (they have no bands): the graph only
   useEffect(() => view.current?.setOptions({ titleMatches }), [titleMatches])
+  // nor text matches (they're kept out of bands)
+  useEffect(() => view.current?.setOptions({ textMatches }), [textMatches])
   // the focus, picked here or in the other copy (card or tool view): every view shows it,
   // also when just mounted (the tool view opening)
   useEffect(() => {
@@ -214,6 +225,19 @@ export function GraphBody(props: GraphBodyProps) {
               </TooltipContent>
             </Tooltip>
           )}
+          {mode === 'graph' && canText && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={textTicked} onChange={(e) => onTextMatches(e.target.checked)} />
+                  Text matches
+                </label>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                Also draw the variables found by the words in their text, not by a concept (always in the List)
+              </TooltipContent>
+            </Tooltip>
+          )}
           {canShare && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -236,6 +260,7 @@ export function GraphBody(props: GraphBodyProps) {
         <div className={`overflow-y-auto border-t ${canvasClass}`}>
           <StudyList graph={shown} focus={focus} onPick={pickFromList} />
           <TitleMatchList graph={shown} focus={focus} onPick={pickFromList} />
+          <TextMatchList graph={shown} focus={focus} onPick={pickFromList} />
         </div>
       )}
       {/* the flow's own box (mountFlow fills it) */}
@@ -245,10 +270,17 @@ export function GraphBody(props: GraphBodyProps) {
           className="h-full w-full"
           aria-label="Knowledge graph as flows from concepts to studies. The List view shows the same as text."
         />
-        {/* title-only studies have no variables, so no bands: said, not drawn */}
-        {!!shown.titleOnly?.length && (
+        {/* title-only studies have no variables, so no bands, and text matches aren't on the concept:
+            said, not drawn */}
+        {(!!shown.titleOnly?.length || !!shown.textMatches?.length) && (
           <p className="text-muted-foreground bg-background/80 absolute bottom-1 left-2 rounded px-1">
-            {titleNote(shown)} (in the List)
+            {[
+              shown.titleOnly?.length && titleNote(shown),
+              shown.textMatches?.length && textNote(shown),
+            ]
+              .filter(Boolean)
+              .join('; ')}{' '}
+            (in the List)
           </p>
         )}
       </div>

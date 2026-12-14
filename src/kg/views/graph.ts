@@ -111,7 +111,15 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
     const [n, shown] = [e.target.data('count') as number, (e.target.data('variables') as string[]).length]
     hover(`${s} — ${variablesShown(n, shown)} — ${t}`)
   })
-  cy.on('mouseout', 'node, edge.relation, edge.bundle', unhover)
+  // a text match: the variable (or, bundled, how many of the study's) found by the words, not the concept
+  cy.on('mouseover', 'edge.text-match', (e) => {
+    const [s, t] = [e.target.source().data('label'), e.target.target().data('label')]
+    const words = e.target.data('words') ? `“${e.target.data('words')}”` : 'the words'
+    const vs = e.target.data('variables') as string[] | undefined
+    const what = vs ? `${vs.length} ${vs.length === 1 ? 'variable has' : 'variables have'} ${words} in ${vs.length === 1 ? 'its' : 'their'} text` : `has ${words} in its text`
+    hover(`${String(s).replace('\n', ' ')} — ${what} — ${String(t).replace('\n', ' ')}`, false)
+  })
+  cy.on('mouseout', 'node, edge.relation, edge.bundle, edge.text-match', unhover)
   // a node dragged in Force stays where it was put, also across redraws
   cy.on('dragfree', 'node', (e) => {
     if (opts.layout === 'force') placed.set(e.target.id(), { ...e.target.position() })
@@ -156,8 +164,8 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
   }
 
   // everything not connected to the focus gets `faded`; null clears it. Worked out on
-  // the whole graph (variables included); a bundle stays when its two ends and some
-  // of its variables do, a not-about link when its two ends do
+  // the whole graph (variables included); a bundle (or a bundled text match) stays when its two ends
+  // and some of its variables do, a not-about link when its two ends do
   function highlight(focus: KgFocus | null) {
     const c = focus ? focusConnections(drawn, focus) : null
     cy.batch(() => {
@@ -167,10 +175,9 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
         if (!c.nodes.has(n.id())) n.addClass('faded')
       })
       cy.edges().forEach((e) => {
-        const on = e.hasClass('bundle')
-          ? c.nodes.has(e.data('concept')) &&
-            c.nodes.has(e.data('study')) &&
-            (e.data('variables') as string[]).some((v) => c.nodes.has(v))
+        const variables = e.data('variables') as string[] | undefined
+        const on = variables
+          ? c.nodes.has(e.data('source')) && c.nodes.has(e.data('target')) && variables.some((v) => c.nodes.has(v))
           : e.hasClass('not-about')
             ? c.nodes.has(e.data('source')) && c.nodes.has(e.data('target')) // stays with its two ends
             : c.edges.has(e.id())

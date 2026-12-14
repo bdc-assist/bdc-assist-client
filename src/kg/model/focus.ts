@@ -46,11 +46,11 @@ export const sameFocus = (a: KgFocus | null, b: KgFocus | null): boolean => {
   return !isPair(b) && a.node === b.node
 }
 
-/** The variables of `study` that are on `concept`, in graph order. */
+/** The variables of `study` that are on `concept` (mention it: not text matches), in graph order. */
 export function pairVariables(graph: KgGraph, concept: string, study: string): KgNode[] {
-  const { targets } = lookup(graph)
-  const on = (id: string, target: string) => targets.get(id)?.includes(target) ?? false
-  return graph.nodes.filter((n) => n.type === 'variable' && on(n.id, concept) && on(n.id, study))
+  const { targets, conceptsOf } = lookup(graph)
+  const on = (id: string) => (conceptsOf.get(id)?.includes(concept) ?? false) && (targets.get(id)?.includes(study) ?? false)
+  return graph.nodes.filter((n) => n.type === 'variable' && on(n.id))
 }
 
 /**

@@ -1,4 +1,4 @@
-import { drawnStudy, focusConnections, isPair, KG_CSS, nodeLinks, titleWords, type KgFocus, type KgGraph } from '@/kg'
+import { drawnNode, focusConnections, isPair, KG_CSS, nodeLinks, titleWords, type KgFocus, type KgGraph } from '@/kg'
 
 import { NodeLabel } from './marks'
 
@@ -37,7 +37,7 @@ export function TitleMatchList({ graph, focus, onPick }: { graph: KgGraph; focus
       </p>
       <ul>
         {titles.map(({ study }) => {
-          const drawn = drawnStudy(graph, study.id)
+          const drawn = drawnNode(graph, study.id)
           const mark = <span className="size-2 shrink-0 self-center rounded-[2px]" style={{ background: KG_CSS.study }} />
           if (drawn) {
             const selected = !!focus && !isPair(focus) && focus.node === drawn.id
