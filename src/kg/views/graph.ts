@@ -110,13 +110,17 @@ export function mountGraph(container: HTMLElement, graph: KgGraph, options: Grap
     const [n, shown] = [e.target.data('count') as number, (e.target.data('variables') as string[]).length]
     hover(`${s} — ${variablesShown(n, shown)} — ${t}`)
   })
-  // a text match: the variable (or, bundled, how many of the study's) found by the words, not the concept
+  // a text match: the variable (or, bundled, how many of the study's) found by the words, not the concept;
+  // off a words node (no concept), the words are the node's, so said once
   cy.on('mouseover', 'edge.text-match', (e) => {
     const [s, t] = [e.target.source().data('label'), e.target.target().data('label')]
     const words = e.target.data('words') ? `“${e.target.data('words')}”` : 'the words'
     const vs = e.target.data('variables') as string[] | undefined
     const what = vs ? `${vs.length} ${vs.length === 1 ? 'variable has' : 'variables have'} ${words} in ${vs.length === 1 ? 'its' : 'their'} text` : `has ${words} in its text`
-    hover(`${String(s).replace('\n', ' ')} — ${what} — ${String(t).replace('\n', ' ')}`, false)
+    const line = (l: unknown) => String(l).replace('\n', ' ')
+    if (e.target.source().data('type') === 'words') hover(`${what}, not linked to a concept — ${line(t)}`, false)
+    else if (e.target.target().data('type') === 'words') hover(`${line(s)} — ${what}, not linked to a concept`, false)
+    else hover(`${line(s)} — ${what} — ${line(t)}`, false)
   })
   cy.on('mouseout', 'node, edge.relation, edge.bundle, edge.text-match', unhover)
   // a curved relation link's label follows its ends (dragged)

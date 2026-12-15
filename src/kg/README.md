@@ -245,7 +245,7 @@ the views draw.
 | `studyAbout`, `isAbout`, `notAbout`, `aboutText` | `model/about.ts` | what a study's description mentions; the bundles whose study isn't about their concept |
 | `evidenceOf`, `tierOf`, `isWeak`, `evidenceText`, `variableEvidence` | `model/evidence.ts` | why Dug links a variable to a concept |
 | `titleOnly`, `titleWords`, `titleMatchesOf`, `onlyTitles`, `drawnNode` | `model/titles.ts` | studies found by their title only; the drawn node for an id (merged releases too) |
-| `textMatchList`, `textMatchesOf`, `textWords`, `textMatchText`, `textLinks`, `closestTexts` | `model/texts.ts` | variables found by their text, not by a concept |
+| `textMatchList`, `textMatchesOf`, `textWords`, `textMatchText`, `textLinks`, `textsOnByDefault` | `model/texts.ts` | variables found by their text, not by a concept |
 | `relationLinks`, `relationLink`, `relationGroups`, `sentence`, `statementSource`, `predicateWords` | `model/relations.ts` | relationships between concepts per pair, as sentences with their sources; grouped by predicate and direction for a list |
 | `KG_CSS`, `drawnLines` | `views/marks.ts`, `views/elements.ts` | the views' colours as CSS, and the kinds of line drawn (see Colours) |
 

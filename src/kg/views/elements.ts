@@ -4,17 +4,18 @@ import { notAbout } from '../model/about'
 import { bundles } from '../model/bundle'
 import { isTextMatch, lookup, relations } from '../model/query'
 import { predicateWords, relationLinks, sentence } from '../model/relations'
-import { textLinks } from '../model/texts'
+import { textLinks, wordsVariables } from '../model/texts'
 import { isWeak, tierOf } from '../model/evidence'
 import { askedText } from '../model/terms'
-import { edgeId, viaOf, type KgGraph } from '../model/types'
+import { edgeId, viaOf, type KgGraph, type KgNode } from '../model/types'
 import { bandWidth } from './marks'
 
 /**
  * Cytoscape elements for a graph. Each node's data carries `order`, the key the
  * radial layout sorts by within a ring: studies by id, variables by their study's
  * id, so a study's variables sit together, next to it. Seeds carry `seed`; a concept with `asked`
- * (termNodes) carries `asked`, the words as its label's second line. Concept → concept
+ * (termNodes) carries `asked`, the words as its label's second line; a words node (wordsNodes) its words in
+ * quotes and, on a second line, how many variables it found (data `count`). Concept → concept
  * edges are drawn per pair (see relationElements). A variable →
  * concept edge whose evidence is weaker than tier 1 gets `tier2` (or `tier3`, for 3 and weaker).
  * A study's link to a concept by its title only gets `title-match`, and a variable's by a text match only
@@ -57,7 +58,15 @@ function notAboutElements(graph: KgGraph): ElementDefinition[] {
   }))
 }
 
-function plainElements(graph: KgGraph): ElementDefinition[] {
+// a node's label: a concept's asked words on a second line, a words node's count of variables (in `full`: the
+// graph before bundling took them out)
+function nodeLabel(n: KgNode, full: KgGraph): string {
+  if (n.type === 'words') return `“${n.label}”\n${variableCount(wordsVariables(full, n.id).length)}`
+  return n.asked ? `${n.label}\n${askedText(n.asked)}` : n.label
+}
+const variableCount = (n: number) => `${n} ${n === 1 ? 'variable' : 'variables'}`
+
+function plainElements(graph: KgGraph, full = graph): ElementDefinition[] {
   const { studyOf, type } = lookup(graph)
   const related = new Set(relations(graph))
   const order = (id: string, type: string) => (type === 'variable' ? `${studyOf.get(id) ?? ''} ${id}` : id)
@@ -66,9 +75,9 @@ function plainElements(graph: KgGraph): ElementDefinition[] {
       group: 'nodes' as const,
       data: {
         id: n.id,
-        // the words that found a concept, when they aren't its name: a second line
-        label: n.asked ? `${n.label}\n${askedText(n.asked)}` : n.label,
+        label: nodeLabel(n, full),
         type: n.type,
+        ...(n.type === 'words' && { count: wordsVariables(full, n.id).length }),
         order: order(n.id, n.type),
         ...(n.seed && { seed: true }),
         ...(n.asked && { asked: true }),
@@ -152,7 +161,7 @@ function bundledElements(graph: KgGraph): ElementDefinition[] {
     edges: graph.edges.filter((e) => !variables.has(e.source) && !variables.has(e.target)),
   }
   return [
-    ...plainElements(rest),
+    ...plainElements(rest, graph),
     ...all.map((b) => ({
       group: 'edges' as const,
       data: {
@@ -167,7 +176,7 @@ function bundledElements(graph: KgGraph): ElementDefinition[] {
       },
       classes: 'bundle',
     })),
-    // text matches: from the term's concept to the study, not in its bundle; `beside` one (curved off it)
+    // text matches: from the term's concept (or words node) to the study, not in its bundle; `beside` one (curved off it)
     ...textLinks(graph).map((t) => ({
       group: 'edges' as const,
       data: {

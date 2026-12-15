@@ -1,7 +1,9 @@
 // The knowledge graph the views draw: the API's per-call `kg` graphs merged into one
 // (see fromKgList in wire.ts).
 
-export type KgNodeType = 'concept' | 'variable' | 'study'
+/** `words`: the words of a search that resolved to no concept, standing in for it: made by withoutExtras for
+ * text matches linked to no concept (id "words:<the words>"), never sent. */
+export type KgNodeType = 'concept' | 'variable' | 'study' | 'words'
 
 /** Fields the source gives beyond the ones below, under its own names (Dug's: bdc-assist README, the kg
  * contract), e.g. a study's n_variables, a variable's relevance_score, a call's total. */

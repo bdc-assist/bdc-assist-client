@@ -6,7 +6,8 @@ import { edgeId, viaOf, type KgAttributes, type KgGraph, type KgNode, type KgTex
 // concept: the server links each to the term's concept with a text_match edge. Drawn off that
 // concept's node as dashed links (to the variable, or to its study when bundled), never in bundles
 // or counts; with Text matches on, or by default for a closest-match term (withoutExtras). One whose
-// query resolved to no concept (with concepts= too) has no such edge: drawn with its study, with Text matches on.
+// query resolved to no concept (with concepts= too, or a query Dug split) has no such edge: drawn off a
+// node for its words instead (wordsNodes), by default.
 
 /** Every text match in the graph, in edge order: the variable, the concept its term found, its study,
  * Dug's score and the words matched; then those linked to no concept (the server links a match only to
@@ -40,9 +41,35 @@ const isAttributes = (v: unknown): v is KgAttributes => typeof v === 'object' &&
  * matches are drawn by default. */
 export const closestConcept = (graph: KgGraph, id: string) => isClosest(termConcept(graph, id)?.match)
 
-/** Some text match (withoutExtras' `textMatches`) is on a closest-match term: what Text matches starts as. */
-export const closestTexts = (graph: KgGraph) =>
-  (graph.textMatches ?? []).some((t) => t.concept !== undefined && closestConcept(graph, t.concept))
+/** What Text matches starts as: some text match (withoutExtras' `textMatches`) is linked to no concept, or
+ * is on a closest-match term. */
+export const textsOnByDefault = (graph: KgGraph) =>
+  (graph.textMatches ?? []).some((t) => t.concept === undefined || closestConcept(graph, t.concept))
+
+/** The id of the node for the words a text match linked to no concept was found by (wordsNodes). */
+export const wordsId = (words: string | undefined) => `words:${words ?? ''}`
+
+/** The text matches linked to no concept (`texts`: textMatchList's), drawn off one node per words matched
+ * (type `words`, labelled with them; "words:" alone when Dug gave none): the node, and an edge from each
+ * variable to it with its text match (via text_match, score, fts_terms), so it's drawn as a text match. Dug
+ * says each was found by these words; no concept is made up. */
+export function wordsNodes(texts: KgTextMatch[]): Pick<KgGraph, 'nodes' | 'edges'> {
+  const unlinked = texts.filter((t) => t.concept === undefined)
+  const nodes = new Map<string, KgNode>()
+  for (const t of unlinked) {
+    const id = wordsId(t.words)
+    if (!nodes.has(id)) nodes.set(id, { id, label: t.words ?? 'the words', type: 'words' })
+  }
+  const edges = [...new Map(unlinked.map((t) => [t.variable.id, t])).values()].map((t) => ({
+    source: t.variable.id,
+    target: wordsId(t.words),
+    statements: [{ attributes: { via: 'text_match', ...(t.score !== undefined && { score: t.score }), ...(t.words && { fts_terms: t.words }) } }],
+  }))
+  return { nodes: [...nodes.values()], edges }
+}
+
+/** The variables a words node (wordsNodes) stands for, as drawn: those linked to it. */
+export const wordsVariables = (graph: KgGraph, id: string) => graph.edges.filter((e) => e.target === id).map((e) => e.source)
 
 /** The text matches (withoutExtras' `textMatches`) on a concept, or on one merged into it. */
 export function textMatchesOf(graph: KgGraph, concept: KgNode): KgTextMatch[] {
@@ -63,7 +90,8 @@ export function textMatchText(t: Pick<KgTextMatch, 'words' | 'score'>): string {
     .join(' · ')
 }
 
-/** A concept's text matches in one study, as one link (bundled views): the drawn variables. */
+/** A concept's text matches in one study, as one link (bundled views): the drawn variables. `concept`: the
+ * term's concept, or the words node of those linked to none (wordsNodes). */
 export type TextLink = { concept: string; study: string; variables: string[]; words?: string }
 
 /** The drawn text-match edges as one link per concept and study (variables without a study are

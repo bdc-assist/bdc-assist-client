@@ -55,7 +55,10 @@ export { bundles, type Bundle } from './model/bundle'
 export { drawnNode, onlyTitles, titleMatchesOf, titleOnly, titleWords } from './model/titles' // studies found by their title
 export {
   closestConcept,
-  closestTexts,
+  textsOnByDefault,
+  wordsId,
+  wordsNodes,
+  wordsVariables,
   textLinks,
   textMatchesOf,
   textMatchList,

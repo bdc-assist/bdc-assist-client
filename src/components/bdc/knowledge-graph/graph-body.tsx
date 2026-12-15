@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { TooltipIconButton } from '@/components/assistant-ui/elements/tooltip-icon-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
-  closestTexts,
+  textsOnByDefault,
   drawnLines,
   isLayout,
   mountFlow,
@@ -75,7 +75,7 @@ export function GraphBody(props: GraphBodyProps) {
   const { variables, onVariables, titleMatches, onTitleMatches, canTitle } = props
   const { textMatches, onTextMatches, canText } = props
   // 'closest' (not picked yet): ticked when some are drawn that way
-  const textTicked = textMatches === 'closest' ? closestTexts(shown) : textMatches
+  const textTicked = textMatches === 'closest' ? textsOnByDefault(shown) : textMatches
   const mode: ViewMode = isLayout(choice) ? 'graph' : choice
   const layout = isLayout(choice) ? choice : undefined
   const types = useMemo(() => new Set(shown.nodes.map((n) => n.type)), [shown])

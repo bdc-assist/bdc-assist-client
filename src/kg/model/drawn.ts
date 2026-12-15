@@ -4,7 +4,7 @@ import { groupSynonyms } from './group'
 import { termNodes } from './terms'
 import { studyAbout } from './about'
 import { titleOnly } from './titles'
-import { closestConcept, textMatchList } from './texts'
+import { closestConcept, textMatchList, wordsNodes } from './texts'
 import { isTextMatch, lookup } from './query'
 import { isNegated, viaOf, type KgEdge, type KgGraph, type KgStatement } from './types'
 
@@ -20,7 +20,7 @@ export type DrawOptions = {
   /** Draw studies found by their title only (see withoutExtras; default true; false: listed, not drawn). */
   titleMatches?: boolean
   /** Draw the variables found by their text, not a concept (see withoutExtras; default 'closest': those of
-   * a term Dug matched to its closest concept; false: listed, not drawn). */
+   * a term Dug matched to its closest concept, and those linked to no concept; false: listed, not drawn). */
   textMatches?: boolean | 'closest'
 }
 
@@ -63,7 +63,8 @@ const isExtra = (s: KgStatement) => isNegated(s) || EXTRA_VIAS.has(viaOf(s) ?? '
  * relationships stay.
  * `titleMatches`: the title-only studies stay, with their title links (the views draw those
  * their own way). `textMatches`: the text matches stay (variable → concept), with their variables and
- * studies; 'closest': only those of a term Dug matched to its closest concept (closestConcept). Without,
+ * studies; 'closest': only those of a term Dug matched to its closest concept (closestConcept), and those
+ * linked to no concept. Those linked to no concept are drawn off a node for their words (wordsNodes). Without,
  * a variable on no concept but by a text match goes, with its study link. Either kind also stays when
  * there'd be nothing else to draw. The title-only studies are listed as `titleOnly` and the text
  * matches as `textMatches` either way. The graph itself when there's nothing to leave out or list.
@@ -80,7 +81,9 @@ export function withoutExtras(
   const unlinked = new Set(texts.filter((t) => t.concept === undefined).map((t) => t.variable.id)) // no concept to draw off
   const { type } = lookup(graph)
   const before = new Set(graph.edges.flatMap((e) => [e.source, e.target]))
+  const words = wordsNodes(texts)
   const keep = (withTitles: boolean, withTexts: boolean | 'closest') => {
+    const withUnlinked = withTexts !== false // drawn by default: nothing else explains them
     const keptText = (e: KgEdge) =>
       isTextMatch(e) && (withTexts === true || (withTexts === 'closest' && closestConcept(graph, e.target)))
     // between two concepts, what Dug says doesn't hold is drawn too (a negated link)
@@ -92,15 +95,23 @@ export function withoutExtras(
       e.statements.some((s) => !isExtra(s) || (withTitles && viaOf(s) === 'title_match' && titled.has(e.source)))
     const core = graph.edges.filter(isCore)
     // a variable found by its text alone, its text match left out: it goes, with its study link (one linked to
-    // no concept stays with its study link when text matches are drawn)
+    // no concept stays with its study link, and a link to its words node, when those are drawn)
     const onConcept = new Set(core.filter((e) => type.get(e.target) === 'concept').map((e) => e.source))
-    const edges = core.filter(
-      (e) => !textVariables.has(e.source) || onConcept.has(e.source) || (withTexts === true && unlinked.has(e.source)),
-    )
+    const edges = [
+      ...core.filter((e) => !textVariables.has(e.source) || onConcept.has(e.source) || (withUnlinked && unlinked.has(e.source))),
+      ...(withUnlinked ? words.edges : []),
+    ]
     const linked = new Set(edges.flatMap((e) => [e.source, e.target]))
-    const nodes = graph.nodes.filter(
-      (n) => linked.has(n.id) || (!before.has(n.id) && !n.attributes?.title_match) || (withTitles && titled.has(n.id)),
-    )
+    // a node that came with no links stays (Dug found it), but not a text match: it goes with the others
+    const nodes = [
+      ...graph.nodes.filter(
+        (n) =>
+          linked.has(n.id) ||
+          (!before.has(n.id) && !n.attributes?.title_match && !unlinked.has(n.id)) ||
+          (withTitles && titled.has(n.id)),
+      ),
+      ...(withUnlinked ? words.nodes : []),
+    ]
     return { nodes, edges }
   }
   let { nodes, edges } = keep(titleMatches, textMatches)

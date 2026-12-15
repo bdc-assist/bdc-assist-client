@@ -29,6 +29,7 @@ import {
   titleMatchesOf,
   titleWords,
   tierOf,
+  wordsId,
   variableEvidence,
   type KgFocus,
   type KgGraph,
@@ -102,6 +103,7 @@ function dugId(node: KgNode): string | undefined {
 // The ID is shown as its link(s): a concept's ontology page, or one dbGaP page per
 // release of a study or variable (merged releases list each versioned ID).
 function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
+  if (node.type === 'words') return <WordsDetails node={node} graph={graph} />
   const all = nodeLinks(node, graph)
   const links = all.filter((l) => !l.note) // the node's own pages
   const standIns = all.filter((l) => l.note) // e.g. a variable without a dbGaP accession: its study
@@ -185,6 +187,37 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
           </dd>
         </>
       )}
+    </dl>
+  )
+}
+
+// the words of a search that resolved to no concept (wordsNodes): what Dug found by them, and where
+function WordsDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
+  const texts = (graph.textMatches ?? []).filter((t) => t.concept === undefined && wordsId(t.words) === node.id)
+  const variables = [...new Map(texts.map((t) => [t.variable.id, t])).values()]
+  const studies = new Set(variables.flatMap((t) => (t.study ? [t.study.id] : [])))
+  const n = variables.length
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+      <dt className="text-muted-foreground">Words</dt>
+      <dd className="font-medium">“{node.label}”</dd>
+      <dt className="text-muted-foreground">Found</dt>
+      <dd>
+        <p>
+          {n} {n === 1 ? 'variable has' : 'variables have'} these words in {n === 1 ? 'its' : 'their'} text
+          {studies.size ? `, in ${studies.size} ${studies.size === 1 ? 'study' : 'studies'}` : ', in no study'}.
+          The search found no concept for them, so they&apos;re linked to none.
+        </p>
+        <ul className="max-h-24 overflow-y-auto">
+          {variables.map((t) => (
+            <li key={t.variable.id} className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-mono">{t.variable.label}</span>
+              {t.study && <span className="text-muted-foreground">{t.study.label}</span>}
+              {t.score !== undefined && <span className="text-muted-foreground">score {t.score}</span>}
+            </li>
+          ))}
+        </ul>
+      </dd>
     </dl>
   )
 }

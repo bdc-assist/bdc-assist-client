@@ -128,6 +128,16 @@ import bmi from '/src/kg/fixtures/kg/find_variables.json'
 import cohort from '/src/kg/fixtures/kg/find_cohort.json'
 import { repointEdges } from '/src/kg/model/types.ts'
 
+// fitted when mounted, but the box can change size after (the grid settles as panels are added, the
+// window resizes): refit on every change, as the app does (graph-body.tsx); stops when the view is destroyed
+function keepFitted(el, view) {
+  const observer = new ResizeObserver(() => el.isConnected && view.resize())
+  observer.observe(el)
+  const destroy = view.destroy
+  view.destroy = () => (observer.disconnect(), destroy())
+  return view
+}
+
 const EVIDENCE = {"phs004733_AA129.v1.p1":[["asthma","asthma med"],["description","name"]],"phs004733_AA131.v1.p1":[["asthma","asthma med"],["description","name"]],"phs004733_AA141C.v1.p1":[["asthma"],["description","name"]],"phs004734_AEX_1010.v1.p1":[["asthma"],["description","name"]],"phs004734_AFT_1000.v1.p1":[["asthma"],["description","name"]],"phs004734_AFT_1010.v1.p1":[["asthma"],["description","name"]],"phs004732_AS107.v1.p1":[["asthma"],["description","name"]],"phs004732_AS109.v1.p1":[["asthma"],["description","name"]],"phs004732_AS110.v1.p1":[["asthma"],["description","name"]],"phv00420856.v1.p1":[["Asthma","Asthma)","asthma"],["description","name"]],"phv00420857.v1.p1":[["Asthma","Asthma)","asthma"],["description","name"]],"phv00420862.v1.p1":[["asthma"],["description"]],"phv00070939.v1.p1":[["asthma"],["description"]],"phv00071046.v1.p1":[["asthma"],["description"]],"phv00071158.v1.p1":[["asthma"],["description"]]}
 const N1 = {"phs004733": [124, 124], "phs004734": [97, 97], "phs004732": [29, 29], "phs001446": [6, 6], "phs000166": [4, 4]}
 
@@ -300,7 +310,7 @@ function mount(container, graph, { note, variables, after, details, draw = {} })
   const drawn = drawnGraph(graph, draw)
   const show = (focus) => (info.innerHTML = details(focus, drawn))
   show(null)
-  const view = mountGraph(cyEl, graph, { layout: 'force', variables, onFocus: show, ...draw })
+  const view = keepFitted(cyEl, mountGraph(cyEl, graph, { layout: 'force', variables, onFocus: show, ...draw }))
   views.push(view)
   const cy = cyEl._cyreg.cy // the instance mountGraph made (Cytoscape keeps it on the container)
   after(cy, (html) => (info.innerHTML = html))

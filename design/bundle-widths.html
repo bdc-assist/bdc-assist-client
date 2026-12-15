@@ -86,6 +86,16 @@ import cohort from '/src/kg/fixtures/kg/find_cohort.json'
 import variables from '/src/kg/fixtures/kg/find_variables.json'
 import getVariable from '/src/kg/fixtures/kg/get_variable.json'
 
+// fitted when mounted, but the box can change size after (the grid settles as panels are added, the
+// window resizes): refit on every change, as the app does (graph-body.tsx); stops when the view is destroyed
+function keepFitted(el, view) {
+  const observer = new ResizeObserver(() => el.isConnected && view.resize())
+  observer.observe(el)
+  const destroy = view.destroy
+  view.destroy = () => (observer.disconnect(), destroy())
+  return view
+}
+
 const MIN = 1.5
 const STYLE_MAX = 12 // BUNDLE_WIDTH.max in style.ts, which draws a bundle max(1.5, 12 × weight) wide
 let max = STYLE_MAX // the Max width control
@@ -171,7 +181,7 @@ function panel(g, scale) {
     const graph = fromKgList(g.fixture.kg)
     // mount once on the page so Force lays out in a sized box
     queueMicrotask(() => {
-      const view = mountGraph(cyEl, graph, { layout: 'force' })
+      const view = keepFitted(cyEl, mountGraph(cyEl, graph, { layout: 'force' }))
       views.push(view)
       const cy = cyEl._cyreg.cy // the instance mountGraph made (Cytoscape keeps it on the container)
       const label = (id) => cy.getElementById(id).data('label') ?? id

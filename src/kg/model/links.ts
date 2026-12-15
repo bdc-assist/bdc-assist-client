@@ -49,6 +49,7 @@ const VARIABLE = /^phv0*(\d+)\.v\d+\.(p\d+)$/
  * phv accession gets its study's page instead, with `note` saying so.
  */
 export function nodeLinks(node: KgNode, graph: KgGraph): KgLink[] {
+  if (node.type === 'words') return [] // words a search was given (wordsNodes): no page
   if (node.type === 'concept') {
     const link = conceptLink(node.id)
     return link ? [link] : []

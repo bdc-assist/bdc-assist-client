@@ -3,7 +3,7 @@ import type { EdgeSingular, StylesheetJson } from 'cytoscape'
 import { AMOUNTS, BAND_WIDTH, HALO_PAD, resolvedColors } from './marks'
 
 // node sizes (px across)
-const SIZE = { concept: 24, study: 16, variable: 12 } as const
+const SIZE = { concept: 24, study: 16, variable: 12, words: 22 } as const
 // how far a link beside a bundle curves off it (px): not-about one way, a text match the other
 const BESIDE = 22
 
@@ -48,6 +48,22 @@ export function styleFor(el: HTMLElement): StylesheetJson {
     {
       selector: 'node[type = "study"]',
       style: { 'background-color': c.study, shape: 'round-rectangle', width: SIZE.study, height: SIZE.study },
+    },
+    {
+      // the words of a search that resolved to no concept, standing in for it (wordsNodes): a concept's
+      // circle left hollow, its outline dashed like the text-match links off it; the words and a count, two lines
+      selector: 'node[type = "words"]',
+      style: {
+        'background-opacity': 0,
+        'border-width': 1.5,
+        'border-style': 'dashed',
+        'border-color': c.concept,
+        width: SIZE.words,
+        height: SIZE.words,
+        'font-size': 11,
+        'text-wrap': 'wrap',
+        'text-max-width': '160px',
+      },
     },
     {
       // a concept with the words that found it under its name (toElements' `asked`): two lines

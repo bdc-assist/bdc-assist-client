@@ -90,6 +90,16 @@ import { drawnGraph } from '/src/kg/model/drawn.ts'
 import { pairVariables } from '/src/kg/model/focus.ts'
 import studies from '/src/kg/fixtures/kg/find_studies.json'
 
+// fitted when mounted, but the box can change size after (the grid settles as panels are added, the
+// window resizes): refit on every change, as the app does (graph-body.tsx); stops when the view is destroyed
+function keepFitted(el, view) {
+  const observer = new ResizeObserver(() => el.isConnected && view.resize())
+  observer.observe(el)
+  const destroy = view.destroy
+  view.destroy = () => (observer.disconnect(), destroy())
+  return view
+}
+
 const ASTHMA = 'MONDO:0004979'
 // style.ts: a bundle is data('width') px wide (bandWidth)
 const fixedLog = (c) => 1.5 + 10.5 * Math.min(1, Math.log10(Math.max(1, c)) / 3) // A3
@@ -131,7 +141,7 @@ function mount(container, g, { note, marks, details }) {
   const drawn = drawnGraph(g)
   const show = (focus) => (info.innerHTML = details(focus, drawn))
   show(null)
-  const view = mountGraph(cyEl, g, { layout: 'force', variables: showVariables, onFocus: show })
+  const view = keepFitted(cyEl, mountGraph(cyEl, g, { layout: 'force', variables: showVariables, onFocus: show }))
   views.push(view)
   const cy = cyEl._cyreg.cy // the instance mountGraph made (Cytoscape keeps it on the container)
   for (const e of cy.edges('.bundle')) e.data('width', fixedLog(N[base(e.data('study'))] ?? e.data('count')))

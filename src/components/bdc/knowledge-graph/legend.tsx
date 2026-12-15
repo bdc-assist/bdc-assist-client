@@ -26,6 +26,13 @@ const LEGEND: { type: KgNode['type']; shape: string; background: string; border?
     background: KG_CSS.study,
     tip: 'A dbGaP study; its variables link it to concepts',
   },
+  {
+    type: 'words',
+    shape: 'size-3 rounded-full border border-dashed',
+    background: 'transparent',
+    border: KG_CSS.concept,
+    tip: 'Words the search found no concept for; dashed lines lead to the variables that have them in their text',
+  },
 ]
 
 // Flow and node-link bundles draw variables as bands, not nodes: mid-blue, solid
@@ -69,7 +76,7 @@ const LINES: { line: KgLine; label: string; mark: LineMark; tip: string }[] = [
     line: 'text-match',
     label: 'Text match',
     mark: { stroke: KG_CSS.concept, width: 1.2, dash: '3 2' },
-    tip: "Variables that have the words in their text; Dug didn't link them to the concept",
+    tip: "Variables that have the searched words in their text; Dug didn't link them to a concept",
   },
   {
     line: 'tier2',
@@ -131,7 +138,8 @@ function LegendItem({ tip, children }: { tip: string; children: ReactNode }) {
 export function Legend({ types, lines, seeds, shared, mode, bundled }: LegendProps) {
   return (
     <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      {LEGEND.filter((l) => types.has(l.type)).map((l) => {
+      {/* words nodes are drawn only in the node-link graph */}
+      {LEGEND.filter((l) => types.has(l.type) && (l.type !== 'words' || mode === 'graph')).map((l) => {
         const bands = l.type === 'variable' && (mode === 'flow' || bundled)
         const { shape, background, border, tip } = bands ? (mode === 'flow' ? FLOW_BAND : BAND) : l
         return (

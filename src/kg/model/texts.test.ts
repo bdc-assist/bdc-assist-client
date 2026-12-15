@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { bridges } from './bridges'
 import { bundles } from './bundle'
 import { drawnGraph, withoutExtras } from './drawn'
-import { pairVariables } from './focus'
+import { focusConnections, pairVariables } from './focus'
 import { studyList } from './list'
-import { closestTexts, textLinks, textMatchesOf, textMatchList, textMatchText, textWords } from './texts'
+import { textsOnByDefault, textLinks, textMatchesOf, textMatchList, textMatchText, textWords, wordsId, wordsVariables } from './texts'
 import { drawnNode } from './titles'
 import { isTextMatch } from './query'
 import type { KgGraph } from './types'
-import { toElements } from '../views/elements'
+import { drawnLines, toElements } from '../views/elements'
 import { current } from '../test-fixtures'
 
 // find_variables "asthma inhaler": no exact concept, so the closest, Epinephrine (3 variables, 2 studies);
@@ -51,7 +51,7 @@ describe('text matches', () => {
     const g = drawnGraph(TEXT)
     for (const id of [...TEXT_VARIABLES, TRIM, SHHS]) expect(has(g, id)).toBe(true)
     expect(g.textMatches).toHaveLength(3)
-    expect(closestTexts(g)).toBe(true)
+    expect(textsOnByDefault(g)).toBe(true)
     expect(textWords(g)).toEqual(['asthma inhaler'])
     expect(textMatchesOf(g, g.nodes.find((n) => n.id === EPINEPHRINE)!)).toHaveLength(3)
   })
@@ -64,7 +64,7 @@ describe('text matches', () => {
   })
 
   it('are not drawn by default for an exact term, unless asked for', () => {
-    expect(closestTexts(withoutExtras(exact))).toBe(false)
+    expect(textsOnByDefault(withoutExtras(exact))).toBe(false)
     expect(has(drawnGraph(exact), TRIM)).toBe(false)
     expect(has(drawnGraph(exact, { textMatches: true }), TRIM)).toBe(true)
   })
@@ -127,6 +127,7 @@ describe('text matches', () => {
 // and with concepts= too (concepts=["asthma"], query="inhaler") the query resolves to nothing; each variable's
 // node still says it's a text match (attributes.text_match)
 const UNLINKED: KgGraph = { ...exact, edges: exact.edges.filter((e) => !isTextMatch(e)) }
+const WORDS = wordsId('asthma inhaler')
 
 describe('text matches linked to no concept', () => {
   it('are text matches by their node, with their study, score and words, and no concept', () => {
@@ -136,12 +137,85 @@ describe('text matches linked to no concept', () => {
     expect(texts[0].study?.id).toBe(TRIM)
   })
 
-  it('are listed, not drawn, by default, and drawn when asked for', () => {
+  it('are drawn by default off a node for their words, and listed; not drawn when unticked', () => {
     const g = drawnGraph(UNLINKED)
-    for (const id of [...TEXT_VARIABLES, TRIM, SHHS]) expect(has(g, id)).toBe(false)
+    for (const id of [...TEXT_VARIABLES, TRIM, SHHS, WORDS]) expect(has(g, id)).toBe(true)
+    expect(g.nodes.find((n) => n.id === WORDS)).toEqual({ id: WORDS, label: 'asthma inhaler', type: 'words' })
     expect(g.textMatches?.map((t) => t.variable.id)).toEqual(TEXT_VARIABLES)
-    expect(closestTexts(g)).toBe(false)
-    for (const id of [...TEXT_VARIABLES, TRIM, SHHS]) expect(has(drawnGraph(UNLINKED, { textMatches: true }), id)).toBe(true)
+    expect(textsOnByDefault(g)).toBe(true)
+    // each variable → its words node, as a text match (with its score and words)
+    const links = g.edges.filter((e) => e.target === WORDS)
+    expect(links.map((e) => e.source)).toEqual(TEXT_VARIABLES.map((id) => drawnNode(g, id)!.id))
+    expect(links.every(isTextMatch)).toBe(true)
+    expect(links[0].statements).toEqual([{ attributes: { via: 'text_match', score: 0.2, fts_terms: 'asthma inhaler' } }])
+    expect(wordsVariables(g, WORDS)).toHaveLength(3)
+    const off = drawnGraph(UNLINKED, { textMatches: false })
+    for (const id of [...TEXT_VARIABLES, TRIM, SHHS, WORDS]) expect(has(off, id)).toBe(false)
+    expect(off.textMatches).toHaveLength(3) // still listed
+  })
+
+  it('bundled: the words node links to each study, labelled with its words and count; no lone study', () => {
+    const elements = toElements(drawnGraph(UNLINKED), true)
+    const words = elements.find((e) => e.data.id === WORDS)!
+    expect(words.data).toMatchObject({ type: 'words', label: '“asthma inhaler”\n3 variables', count: 3 })
+    const texts = elements.filter((e) => e.classes === 'text-match')
+    expect(texts.map((e) => [e.data.source, e.data.target, e.data.variables.length])).toEqual([
+      [WORDS, base(TRIM), 1],
+      [WORDS, base(SHHS), 2],
+    ])
+    const edges = elements.filter((e) => e.group === 'edges')
+    for (const study of [base(TRIM), base(SHHS)])
+      expect(edges.some((e) => e.data.source === study || e.data.target === study)).toBe(true)
+  })
+
+  it('with variables: each variable links to the words node (a text match) and to its study', () => {
+    const g = drawnGraph(UNLINKED)
+    const elements = toElements(g, false)
+    const [v] = TEXT_VARIABLES.map((id) => drawnNode(g, id)!.id)
+    expect(elements.find((e) => e.data.source === v && e.data.target === WORDS)?.classes).toBe('text-match')
+    expect(elements.find((e) => e.data.source === v && e.data.target === base(TRIM))?.classes).toBeUndefined()
+    expect(drawnLines(g)).toContain('text-match')
+  })
+
+  it('with no study: the words node, on its own (bundled) or with its variables', () => {
+    const studies = new Set([TRIM, SHHS])
+    const noStudy: KgGraph = {
+      ...UNLINKED,
+      nodes: UNLINKED.nodes.filter((n) => !studies.has(n.id)),
+      edges: UNLINKED.edges.filter((e) => !TEXT_VARIABLES.includes(e.source)),
+    }
+    const g = drawnGraph(noStudy)
+    expect(toElements(g, true).filter((e) => e.data.source === WORDS || e.data.target === WORDS)).toEqual([])
+    expect(toElements(g, true).some((e) => e.data.id === WORDS)).toBe(true)
+    expect(toElements(g, false).filter((e) => e.data.target === WORDS)).toHaveLength(3)
+    // unticked, they go (a variable that came with no links stays, but not a text match)
+    for (const id of [...TEXT_VARIABLES, WORDS]) expect(has(drawnGraph(noStudy, { textMatches: false }), id)).toBe(false)
+  })
+
+  it('are drawn when there is nothing else, even unticked', () => {
+    const alone: KgGraph = { ...UNLINKED, nodes: UNLINKED.nodes.filter((n) => TEXT_VARIABLES.includes(n.id)), edges: [] }
+    const g = drawnGraph(alone, { textMatches: false })
+    for (const id of [...TEXT_VARIABLES, WORDS]) expect(has(g, id)).toBe(true)
+  })
+
+  it('get one words node per words, and the node is no concept (not grouped, counted or bundled)', () => {
+    const two: KgGraph = {
+      ...UNLINKED,
+      nodes: UNLINKED.nodes.map((n) =>
+        n.id === TEXT_VARIABLES[0] ? { ...n, attributes: { ...n.attributes, text_match: { score: 0.2, fts_terms: 'inhaler' } } } : n,
+      ),
+    }
+    const g = drawnGraph(two)
+    expect(g.nodes.filter((n) => n.type === 'words').map((n) => n.label)).toEqual(['inhaler', 'asthma inhaler'])
+    expect(bundles(g).some((b) => b.concept.startsWith('words:'))).toBe(false)
+    expect(g.nodes.find((n) => n.id === WORDS)?.grouped).toBeUndefined()
+  })
+
+  it('focused, the words node lights up its variables and their studies', () => {
+    const g = drawnGraph(UNLINKED)
+    const lit = focusConnections(g, { node: WORDS }).nodes
+    for (const id of [...TEXT_VARIABLES, TRIM, SHHS]) expect(lit.has(drawnNode(g, id)!.id)).toBe(true)
+    expect(lit.has(EPINEPHRINE)).toBe(false)
   })
 
   it('stay out of the study list and bundles when drawn', () => {
