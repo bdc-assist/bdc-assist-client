@@ -17,6 +17,7 @@ import {
   type ListVariable,
   type RelationGroup,
 } from '@/kg'
+import { relationCount } from '@/lib/kg-notes'
 
 import { ConceptMark, NodeLabel } from './marks'
 import { sharedHalo } from './shared'
@@ -117,7 +118,6 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
     const groupItem = (g: RelationGroup) => {
       const asked = label(g.concept)?.label ?? g.concept
       const kind = <em>{predicateWords(g.predicate)}</em>
-      const n = g.statements.length
       return (
         <li key={`${g.concept} ${g.negated} ${g.direction} ${g.predicate}`} className="px-1.5 py-1">
           <p className="px-1.5">
@@ -131,7 +131,7 @@ export function StudyList({ graph, focus, onPick }: { graph: KgGraph; focus: KgF
                 {asked} {kind}
               </>
             )}
-            <span className="text-muted-foreground"> · {g.total !== undefined && g.total > n ? `${n} of ${g.total}` : n}</span>
+            <span className="text-muted-foreground"> · {relationCount(g)}</span>
           </p>
           <ul className="pl-4">
             {g.neighbours.flatMap((id) => {

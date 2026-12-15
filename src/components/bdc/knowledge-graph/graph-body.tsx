@@ -5,26 +5,30 @@ import { TooltipIconButton } from '@/components/assistant-ui/elements/tooltip-ic
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   closestTexts,
+  drawnLines,
   isLayout,
   mountFlow,
   mountGraph,
+  notAbout,
   onlyTitles,
   sameFocus,
   type FlowView,
+  type KgLine,
   type GraphView,
   type KgFocus,
   type KgGraph,
   type KgViewChoices,
   type KgViewName,
 } from '@/kg'
+import { onlyTitlesLine, textNote, titleNote } from '@/lib/kg-notes'
 
 import { FocusDetails } from './details'
 import { Legend } from './legend'
 import { SourcePicker, ViewPicker } from './pickers'
 import type { ViewMode } from './shared'
 import { StudyList } from './study-list'
-import { TextMatchList, textNote } from './text-matches'
-import { onlyTitlesLine, TitleMatchList, titleNote } from './title-matches'
+import { TextMatchList } from './text-matches'
+import { TitleMatchList } from './title-matches'
 
 /** Legend, graph and the clicked node's details: one mountGraph view. Rendered
  * in the answer's card and, separately, in the tool view. Carries the --kg-* colours
@@ -77,6 +81,11 @@ export function GraphBody(props: GraphBodyProps) {
   const types = useMemo(() => new Set(shown.nodes.map((n) => n.type)), [shown])
   const hasSeeds = useMemo(() => shown.nodes.some((n) => n.seed), [shown])
   const bundled = mode === 'graph' && !variables
+  // the kinds of line the view shows: Flow draws only not-about ones, the List none
+  const lines = useMemo<ReadonlySet<KgLine>>(() => {
+    if (mode === 'graph') return drawnLines(shown, bundled)
+    return new Set<KgLine>(mode === 'flow' && notAbout(shown).length ? ['not-about'] : [])
+  }, [shown, mode, bundled])
   const container = useRef<HTMLDivElement>(null)
   const view = useRef<GraphView | null>(null)
   const flowContainer = useRef<HTMLDivElement>(null)
@@ -179,6 +188,7 @@ export function GraphBody(props: GraphBodyProps) {
       <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-3 py-1.5">
         <Legend
           types={types}
+          lines={lines}
           seeds={hasSeeds}
           shared={canShare}
           mode={mode}

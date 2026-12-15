@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { toElements } from './elements'
+import { drawnLines, toElements } from './elements'
 import { BAND_WIDTH, bandWidth } from './marks'
-import { ASTHMA, CAMP, current, MF4, STUDIES } from '../test-fixtures'
+import { ASTHMA, CAMP, current, MF4, RELATED, STUDIES } from '../test-fixtures'
 import { drawnGraph } from '../model/drawn'
 import type { KgGraph } from '../model/types'
 
@@ -123,3 +123,28 @@ describe('not-about links', () => {
   })
 })
 
+
+describe('drawnLines', () => {
+  const lines = (g: KgGraph, bundled = false) => [...drawnLines(g, bundled)].sort()
+
+  it('lists the kinds of line drawn, for a legend (real captures)', () => {
+    expect(lines(drawnGraph(STUDIES), true)).toEqual(['title-match']) // drawn by default
+    expect(lines(drawnGraph(STUDIES, { titleMatches: false }), true)).toEqual([])
+    expect(lines(drawnGraph(current.find_studies_multi), true)).toEqual(['not-about'])
+    expect(lines(drawnGraph(RELATED))).toEqual(['relation'])
+    expect(lines(drawnGraph(current.find_studies_title))).toEqual([])
+  })
+
+  it('has tiers with variables only, not with bundles (real MF4, Examination not grouped with Exam)', () => {
+    const g = drawnGraph(MF4, { groupSynonyms: false })
+    expect(lines(g)).toContain('tier2')
+    expect(lines(g, true)).not.toContain('tier2')
+    expect(lines(drawnGraph(MF4))).not.toContain('tier2') // grouped: the best tier
+  })
+
+  it('follows the draw options (real text matches)', () => {
+    const g = current.find_variables_text
+    expect(lines(drawnGraph(g, { textMatches: true }), true)).toContain('text-match')
+    expect(lines(drawnGraph(g, { textMatches: false }), true)).not.toContain('text-match')
+  })
+})

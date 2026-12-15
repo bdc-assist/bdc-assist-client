@@ -28,6 +28,7 @@ export { renderImage, type RenderImageOptions } from './views/image' // a graph 
 export { mountGraph, type GraphOptions, type GraphView } from './views/graph'
 export { mountFlow, type FlowOptions, type FlowView } from './views/flow'
 export { KG_CSS } from './views/marks' // their colours as CSS, for your legend or list
+export { drawnLines, KG_LINES, type KgLine } from './views/elements' // the kinds of line drawn, for your legend
 
 // which views suit a graph
 export { isLayout, KG_VIEWS, viewChoices, type KgLayout, type KgViewChoices, type KgViewName } from './views/view'

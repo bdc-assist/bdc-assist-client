@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { drawnGraph, renderImage, type KgGraph } from '@/kg'
+import { drawnGraph, renderImage, type DrawOptions, type KgGraph } from '@/kg'
 import type { GraphPartData } from '@/lib/bdc-adapter'
 import { graphCount, graphsOf, toEmail, turnsOf, type Email, type EmailGraph } from '@/lib/email-export'
 import { shownGraph } from '@/lib/shown-graphs'
@@ -40,25 +40,27 @@ function remember(choices: Choices) {
 async function embed(answerGraph: KgGraph): Promise<EmailGraph> {
   const how = shownGraph(answerGraph)
   const view = how?.view ?? 'force'
-  if (view === 'list') return { table: true }
+  // what's merged, filtered and drawn, for the caption's counts and a table
+  const drawing: DrawOptions | undefined = how?.options
+  if (view === 'list') return { table: true, options: drawing }
   const graph = how?.graph ?? answerGraph
   const options = {
     ...how?.options,
     // a copy: Force writes into it
     forcePositions: how && new Map(how.forcePositions),
-    ...(view === 'flow' && flowBox(graph)),
+    ...(view === 'flow' && flowBox(graph, how?.options)),
   }
   try {
-    return { image: await renderImage(graph, view, options), view }
+    return { image: await renderImage(graph, view, options), view, options: drawing }
   } catch (err) {
     console.error('graph image failed', err)
-    return { table: true }
+    return { table: true, options: drawing }
   }
 }
 
 // Flow lays out for its box exactly: tall enough for its longer column
-function flowBox(graph: KgGraph) {
-  const drawn = drawnGraph(graph)
+function flowBox(graph: KgGraph, options?: DrawOptions) {
+  const drawn = drawnGraph(graph, { ...options, titleMatches: false, textMatches: false }) // as Flow draws
   const column = Math.max(...(['concept', 'study'] as const).map((t) => drawn.nodes.filter((n) => n.type === t).length))
   return { width: 720, height: Math.min(900, Math.max(240, column * 22 + 40)) }
 }

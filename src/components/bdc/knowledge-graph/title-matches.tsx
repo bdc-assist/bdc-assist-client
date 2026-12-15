@@ -1,27 +1,10 @@
 import { drawnNode, focusConnections, focusedNode, KG_CSS, nodeLinks, titleWords, type KgFocus, type KgGraph } from '@/kg'
+import { quoted } from '@/lib/kg-notes'
 
 import { NodeLabel } from './marks'
 
 // Studies Dug found by the words in their title only (no variables on what was asked): listed
 // here and in concept details, drawn in the graph only with Title matches on (DESIGN.md §3)
-
-const quoted = (words: string[]) => words.map((w) => `“${w}”`).join(', ')
-const studies = (n: number) => (n === 1 ? '1 study' : `${n} studies`)
-const their = (n: number) => (n === 1 ? 'its' : 'their')
-
-/** "No concept matched “asthma COPD”; 1 study has the words in its title". */
-export function onlyTitlesLine(graph: KgGraph): string {
-  const n = graph.titleOnly?.length ?? 0
-  const words = quoted(titleWords(graph)) || 'the words'
-  return `No concept matched ${words}; ${studies(n)} ${n === 1 ? 'has' : 'have'} the words in ${their(n)} title`
-}
-
-/** "6 more studies with “asthma” in their title". */
-export function titleNote(graph: KgGraph): string {
-  const n = graph.titleOnly?.length ?? 0
-  const words = quoted(titleWords(graph))
-  return `${n} more ${n === 1 ? 'study' : 'studies'}${words ? ` with ${words}` : ''} in ${their(n)} title`
-}
 
 /** The title-only studies as list rows: one drawn (Title matches on) picks like a study row,
  * one not drawn links to its page. */

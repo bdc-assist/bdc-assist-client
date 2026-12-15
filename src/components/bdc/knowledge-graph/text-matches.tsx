@@ -1,20 +1,11 @@
 import { drawnNode, focusConnections, focusedNode, KG_CSS, nodeLinks, textWords, type KgFocus, type KgGraph } from '@/kg'
+import { quoted } from '@/lib/kg-notes'
 
 import { NodeLabel } from './marks'
 
 // Variables Dug found by the words of a term in their text, not by a concept: listed here and in
 // concept details, drawn in the graph off the term's concept with Text matches on (on by default
 // for a closest-match term). Never in bundles, Flow's bands or counts
-
-const quoted = (words: string[]) => words.map((w) => `“${w}”`).join(', ')
-const variables = (n: number) => (n === 1 ? '1 variable' : `${n} variables`)
-
-/** "3 variables with “asthma inhaler” in their text". */
-export function textNote(graph: KgGraph): string {
-  const n = new Set((graph.textMatches ?? []).map((t) => t.variable.id)).size
-  const words = quoted(textWords(graph))
-  return `${variables(n)}${words ? ` with ${words}` : ''} in ${n === 1 ? 'its' : 'their'} text`
-}
 
 /** The text matches as list rows, by study: a drawn variable picks like a variable row, one not drawn
  * links to its page. */

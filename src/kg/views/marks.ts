@@ -61,6 +61,9 @@ export const KG_CSS = {
   label: v('label'),
   selected: v('selected'),
   variable: v('variable'),
+  edge: v('edge'), // plain links
+  /** Inter-concept links: the concept colour, lighter (the views mix it into the background). */
+  relation: `color-mix(in srgb, ${v('concept')} ${percent(AMOUNTS.relation)}, transparent)`,
   band, // node-link's bundles
   flowBand: `color-mix(in srgb, ${band} ${percent(AMOUNTS.flowBand)}, transparent)`,
   /** The halo at its opacity: seeds' and shared nodes' halos, seeds' label highlight. */

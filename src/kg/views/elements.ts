@@ -33,6 +33,17 @@ export function toElements(graph: KgGraph, bundled = false): ElementDefinition[]
   return [...plainElements(graph), ...notAboutElements(graph)]
 }
 
+/** The kinds of line toElements draws besides plain links and bundles: each is a class it gives. */
+export const KG_LINES = ['relation', 'negated', 'not-about', 'title-match', 'text-match', 'tier2', 'tier3'] as const
+export type KgLine = (typeof KG_LINES)[number]
+
+/** Which of KG_LINES the graph view draws for `graph` (drawnGraph's), as toElements: for a legend
+ * that lists only what's there. */
+export function drawnLines(graph: KgGraph, bundled = false): Set<KgLine> {
+  const classes = new Set(toElements(graph, bundled).flatMap((e) => String(e.classes ?? '').split(' ')))
+  return new Set(KG_LINES.filter((l) => classes.has(l)))
+}
+
 /**
  * A study with variables on a concept its description doesn't mention (notAbout): its own
  * edge from the concept, beside any bundle (class `not-about`, id "not-about:concept->study"),
