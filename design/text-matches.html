@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Text matches: with and without a concept</title>
+<!-- Design scratch page, not part of the app build. Open via the dev server:
+     npm run dev, then /design/text-matches.html. Text matches as the app draws them now
+     (Steven's client commit a1f44b9 + server commit 2d25e407): the normal cases, linked to the
+     concept the query resolved to, and the new ones, linked to no concept. Every panel is the
+     real find_variables "asthma inhaler" capture (src/kg/fixtures/graph), changed the way the
+     server would send each case; drawn by the app's own mountGraph / drawnGraph. -->
+<style>
+  :root {
+    --bg: #ffffff; --fg: #0a0a0a; --muted: #737373; --line: #e5e5e5; --panel: #fafafa;
+    --kg-concept: #d97706; --kg-variable: #1e40af; --kg-band: #5983d6;
+    --kg-study: #059669; --kg-label: #737373; --kg-edge: #a1a1a1; --kg-selected: #0a0a0a;
+    --kg-halo: #fde047; --kg-halo-opacity: 0.45;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 24px 48px; background: var(--bg); color: var(--fg);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 28px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 14px; margin: 0 0 2px; }
+  p { margin: 0 0 6px; max-width: 80em; }
+  code { font-size: 12px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .controls {
+    position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 0;
+    display: flex; gap: 18px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line);
+  }
+  .controls label { display: flex; gap: 6px; align-items: center; }
+  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; margin-top: 12px; }
+  .panel .when { min-height: 4.5em; }
+  .panel .cy { height: 320px; background: var(--panel); border-radius: 6px; margin-top: 6px; }
+  .mock { margin-top: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+  .mock dl { display: grid; grid-template-columns: 9em 1fr; gap: 3px 12px; margin: 0; }
+  .mock dt { color: var(--muted); }
+  .mock dd { margin: 0; }
+  .mock ul { margin: 0; padding-left: 16px; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 9px; margin-right: 4px; }
+  .normal { background: #dcfce7; color: #166534; }
+  .new { background: #fef3c7; color: #92400e; }
+  .problem { color: #b91c1c; }
+  .ok { color: #166534; }
+  .details { min-height: 2.2em; }
+</style>
+</head>
+<body>
+<h1>Text matches: with and without a concept</h1>
+<p class="muted">
+  A <b>text match</b> is a variable Dug found because the words of the user's free-text <code>query</code> are in its
+  text, not because Dug linked it to a concept. The server links it to the concept the query resolved to (a dashed
+  amber line from that concept), so it's drawn next to the concept it was found for. After Steven's server change
+  (2d25e407) a text match is linked <b>only</b> to concepts the query itself resolved to, so two new cases arrive with
+  <b>no concept</b>; his client change (a1f44b9) lists them as text matches. This page shows what the app does now in
+  each case. All panels start from the real <code>find_variables</code> “asthma inhaler” capture: 3 Epinephrine
+  variables (the closest match) and 3 text matches (TRIM's MQ120, SHHS's ISTRD1 and ISTRD2).
+</p>
+
+<div class="controls">
+  <label><input type="checkbox" id="variables" /> Variables (off: bundled, the app's default)</label>
+  <label>Text matches
+    <select id="texts">
+      <option value="closest" selected>not picked yet (the default: drawn only for a closest-match term)</option>
+      <option value="off">unticked</option>
+      <option value="on">ticked</option>
+    </select>
+  </label>
+</div>
+
+<h2>Normal: linked to the query's concept</h2>
+<div class="panels" id="normal"></div>
+
+<h2>New: linked to no concept</h2>
+<p class="muted">
+  These panels are Steven's live case, <code>concepts=["asthma"]</code> with <code>query="inhaler"</code>, made up from
+  the capture: Asthma is the concept (its 3 variables are Epinephrine's, renamed), and the 3 text matches were found
+  by “inhaler”, which resolved to no concept.
+</p>
+<p class="muted">
+  What the server sends: each text-match variable, its node marked <code>attributes.text_match</code> (score, words),
+  but no <code>text_match</code> link to a concept. The app finds them by that attribute and draws them off <b>one node
+  for the words</b> Dug matched (hollow, dashed outline; “inhaler” / 3 variables), by default: bundled, a dashed line
+  from it to each study; with Variables, a dashed line from each variable to it, and a plain one to its study.
+</p>
+<div class="panels" id="new"></div>
+
+<script type="module">
+import capture from '/src/kg/fixtures/graph/find_variables_text.json'
+import { mountGraph } from '/src/kg/views/graph.ts'
+import { drawnGraph } from '/src/kg/model/drawn.ts'
+import { isTextMatch, lookup } from '/src/kg/model/query.ts'
+import { textsOnByDefault, textMatchText } from '/src/kg/model/texts.ts'
+import { drawnNode } from '/src/kg/model/titles.ts'
+import { drawnLines, toElements } from '/src/kg/views/elements.ts'
+
+// fitted when mounted, but the box can change size after (the grid settles as panels are added, the
+// window resizes): refit on every change, as the app does (graph-body.tsx); stops when the view is destroyed
+function keepFitted(el, view) {
+  const observer = new ResizeObserver(() => el.isConnected && view.resize())
+  observer.observe(el)
+  const destroy = view.destroy
+  view.destroy = () => (observer.disconnect(), destroy())
+  return view
+}
+
+const TEXT_VARIABLES = capture.edges.filter(isTextMatch).map((e) => e.source)
+const TEXT_STUDIES = new Set(capture.edges.filter((e) => TEXT_VARIABLES.includes(e.source) && !isTextMatch(e)).map((e) => e.target))
+const textEdge = (e) => TEXT_VARIABLES.includes(e.source)
+
+// the capture as if Dug had matched the words to Epinephrine exactly (a name match, not the closest)
+const exact = {
+  ...capture,
+  calls: capture.calls.map((c) => ({
+    ...c,
+    attributes: {
+      ...c.attributes,
+      warnings: [],
+      terms: c.attributes.terms.map((t) => ({ ...t, concepts: t.concepts.map((x) => ({ ...x, match: { method: 'local_exact', field: 'name' } })) })),
+    },
+  })),
+}
+// Steven's live case, made up from the capture: find_variables concepts=["asthma"], query="inhaler". The concept
+// is Asthma (resolved exactly from "asthma"; Epinephrine and its 3 variables renamed), the text matches are by
+// "inhaler", which resolved to nothing (Dug resolves only concepts= then), so they have no text_match link
+const ASTHMA = 'MONDO:0004979'
+const ASTHMA_VARIABLES = {
+  'phv00120750.v1.p1': ['ASTHMA', 'doctor ever said you had asthma'],
+  'phv00120756.v1.p1': ['ASTHMED', 'taking medication for asthma'],
+  'phv00124057.v1.p1': ['asthma', 'asthma (yes/no)'],
+}
+const toAsthma = (id) => (id === 'CHEBI:28918' ? ASTHMA : id)
+const byInhaler = (a) => (a?.text_match ? { ...a, text_match: { ...a.text_match, fts_terms: 'inhaler' } } : a)
+const steven = {
+  nodes: capture.nodes.map((n) =>
+    n.id === 'CHEBI:28918'
+      ? { ...n, id: ASTHMA, label: 'Asthma', concept_type: 'biolink:Disease' }
+      : ASTHMA_VARIABLES[n.id]
+        ? { ...n, label: ASTHMA_VARIABLES[n.id][0], description: ASTHMA_VARIABLES[n.id][1] }
+        : { ...n, attributes: byInhaler(n.attributes) },
+  ),
+  // the text_match links gone (the variables keep their studies and attributes.text_match)
+  edges: capture.edges
+    .filter((e) => !isTextMatch(e))
+    .map((e) => ({
+      ...e,
+      target: toAsthma(e.target),
+      ...(e.statements && { statements: e.statements.map((st) => ({ ...st, attributes: { ...st.attributes, matched_spans: ['asthma'] } })) }),
+    })),
+  calls: capture.calls.map((c) => ({
+    ...c,
+    label: 'asthma variables, inhaler',
+    args: { concepts: ['asthma'], query: 'inhaler', limit: 3 },
+    attributes: {
+      total: 64,
+      warnings: [],
+      terms: [{ term: 'asthma', concepts: [{ id: ASTHMA, name: 'Asthma', match: { method: 'local_exact', field: 'name' }, n_variables: 64, hub: false }] }],
+    },
+  })),
+}
+// case 1: a study, no concept
+const noConcept = steven
+// case 2: no concept and no study either (their studies aren't sent at all)
+const noStudy = {
+  ...steven,
+  nodes: steven.nodes.filter((n) => !TEXT_STUDIES.has(n.id)),
+  edges: steven.edges.filter((e) => !textEdge(e)),
+}
+// case 2 on its own: query="inhaler" resolved to nothing, so there's nothing but the text matches
+const alone = {
+  ...steven,
+  nodes: steven.nodes.filter((n) => TEXT_VARIABLES.includes(n.id)),
+  edges: [],
+  calls: steven.calls.map((c) => ({ ...c, args: { query: 'inhaler', limit: 3 }, seeds: [], attributes: { total: 0, warnings: [], terms: [] } })),
+}
+
+const CASES = {
+  normal: [
+    {
+      title: 'Closest match (the real capture)',
+      tag: 'normal',
+      graph: capture,
+      when: 'find_variables <code>query="asthma inhaler"</code>. No concept has those words as a name, so Dug took the closest, Epinephrine (labelled “≈ asthma inhaler”), and linked the text matches to it. Drawn by default: a closest match may be a poor one, so the words matter.',
+    },
+    {
+      title: 'Exact match (made up: as if the words were Epinephrine\'s name)',
+      tag: 'normal',
+      graph: exact,
+      when: 'The same, but Dug matched the words exactly. The text matches are still linked to Epinephrine, but listed only by default: the concept\'s own variables are the answer.',
+    },
+  ],
+  new: [
+    {
+      title: 'Case 1: a study, no concept',
+      tag: 'new',
+      graph: noConcept,
+      when: 'find_variables with <code>concepts=["asthma"]</code> and <code>query="inhaler"</code> (Steven saw it live): Dug resolves only the concepts, so Asthma is found from “asthma” and “inhaler” resolves to nothing; the same happens for a query Dug splits into several terms (which term a match is for isn\'t said). The text matches are by “inhaler”, so there\'s no concept to draw them off. Each keeps its link to its study. Made up from the capture: Epinephrine and its variables renamed to Asthma ones.',
+    },
+    {
+      title: 'Case 2: no study, no concept, with other results',
+      tag: 'new',
+      graph: noStudy,
+      when: 'A text match that Dug lists under no study (<code>studies: []</code>), whose query resolved to nothing, in a graph with other results (Asthma\'s here). Only in Steven\'s made-up server test so far: every text match in our capture has a study.',
+    },
+    {
+      title: 'Case 2 on its own',
+      tag: 'new',
+      graph: alone,
+      when: 'The same with nothing else: the query resolved to no concept, and the text matches have no study.',
+    },
+  ],
+}
+
+const options = () => ({
+  variables: document.getElementById('variables').checked,
+  textMatches: { closest: 'closest', off: false, on: true }[document.getElementById('texts').value],
+})
+
+const panels = []
+for (const [section, cases] of Object.entries(CASES)) {
+  for (const c of cases) {
+    const el = document.createElement('div')
+    el.className = 'panel'
+    el.innerHTML = `
+      <h3><span class="tag ${c.tag}">${c.tag}</span>${c.title}</h3>
+      <p class="muted when">${c.when}</p>
+      <div class="cy"></div>
+      <p class="muted details">Click a node for what its details say.</p>
+      <div class="mock"></div>`
+    document.getElementById(section).append(el)
+    const details = el.querySelector('.details')
+    const view = mountGraph(el.querySelector('.cy'), c.graph, {
+      layout: 'force',
+      ...options(),
+      onFocus: (f) => (details.innerHTML = describe(c.graph, f)),
+    })
+    keepFitted(el.querySelector('.cy'), view)
+    panels.push({ c, el, view })
+  }
+}
+
+// what the details say about a clicked node: a text match's row
+function describe(graph, focus) {
+  if (!focus?.node) return 'Click a node for what its details say.'
+  const shown = drawnGraph(graph, options())
+  const node = shown.nodes.find((n) => n.id === focus.node)
+  if (!node) return ''
+  if (node.type === 'words') return `<b>“${node.label}”</b> (words node): ${shown.edges.filter((e) => e.target === node.id).length} variables found by these words, linked to no concept`
+  const rows = (shown.textMatches ?? []).filter((t) => drawnNode(shown, t.variable.id)?.id === node.id || drawnNode(shown, t.study?.id ?? '')?.id === node.id)
+  const label = (t) => (t.concept ? shown.nodes.find((n) => n.id === t.concept)?.label ?? t.concept : 'By text')
+  return `<b>${node.label}</b> (${node.type})` + (rows.length ? ': ' + rows.map((t) => `${label(t)}: ${textMatchText(t)}`).join('; ') : '')
+}
+
+// what's drawn and listed, worked out with the app's own functions
+function summary(graph, o) {
+  const shown = drawnGraph(graph, o)
+  const all = drawnGraph(graph)
+  const texts = shown.textMatches ?? []
+  const drawnVars = texts.filter((t) => drawnNode(shown, t.variable.id)).length
+  const studies = [...new Set(texts.map((t) => t.study && drawnNode(shown, t.study.id)?.id).filter(Boolean))]
+  const elements = toElements(shown, !o.variables).filter((e) => e.group === 'edges')
+  const linksOf = (id) => elements.filter((e) => e.data.source === id || e.data.target === id)
+  const lonely = studies.filter((id) => linksOf(id).length === 0)
+  const { conceptsOf } = lookup(shown)
+  const marked = new Set(elements.filter((e) => String(e.classes ?? '').includes('text-match')).flatMap((e) => [e.data.source, e.data.target]))
+  // variables are drawn only with Variables on (the bundled view hides them)
+  const drawnIds = o.variables ? texts.map((t) => drawnNode(shown, t.variable.id)?.id).filter(Boolean) : []
+  const unmarkedVars = drawnIds.filter((id) => linksOf(id).length && !marked.has(id)).length
+  const strayVars = drawnIds.filter((id) => !linksOf(id).length).length
+  // nothing but text matches: the fallback draws them anyway, so lone dots are all there is to show
+  const textIds = new Set(texts.map((t) => drawnNode(shown, t.variable.id)?.id))
+  const onlyTexts = shown.nodes.every((n) => textIds.has(n.id) || n.type === 'words')
+  const canText = !!all.textMatches?.length
+  const ticked = o.textMatches === 'closest' ? textsOnByDefault(shown) : o.textMatches
+  const lines = [...drawnLines(shown, !o.variables)]
+
+  const problems = []
+  if (lonely.length) problems.push(`${lonely.length} ${lonely.length === 1 ? 'study' : 'studies'} drawn with no links at all (bundled view hides the variables, and there's no concept for a dashed text link)`)
+  if (unmarkedVars) problems.push(`${unmarkedVars} text-match ${unmarkedVars === 1 ? 'variable' : 'variables'} drawn as ordinary variables: solid grey links to their study, no dashed text-match line`)
+  // the view bundles whenever the graph has variables; with nothing but variables and no studies, that's nothing
+  if (!toElements(shown, !o.variables).some((e) => e.group === 'nodes'))
+    problems.push('<b>the graph is empty</b>: the bundled view hides variables (it bundles whenever there are any), and there\'s nothing else. Only Variables on shows them')
+  if (strayVars && onlyTexts) problems.push(`<span class="ok">${strayVars} lone dots, but they're all there is (the fallback draws text matches when nothing else is left)</span>`)
+  else if (strayVars && o.textMatches === false) problems.push(`${strayVars} text-match ${strayVars === 1 ? 'variable' : 'variables'} drawn as lone dots although Text matches isn't ticked: a node that came with no links is always kept, so the checkbox can't hide them`)
+  else if (strayVars) problems.push(`${strayVars} text-match ${strayVars === 1 ? 'variable' : 'variables'} drawn as lone dots, unmarked (no concept, no study)`)
+  // bundled: the variables aren't drawn, but say what keeps them in the graph
+  if (!o.variables && texts.some((t) => !t.study && drawnNode(shown, t.variable.id)) && !onlyTexts && o.textMatches === false)
+    problems.push('the text-match variables are still in the graph although Text matches isn\'t ticked (hidden only because this view draws no variables; Variables on shows them)')
+
+  return `
+    <dl>
+      <dt>Drawn</dt><dd>${drawnVars ? `${drawnVars} of ${texts.length} text-match variables kept${o.variables ? '' : ' (not shown: the bundled view draws no variables)'}; ${studies.length} of their studies` : `none of the ${texts.length} text matches`}</dd>
+      <dt>Lines (legend)</dt><dd>${lines.length ? lines.join(', ') : 'none besides plain links and bundles'}</dd>
+      <dt>Checkbox</dt><dd>${canText ? `“Text matches” offered, ${ticked ? 'ticked' : 'unticked'}` : 'not offered'}</dd>
+      <dt>List</dt><dd>“Found by their text” section:
+        <ul>${texts.map((t) => `<li>${t.variable.label}${t.study ? ` · ${t.study.label.replace(/ \(.*$/, '')}` : ' · no study'} · ${t.concept ? `linked to ${shown.nodes.find((n) => n.id === t.concept)?.label ?? t.concept}` : '<b>no concept</b>'}</li>`).join('')}</ul></dd>
+      <dt>Problems</dt><dd>${problems.length ? problems.map((p) => `<div class="problem">${p}</div>`).join('') : '<span class="ok">none</span>'}</dd>
+    </dl>`
+}
+
+function refresh() {
+  const o = options()
+  for (const { c, el, view } of panels) {
+    view.setOptions(o)
+    el.querySelector('.mock').innerHTML = summary(c.graph, o)
+  }
+}
+for (const id of ['variables', 'texts']) document.getElementById(id).addEventListener('change', refresh)
+refresh()
+</script>
+</body>
+</html>
