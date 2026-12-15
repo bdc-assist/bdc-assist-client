@@ -93,6 +93,12 @@ function TermRows({ node, graph }: { node: KgNode; graph: KgGraph }) {
   )
 }
 
+// a variable's id in Dug (its dug_id), when it isn't one of the ids shown
+function dugId(node: KgNode): string | undefined {
+  const id = node.attributes?.dug_id
+  return typeof id === 'string' && id !== node.id && !node.versions?.includes(id) ? id : undefined
+}
+
 // The ID is shown as its link(s): a concept's ontology page, or one dbGaP page per
 // release of a study or variable (merged releases list each versioned ID).
 function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
@@ -139,6 +145,13 @@ function NodeDetails({ node, graph }: { node: KgNode; graph: KgGraph }) {
           <dd className="flex flex-wrap gap-x-3 font-mono">
             {links.length ? links.map((l) => <ExternalLink key={l.url} link={l} />) : node.id}
           </dd>
+          {dugId(node) && (
+            <>
+              {/* Dug's own id, where it isn't the one shown (e.g. a release merged into another) */}
+              <dt className="text-muted-foreground">Dug ID</dt>
+              <dd className="font-mono">{dugId(node)}</dd>
+            </>
+          )}
           {node.concept_type && (
             <>
               {/* Dug's category, as sent (e.g. NamedThing, biolink:Activity) */}

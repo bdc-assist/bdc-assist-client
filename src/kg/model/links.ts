@@ -29,13 +29,22 @@ export function conceptLink(id: string): KgLink | null {
   return { label, url: `https://bioregistry.io/${encodeURIComponent(id)}` }
 }
 
+/** A study release's page: the server's `link` (Dug's dbGaP page for the study; on a merged node, its
+ * first release's), with the release put in; else dbGaP's study page for it. */
+function studyUrl(study: KgNode, id: string): string {
+  const link = study.attributes?.link
+  const first = study.versions?.[0] ?? study.id
+  if (typeof link === 'string' && /^https?:\/\//.test(link) && link.includes(first)) return link.replace(first, id)
+  return `${DBGAP}/study.cgi?study_id=${encodeURIComponent(id)}`
+}
+
 // phv00001546.v1.p15 → variable number 1546, participant set p15
 const VARIABLE = /^phv0*(\d+)\.v\d+\.(p\d+)$/
 
 /**
  * Pages for a node of `graph` (the graph as drawn, collapsed or not). A concept:
  * its ontology page (conceptLink). Studies and variables: dbGaP, one link per
- * release: a study's study page; a variable's variable page, which also needs the
+ * release: a study's study page (the server's `link`: studyUrl); a variable's variable page, which also needs the
  * study release, picked by matching participant set (".p15"). A variable without a
  * phv accession gets its study's page instead, with `note` saying so.
  */
@@ -45,9 +54,7 @@ export function nodeLinks(node: KgNode, graph: KgGraph): KgLink[] {
     return link ? [link] : []
   }
   const ids = node.versions ?? [node.id]
-  if (node.type === 'study') {
-    return ids.map((id) => ({ label: id, url: `${DBGAP}/study.cgi?study_id=${encodeURIComponent(id)}` }))
-  }
+  if (node.type === 'study') return ids.map((id) => ({ label: id, url: studyUrl(node, id) }))
   const { byId, studyOf } = lookup(graph)
   const study = byId.get(studyOf.get(node.id) ?? '')
   if (!study) return []

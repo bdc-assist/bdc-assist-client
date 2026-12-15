@@ -37,6 +37,24 @@ describe('nodeLinks', () => {
     ])
   })
 
+  it("uses the server's study link, for each release of a merged study", () => {
+    const NEW = 'https://dbgap.ncbi.nlm.nih.gov/study'
+    const g = collapseVersions({
+      nodes: [
+        { id: 'phs000007.v34.p15', label: 'Framingham Cohort', type: 'study', attributes: { link: `${NEW}/phs000007.v34.p15/` } },
+        { id: 'phs000007.v31.p12', label: 'Framingham Cohort', type: 'study' },
+      ],
+      edges: [],
+    })
+    expect(nodeLinks(node(g, 'phs000007'), g).map((l) => l.url)).toEqual([
+      `${NEW}/phs000007.v34.p15/`,
+      `${NEW}/phs000007.v31.p12/`,
+    ])
+    // not a page for the study: dbGaP's own
+    const odd: KgGraph = { nodes: [{ id: CAMP, label: 'CAMP', type: 'study', attributes: { link: 'see dbGaP' } }], edges: [] }
+    expect(nodeLinks(odd.nodes[0], odd)[0].url).toBe(`${DBGAP}/study.cgi?study_id=${CAMP}`)
+  })
+
   it('links a variable to its page in its study release (real MF4)', () => {
     expect(nodeLinks(node(MF4, 'phv00000479.v1.p1'), MF4)).toEqual([
       { label: 'phv00000479.v1.p1', url: `${DBGAP}/variable.cgi?study_id=phs000007.v35.p1&phv=479` },
