@@ -7,6 +7,7 @@ import { pairVariables } from './focus'
 import { studyList } from './list'
 import { closestTexts, textLinks, textMatchesOf, textMatchList, textMatchText, textWords } from './texts'
 import { drawnNode } from './titles'
+import { isTextMatch } from './query'
 import type { KgGraph } from './types'
 import { toElements } from '../views/elements'
 import { current } from '../test-fixtures'
@@ -119,5 +120,33 @@ describe('text matches', () => {
     const classes = Object.fromEntries(texts.map((e) => [e.data.target, e.classes]))
     expect(classes).toEqual({ [base(TRIM)]: 'text-match', [base(SHHS)]: 'text-match beside' })
     expect(toElements(g, true).some((e) => e.classes === 'bundle' && e.data.study === base(SHHS))).toBe(true)
+  })
+})
+
+// the same text matches linked to no concept: the server links them only to what the call's query resolved to,
+// and with concepts= too (concepts=["asthma"], query="inhaler") the query resolves to nothing; each variable's
+// node still says it's a text match (attributes.text_match)
+const UNLINKED: KgGraph = { ...exact, edges: exact.edges.filter((e) => !isTextMatch(e)) }
+
+describe('text matches linked to no concept', () => {
+  it('are text matches by their node, with their study, score and words, and no concept', () => {
+    const texts = textMatchList(UNLINKED)
+    expect(texts.map((t) => t.variable.id)).toEqual(TEXT_VARIABLES)
+    expect(texts[0]).toEqual({ variable: texts[0].variable, study: texts[0].study, score: 0.2, words: 'asthma inhaler' })
+    expect(texts[0].study?.id).toBe(TRIM)
+  })
+
+  it('are listed, not drawn, by default, and drawn when asked for', () => {
+    const g = drawnGraph(UNLINKED)
+    for (const id of [...TEXT_VARIABLES, TRIM, SHHS]) expect(has(g, id)).toBe(false)
+    expect(g.textMatches?.map((t) => t.variable.id)).toEqual(TEXT_VARIABLES)
+    expect(closestTexts(g)).toBe(false)
+    for (const id of [...TEXT_VARIABLES, TRIM, SHHS]) expect(has(drawnGraph(UNLINKED, { textMatches: true }), id)).toBe(true)
+  })
+
+  it('stay out of the study list and bundles when drawn', () => {
+    const g = drawnGraph(UNLINKED, { textMatches: true })
+    expect(studyList(g).map((s) => s.study.id)).not.toContain(base(TRIM))
+    expect(bundles(g).map((b) => b.study)).not.toContain(base(TRIM))
   })
 })

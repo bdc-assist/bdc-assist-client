@@ -223,8 +223,8 @@ function TextRows({ node, graph }: { node: KgNode; graph: KgGraph }) {
   if (node.type === 'variable') {
     const texts = (graph.textMatches ?? []).filter((t) => isOrMerged(node, t.variable.id))
     return [...new Map(texts.map((t) => [t.concept, t])).values()].map((t) => (
-      <Fragment key={t.concept}>
-        <dt className="text-muted-foreground">{conceptLabel(graph, t.concept)}</dt>
+      <Fragment key={t.concept ?? ''}>
+        <dt className="text-muted-foreground">{t.concept ? conceptLabel(graph, t.concept) : 'By text'}</dt>
         <dd>{textMatchText(t)}</dd>
       </Fragment>
     ))

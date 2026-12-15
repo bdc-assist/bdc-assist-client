@@ -1,44 +1,53 @@
 import { isTextMatch, lookup } from './query'
 import { isClosest, termConcept } from './terms'
-import { edgeId, viaOf, type KgGraph, type KgNode, type KgTextMatch } from './types'
+import { edgeId, viaOf, type KgAttributes, type KgGraph, type KgNode, type KgTextMatch } from './types'
 
 // Variables Dug found by the words of a term in their text (find_variables' text_matches), not by a
 // concept: the server links each to the term's concept with a text_match edge. Drawn off that
 // concept's node as dashed links (to the variable, or to its study when bundled), never in bundles
-// or counts; with Text matches on, or by default for a closest-match term (withoutExtras).
+// or counts; with Text matches on, or by default for a closest-match term (withoutExtras). One whose
+// query resolved to no concept (with concepts= too) has no such edge: drawn with its study, with Text matches on.
 
 /** Every text match in the graph, in edge order: the variable, the concept its term found, its study,
- * Dug's score and the words matched. */
+ * Dug's score and the words matched; then those linked to no concept (the server links a match only to
+ * what the call's query resolved to), known by their node's text_match. */
 export function textMatchList(graph: KgGraph): KgTextMatch[] {
-  const { byId, studyOf } = lookup(graph)
-  return graph.edges.filter(isTextMatch).flatMap((e) => {
+  const { byId, studyOf, conceptsOf, textOf } = lookup(graph)
+  const match = (variable: KgNode, a: KgAttributes, concept?: string): KgTextMatch => {
+    const study = byId.get(studyOf.get(variable.id) ?? '')
+    return {
+      variable,
+      ...(concept && { concept }),
+      ...(study && { study }),
+      ...(typeof a.score === 'number' && { score: a.score }),
+      ...(typeof a.fts_terms === 'string' && { words: a.fts_terms }),
+    }
+  }
+  const linked = graph.edges.filter(isTextMatch).flatMap((e) => {
     const variable = byId.get(e.source)
-    if (!variable) return []
     const a = e.statements?.find((s) => viaOf(s) === 'text_match')?.attributes ?? {}
-    const study = byId.get(studyOf.get(e.source) ?? '')
-    return [
-      {
-        variable,
-        concept: e.target,
-        ...(study && { study }),
-        ...(typeof a.score === 'number' && { score: a.score }),
-        ...(typeof a.fts_terms === 'string' && { words: a.fts_terms }),
-      },
-    ]
+    return variable ? [match(variable, a, e.target)] : []
   })
+  const unlinked = graph.nodes.filter(
+    (n) => n.type === 'variable' && isAttributes(n.attributes?.text_match) && !conceptsOf.has(n.id) && !textOf.has(n.id),
+  )
+  return [...linked, ...unlinked.map((n) => match(n, n.attributes!.text_match as KgAttributes))]
 }
+
+const isAttributes = (v: unknown): v is KgAttributes => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Dug matched the term of concept `id` to it as the closest match (no exact concept): its text
  * matches are drawn by default. */
 export const closestConcept = (graph: KgGraph, id: string) => isClosest(termConcept(graph, id)?.match)
 
 /** Some text match (withoutExtras' `textMatches`) is on a closest-match term: what Text matches starts as. */
-export const closestTexts = (graph: KgGraph) => (graph.textMatches ?? []).some((t) => closestConcept(graph, t.concept))
+export const closestTexts = (graph: KgGraph) =>
+  (graph.textMatches ?? []).some((t) => t.concept !== undefined && closestConcept(graph, t.concept))
 
 /** The text matches (withoutExtras' `textMatches`) on a concept, or on one merged into it. */
 export function textMatchesOf(graph: KgGraph, concept: KgNode): KgTextMatch[] {
   const ids = new Set([concept.id, ...(concept.grouped?.map((n) => n.id) ?? [])])
-  return (graph.textMatches ?? []).filter((t) => ids.has(t.concept))
+  return (graph.textMatches ?? []).filter((t) => t.concept !== undefined && ids.has(t.concept))
 }
 
 /** The words the text matches matched ("asthma inhaler"), each once. */

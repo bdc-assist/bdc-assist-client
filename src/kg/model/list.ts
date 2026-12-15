@@ -42,7 +42,7 @@ export function studyList(graph: KgGraph): ListStudy[] {
     const key = v.type === 'variable' && studyOf.get(v.id)
     if (!key) continue
     const item = { variable: v, concepts: inOrder(conceptsOf(v.id)) }
-    if (!item.concepts.length && textOf.has(v.id)) continue // a text match only: listed on its own
+    if (!item.concepts.length && (textOf.has(v.id) || !!v.attributes?.text_match)) continue // a text match only: listed on its own
     const group = groups.get(key)
     if (group) group.push(item)
     else groups.set(key, [item])

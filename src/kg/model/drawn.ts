@@ -77,6 +77,7 @@ export function withoutExtras(
   const texts = textMatchList(graph)
   const titled = new Set(titles.map((t) => t.study.id))
   const textVariables = new Set(texts.map((t) => t.variable.id))
+  const unlinked = new Set(texts.filter((t) => t.concept === undefined).map((t) => t.variable.id)) // no concept to draw off
   const { type } = lookup(graph)
   const before = new Set(graph.edges.flatMap((e) => [e.source, e.target]))
   const keep = (withTitles: boolean, withTexts: boolean | 'closest') => {
@@ -90,9 +91,12 @@ export function withoutExtras(
       (relation(e) && e.statements.some((s) => !EXTRA_VIAS.has(viaOf(s) ?? ''))) ||
       e.statements.some((s) => !isExtra(s) || (withTitles && viaOf(s) === 'title_match' && titled.has(e.source)))
     const core = graph.edges.filter(isCore)
-    // a variable found by its text alone, its text match left out: it goes, with its study link
+    // a variable found by its text alone, its text match left out: it goes, with its study link (one linked to
+    // no concept stays with its study link when text matches are drawn)
     const onConcept = new Set(core.filter((e) => type.get(e.target) === 'concept').map((e) => e.source))
-    const edges = core.filter((e) => !textVariables.has(e.source) || onConcept.has(e.source))
+    const edges = core.filter(
+      (e) => !textVariables.has(e.source) || onConcept.has(e.source) || (withTexts === true && unlinked.has(e.source)),
+    )
     const linked = new Set(edges.flatMap((e) => [e.source, e.target]))
     const nodes = graph.nodes.filter(
       (n) => linked.has(n.id) || (!before.has(n.id) && !n.attributes?.title_match) || (withTitles && titled.has(n.id)),
