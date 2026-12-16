@@ -7,6 +7,7 @@ import {
   conceptList,
   drawnGraph,
   dugTotal,
+  onlyTexts,
   onlyTitles,
   relationGroups,
   studyList,
@@ -16,7 +17,7 @@ import {
   type RelationGroup,
 } from '@/kg'
 import { BLOCKED_PART, GRAPH_PART, UNAVAILABLE_PART, type GraphPartData } from '@/lib/bdc-adapter'
-import { onlyTitlesLine, relationCount, relationHeading, textNote, titleNote } from '@/lib/kg-notes'
+import { onlyTextsLine, onlyTitlesLine, relationCount, relationHeading, textNote, titleNote } from '@/lib/kg-notes'
 
 // "Copy for email" (design/email-export.html): a conversation, or one question and answer, as
 // an email to paste: HTML for the mail client, plain text for those that only take text.
@@ -126,12 +127,14 @@ const MARKDOWN: Components = {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** What a graph shows, in a few words: "5 of 99 studies, 48 variables (asthma, COPD)", "29 concepts
- * (asthma)" without studies or variables. Counted as drawn with `options` (its panel's), as the
+ * (asthma)" without studies or variables; what was found instead when the words matched no concept
+ * (onlyTitlesLine, onlyTextsLine). Counted as drawn with `options` (its panel's), as the
  * app counts, Dug's total where the graph is one call that gives it; title and text matches
  * aren't counted (graphNotes says them). */
 export function graphSummary(graph: KgGraph, options: DrawOptions = {}): string {
   const drawn = drawnGraph(graph, { ...options, titleMatches: false, textMatches: false })
   if (onlyTitles(drawn)) return onlyTitlesLine(drawn)
+  if (onlyTexts(drawn)) return onlyTextsLine(drawn)
   const total = dugTotal(drawn)
   const count = (type: 'concept' | 'variable' | 'study', one: string, many: string) => {
     const n = drawn.nodes.filter((x) => x.type === type).length
@@ -149,7 +152,7 @@ export function graphSummary(graph: KgGraph, options: DrawOptions = {}): string 
  * their text ("6 more studies with “asthma” in their title"). */
 export function graphNotes(graph: KgGraph, options: DrawOptions = {}): string[] {
   const drawn = drawnGraph(graph, { ...options, titleMatches: false, textMatches: false })
-  if (onlyTitles(drawn)) return []
+  if (onlyTitles(drawn) || onlyTexts(drawn)) return []
   return [drawn.titleOnly?.length && titleNote(drawn), drawn.textMatches?.length && textNote(drawn)].filter(
     (n): n is string => !!n,
   )

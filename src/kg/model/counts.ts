@@ -71,6 +71,21 @@ export function dugTotal(graph: KgGraph): { type: KgNode['type']; total: number 
   return type && total !== undefined ? { type, total } : undefined
 }
 
+/** Whether the graph shows only some of what Dug found: a call's total is more than the graph has of
+ * its type (find_studies' and find_cohort's studies, find_variables' variables, explain_concept's
+ * relationships, as related concepts). Several calls each count apart, so one sampled call is enough. */
+export function isSample(graph: KgGraph): boolean {
+  const has = (type: KgNode['type']) => graph.nodes.filter((n) => n.type === type && !n.seed).length
+  return (graph.calls ?? []).some((call) => {
+    if (call.tool === 'explain_concept') {
+      const relationships = listOf<{ total?: unknown }>(call.attributes?.relationships)
+      return relationships.reduce((sum, r) => sum + (num(r.total) ?? 0), 0) > has('concept')
+    }
+    const [type, total] = [TOTALS[call.tool], num(call.attributes?.total)]
+    return !!type && total !== undefined && total > has(type)
+  })
+}
+
 /** "124 variables (3 shown)", or just "3 variables" when all are shown. */
 export function variablesShown(count: number, shown: number): string {
   const all = `${count} ${count === 1 ? 'variable' : 'variables'}`

@@ -68,6 +68,18 @@ export function wordsNodes(texts: KgTextMatch[]): Pick<KgGraph, 'nodes' | 'edges
   return { nodes: [...nodes.values()], edges }
 }
 
+/** Nothing drawn but text matches (and their words nodes and studies): the search matched no concept with
+ * variables. */
+export function onlyTexts(graph: KgGraph): boolean {
+  const texts = new Set((graph.textMatches ?? []).map((t) => t.variable.id))
+  const variables = graph.nodes.filter((n) => n.type === 'variable')
+  return (
+    variables.length > 0 &&
+    !graph.nodes.some((n) => n.type === 'concept') &&
+    variables.every((n) => texts.has(n.id) || n.versions?.some((id) => texts.has(id)))
+  )
+}
+
 /** The variables a words node (wordsNodes) stands for, as drawn: those linked to it. */
 export const wordsVariables = (graph: KgGraph, id: string) => graph.edges.filter((e) => e.target === id).map((e) => e.source)
 

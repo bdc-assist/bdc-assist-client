@@ -245,6 +245,14 @@ describe('graphSummary', () => {
     expect(graphSummary(current.find_studies_title)).toBe('No concept matched “asthma COPD”; 1 study has the words in its title')
     expect(graphNotes(current.find_studies_title)).toEqual([])
   })
+
+  it('says only the text matches where that is all there is (the query matched no concept)', () => {
+    const t = current.find_variables_text
+    const texts = new Set(t.nodes.filter((n) => n.attributes?.text_match).map((n) => n.id))
+    const alone: KgGraph = { ...t, nodes: t.nodes.filter((n) => texts.has(n.id)), edges: [] }
+    expect(graphSummary(alone)).toBe('No concept matched “asthma inhaler”; 3 variables have the words in their text')
+    expect(graphNotes(alone)).toEqual([])
+  })
 })
 
 describe('graphNotes', () => {

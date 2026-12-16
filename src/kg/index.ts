@@ -55,6 +55,7 @@ export { bundles, type Bundle } from './model/bundle'
 export { drawnNode, onlyTitles, titleMatchesOf, titleOnly, titleWords } from './model/titles' // studies found by their title
 export {
   closestConcept,
+  onlyTexts,
   textsOnByDefault,
   wordsId,
   wordsNodes,
@@ -87,7 +88,7 @@ export {
   type KgTerm,
   type KgTermConcept,
 } from './model/terms' // what was asked about, as Dug resolved it
-export { dugCounts, dugTotal, pairCount, variablesShown } from './model/counts' // Dug's counts, where it gives them
+export { dugCounts, dugTotal, isSample, pairCount, variablesShown } from './model/counts' // Dug's counts, where it gives them
 export {
   predicateWords,
   relationGroups,

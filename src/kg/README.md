@@ -66,7 +66,7 @@ type KgGraph = {
 type KgNode = {
   id: string                       // concept CURIE, dbGaP variable or study accession (with version)
   label: string
-  type: 'concept' | 'variable' | 'study'
+  type: 'concept' | 'variable' | 'study' | 'words'  // words: made by drawnGraph (below), never sent
   concept_type?: string            // concepts: Dug's biolink category, verbatim
   seed?: true                      // a call asked about it (any call's `seeds`): what the user asked about
   description?: string             // Dug's, verbatim
@@ -116,7 +116,7 @@ type KgViewOptions = {
   groupSynonyms?: boolean     // merge concepts with exactly the same neighbours, e.g. synonyms (default true)
   sharedOnly?: boolean        // only studies with variables on two or more seeds (default false)
   titleMatches?: boolean      // draw the studies found by their title only (default true; always listed)
-  textMatches?: boolean | 'closest'  // draw the variables found by their text (default 'closest': for a term Dug closest-matched)
+  textMatches?: boolean | 'closest'  // draw the variables found by their text (default 'closest': for a term Dug closest-matched, and those linked to no concept, off a words node)
   onFocus?: (focus: KgFocus | null) => void  // the user picked something; null: clicked the background
 }
 
@@ -165,7 +165,9 @@ links are a light tint of the concept colour, with arrowheads at each statement'
 per pair for what holds, a dashed one with a slash for what Dug says doesn't; the focus's links
 show their predicates; clicking one focuses it); the focused node gets an outline ring. Thin dashed
 links mark a study not about a concept it has variables on (grey, with a slash), a title match
-(study colour) and a text match (concept colour); with variables, weaker evidence is dashed
+(study colour) and a text match (concept colour); text matches linked to no concept hang off a
+**words node** for the words they were found by (a hollow circle with a dashed concept-colour outline,
+“inhaler” / 3 variables; `wordsNodes`); with variables, weaker evidence is dashed
 (tier 2) or dotted (tier 3). [DESIGN.md](DESIGN.md) §4 has the whole grammar.
 Seeds (what was asked about), of any type, get a wide `--kg-halo` halo and a label
 highlighted in the same colour; studies (or variables) connecting two or more seeds
@@ -231,7 +233,7 @@ the views draw.
 | Function | File | |
 |---|---|---|
 | `fromKgList(kg)`, `kgParts(kg)` | `model/wire.ts` | the API's per-call graphs merged into one; each call's graph on its own, labelled in the user's terms |
-| `drawnGraph(graph, options)` | `model/drawn.ts` | the graph as the views draw it with these `DrawOptions`, same defaults: what isn't drawn left out (`withoutExtras`: study-mention edges, negated ones but between concepts; title and text matches unless `titleMatches` / `textMatches`, listed as `titleOnly` / `textMatches`), then `collapseVersions` merges a study's or variable's dbGaP releases (`phs000007.v34.p15` + `.v31.p12` → `phs000007`, with `versions`), then `groupSynonyms` merges concepts with exactly the same neighbours (some variables), e.g. a search's synonyms, into "first + N more" (with `grouped`; never seeds), then `sharedOnly` keeps what two or more seeds share |
+| `drawnGraph(graph, options)` | `model/drawn.ts` | the graph as the views draw it with these `DrawOptions`, same defaults: what isn't drawn left out (`withoutExtras`: study-mention edges, negated ones but between concepts; title and text matches unless `titleMatches` / `textMatches`, listed as `titleOnly` / `textMatches`; text matches linked to no concept drawn off a words node), then `collapseVersions` merges a study's or variable's dbGaP releases (`phs000007.v34.p15` + `.v31.p12` → `phs000007`, with `versions`), then `groupSynonyms` merges concepts with exactly the same neighbours (some variables), e.g. a search's synonyms, into "first + N more" (with `grouped`; never seeds), then `sharedOnly` keeps what two or more seeds share |
 | `studyList(graph)`, `conceptList(graph)` | `model/list.ts` | studies → concepts → variables, shared studies first: for a list or table view, or a text alternative to the graph; for a graph without variables, where that's empty, its concepts, the ones asked about first |
 | `nodeLinks(node, graph)` | `model/links.ts` | pages for a node: dbGaP study (the server's `link`, else built) and variable pages (one per release; a variable without an accession gets its study, with a `note`); concepts by CURIE prefix (MONDO, EFO, UMLS, GTOPDB, otherwise bioregistry.io), marked "(login)" where an account is needed |
 | `focusConnections(graph, focus)`, `pairVariables(graph, concept, study)` | `model/focus.ts` | what a focus lights up; a pair's variables |
@@ -245,7 +247,8 @@ the views draw.
 | `studyAbout`, `isAbout`, `notAbout`, `aboutText` | `model/about.ts` | what a study's description mentions; the bundles whose study isn't about their concept |
 | `evidenceOf`, `tierOf`, `isWeak`, `evidenceText`, `variableEvidence` | `model/evidence.ts` | why Dug links a variable to a concept |
 | `titleOnly`, `titleWords`, `titleMatchesOf`, `onlyTitles`, `drawnNode` | `model/titles.ts` | studies found by their title only; the drawn node for an id (merged releases too) |
-| `textMatchList`, `textMatchesOf`, `textWords`, `textMatchText`, `textLinks`, `textsOnByDefault` | `model/texts.ts` | variables found by their text, not by a concept |
+| `textMatchList`, `textMatchesOf`, `textWords`, `textMatchText`, `textLinks`, `textsOnByDefault` | `model/texts.ts` | variables found by their text, not by a concept; `textsOnByDefault`: what the Text matches toggle starts as (some on a closest-match term, or linked to no concept) |
+| `wordsNodes`, `wordsId`, `wordsVariables`, `onlyTexts` | `model/texts.ts` | text matches linked to no concept: one node per words matched (`withoutExtras` adds them), its id, its variables; nothing drawn but text matches |
 | `relationLinks`, `relationLink`, `relationGroups`, `sentence`, `statementSource`, `predicateWords` | `model/relations.ts` | relationships between concepts per pair, as sentences with their sources; grouped by predicate and direction for a list |
 | `KG_CSS`, `drawnLines` | `views/marks.ts`, `views/elements.ts` | the views' colours as CSS, and the kinds of line drawn (see Colours) |
 

@@ -6,14 +6,15 @@ documents the API as it is; this file is the target it moves towards. Items mark
 
 ## 1. What the data guarantees
 
-Three node types. An edge carries what Dug states about it, its **statements** (`KgEdge.statements`): each
+Three node types, as sent; the views add a fourth, the **words** node (below and §3), for words a search
+resolved to no concept. An edge carries what Dug states about it, its **statements** (`KgEdge.statements`): each
 with `via`, how Dug found it, and Dug's own fields as `attributes` (evidence, score, source…),
 passed through verbatim by the server.
 
 | Edge | `via` | Means | Stated by |
 |---|---|---|---|
 | variable → concept | (none: a mention) | Dug links the variable to the concept, with evidence (tier, score) | find_studies, find_cohort, find_variables, get_variable |
-| variable → concept | `text_match` | the term's words are in the variable's text; **not** a concept link | find_variables (with a query) |
+| variable → concept | `text_match` | the term's words are in the variable's text; **not** a concept link. The server links it to the concept the query itself resolved to; when the query resolved to none (with `concepts=` too, or split into several terms) it sends the variable with `attributes.text_match` and no such edge | find_variables (with a query) |
 | variable → study | | the variable's study | all but explain_concept |
 | study → concept | `study_mentions` | the study's description mentions the concept (`study_evidence`) | find_studies |
 | study → concept | `title_match` | the term's words are in the study's title; it may have no variables | find_studies (with a query) |
@@ -146,7 +147,8 @@ the variables between them.
   means in a tooltip. "Queried" (a highlighted label) stands for the seeds, and its
   tooltip covers the shared halo too. The kinds of line besides plain links and bundles
   (relationship, doesn't hold, not in description, title match, text match, weaker and
-  weakest match) are listed when the view draws them (`drawnLines`).
+  weakest match) are listed when the view draws them (`drawnLines`); a words node gets a "Words"
+  entry in the node-link graph.
 - **Highlighting** is computed on the full graph and mapped to bundles: a concept
   lights up its bundles and their studies, and a study lights up its bundles and their
   concepts. It matches the other views.
@@ -173,6 +175,17 @@ Decided in the 2026-12 design revisit, for the server's new attributes:
   a concept. Drawn off the term's concept with thin dashed concept-colour links (bundled: one per
   study), behind a "Text matches" toggle, on by default only for a term Dug closest-matched; always
   in the List. Never in bundles, counts or Flow.
+- **Text matches linked to no concept** (decided 2026-12-15): the query resolved to no concept, so
+  there's nothing to draw them off. They're drawn off one **words node** per words matched
+  (`wordsNodes`: Dug's `fts_terms`, e.g. “inhaler”), on by default: bundled, a dashed text-match link
+  from it to each study; with Variables, from each variable to it (and a plain one to its study);
+  with no study, the node on its own. It stands for the words, not a concept: Dug says each variable
+  was found by them, so nothing is inferred. It's a term that resolved to nothing, as a concept node
+  labelled "≈ words" is one that resolved to a concept (B). Not used for text matches that do have a
+  concept: those stay off it (a separate term node was rejected 2026-12-13), nor a grouped variable
+  node per study (rejected: it doesn't say why they're there). The List groups text matches by words;
+  with nothing else, a line says "No concept matched “inhaler”; 3 variables have the words in their
+  text" (onlyTexts). design/text-matches.html shows each case.
 - **Evidence** (model/evidence.ts): every variable–concept link's evidence in the details; with
   Variables on, a link weaker than tier 1 is dashed (tier 2) or dotted (tier 3 or weaker). Bundles
   aren't marked.
@@ -233,6 +246,7 @@ Each meaning gets one encoding, and each encoding means one thing in every view.
 | Category | Thin dashed grey curve with a dark slash, beside the bundle | not about: the study's description doesn't mention the concept | node-link (both modes); Flow: dashed along the band's centre |
 | Category | Thin dashed green line | a title match: the study found by the words in its title | node-link |
 | Category | Thin dashed amber line (curved off a bundle on the same pair, the other side from not-about) | a text match: variables with the words in their text, no concept link | node-link |
+| Category | Hollow circle, dashed amber outline; “words” and a count on two lines | a words node: words the search resolved to no concept; the text matches found by them hang off it | node-link |
 | Category | Dashed / dotted variable link | evidence weaker than tier 1: tier 2 / tier 3 or weaker | node-link with Variables on |
 | Category | Second label line "(words)", "(≈ words)" | the user's words for a concept, when not its name; ≈: Dug's closest match | node-link, Flow |
 | Amount | Size / width | variable count (bundles only): Dug's count where given, else drawn | Flow band width, node-link bundle width, on one fixed log scale for every graph: 1.5px for 1, 12px for 1000 and more (`bandWidth`, decided 2026-12-11) |
@@ -256,6 +270,7 @@ Each meaning gets one encoding, and each encoding means one thing in every view.
 - **Inter-concept link:** 55% amber, 45% background, 1.5px; arrowheads in full amber. A pair
   with both kinds curves them 12px apart, positive below.
 - **Thin dashed links** (not-about, title match, text match): 1.2px, beside a bundle 22px off it.
+- **Words node:** 22px, no fill, a 1.5px dashed `--kg-concept` outline; its label 11px.
 - **Variables:** dark blue `#1e40af`; light blue `#93c5fd` on dark backgrounds, for
   contrast. Bands are `#5983d6`, halfway between the two, in both themes. (A light-to-dark
   ramp by Dug's `related_concepts_count` went with the previous server, which sent it.)
@@ -362,3 +377,4 @@ Sent 2026-12-14; answers go here when they come.
 9. ~~New Dug data~~ (done 2026-12, client K1–K11): statements and attributes, Dug's counts and
    fixed-log widths, terms, Radial retired, evidence and tiers, about / not-about, title and text
    matches, relationships, server study links, legend and email.
+10. ~~Text matches linked to no concept~~ (done 2026-12-15): the words node (§3).

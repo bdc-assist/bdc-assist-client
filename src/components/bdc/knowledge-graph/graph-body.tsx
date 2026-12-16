@@ -10,6 +10,7 @@ import {
   mountFlow,
   mountGraph,
   notAbout,
+  onlyTexts,
   onlyTitles,
   sameFocus,
   type FlowView,
@@ -20,7 +21,7 @@ import {
   type KgViewChoices,
   type KgViewName,
 } from '@/kg'
-import { onlyTitlesLine, textNote, titleNote } from '@/lib/kg-notes'
+import { onlyTextsLine, onlyTitlesLine, textNote, titleNote } from '@/lib/kg-notes'
 
 import { FocusDetails } from './details'
 import { Legend } from './legend'
@@ -265,6 +266,10 @@ export function GraphBody(props: GraphBodyProps) {
       {onlyTitles(shown) && (
         // the words matched no concept with variables: only studies with them in their title
         <p className="text-muted-foreground border-t px-3 py-1.5">{onlyTitlesLine(shown)}</p>
+      )}
+      {onlyTexts(shown) && (
+        // the words matched no concept: only variables with them in their text
+        <p className="text-muted-foreground border-t px-3 py-1.5">{onlyTextsLine(shown)}</p>
       )}
       {mode === 'list' && (
         <div className={`overflow-y-auto border-t ${canvasClass}`}>

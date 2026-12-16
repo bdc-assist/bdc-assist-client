@@ -11,16 +11,15 @@ import {
 import {
   bridges,
   drawnGraph,
-  dugTotal,
   onlyTitles,
   viewChoices,
   type KgFocus,
   type KgGraph,
-  type KgNode,
   type KgPart,
   type KgViewName,
 } from '@/kg'
 
+import { headerLine } from '@/lib/kg-notes'
 import { setShownGraph } from '@/lib/shown-graphs'
 
 import { demoEdit, demoSuggestion, GRAPH_CHAT } from './demo-edits'
@@ -34,23 +33,6 @@ import { GraphBody } from './graph-body'
 // Here: the card and the tool view, with the state they share. graph-body.tsx: one copy
 // of the views, toolbar and details; legend, pickers, details, study-list: its parts;
 // marks.tsx and shared.ts: what those parts share.
-
-const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-// counts what the views draw: grouped (versions and synonyms merged) or not; "5 of 99
-// studies" where the graph is one call that says how many Dug found in all
-function summary(g: KgGraph) {
-  const total = dugTotal(g)
-  const count = (t: KgNode['type'], one: string, many: string) => {
-    const n = g.nodes.filter((n) => n.type === t).length
-    return total?.type === t && total.total > n ? `${n} of ${counted(total.total, one, many)}` : counted(n, one, many)
-  }
-  return [
-    count('concept', 'concept', 'concepts'),
-    count('variable', 'variable', 'variables'),
-    count('study', 'study', 'studies'),
-  ].join(' · ')
-}
 
 /** `graph`: the answer's graphs merged; `parts`: each tool call's, when there are several. */
 export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart[] }) {
@@ -135,12 +117,12 @@ export function KnowledgeGraph({ graph, parts }: { graph: KgGraph; parts: KgPart
       forcePositions,
     })
   }, [graph, raw, choice, grouped, sharedOnly, variables, titleMatches, textMatches, forcePositions])
-  // what was asked about, in this graph (all results, or the one call shown)
-  const asked = merged.nodes.filter((n) => n.seed).map((n) => n.label)
-  // the card's and the tool header's summary line
-  const summaryLine = [asked.join(', '), summary(merged), ...(sharedStudies > 0 ? [`${sharedStudies} shared`] : [])]
-    .filter(Boolean)
-    .join(' · ')
+  // the card's and the tool header's line: what was searched and what it found, in this graph (all results, or
+  // the one call shown), grouped as drawn
+  const summaryLine = useMemo(
+    () => headerLine(raw, grouped ? {} : { collapseVersions: false, groupSynonyms: false }),
+    [raw, grouped],
+  )
   const filter = {
     grouped,
     onGrouped: setGrouped,

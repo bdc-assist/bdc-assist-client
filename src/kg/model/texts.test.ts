@@ -5,7 +5,7 @@ import { bundles } from './bundle'
 import { drawnGraph, withoutExtras } from './drawn'
 import { focusConnections, pairVariables } from './focus'
 import { studyList } from './list'
-import { textsOnByDefault, textLinks, textMatchesOf, textMatchList, textMatchText, textWords, wordsId, wordsVariables } from './texts'
+import { onlyTexts, textsOnByDefault, textLinks, textMatchesOf, textMatchList, textMatchText, textWords, wordsId, wordsVariables } from './texts'
 import { drawnNode } from './titles'
 import { isTextMatch } from './query'
 import type { KgGraph } from './types'
@@ -192,10 +192,13 @@ describe('text matches linked to no concept', () => {
     for (const id of [...TEXT_VARIABLES, WORDS]) expect(has(drawnGraph(noStudy, { textMatches: false }), id)).toBe(false)
   })
 
-  it('are drawn when there is nothing else, even unticked', () => {
+  it('are drawn when there is nothing else, even unticked (onlyTexts)', () => {
     const alone: KgGraph = { ...UNLINKED, nodes: UNLINKED.nodes.filter((n) => TEXT_VARIABLES.includes(n.id)), edges: [] }
     const g = drawnGraph(alone, { textMatches: false })
     for (const id of [...TEXT_VARIABLES, WORDS]) expect(has(g, id)).toBe(true)
+    expect(onlyTexts(g)).toBe(true)
+    expect(onlyTexts(drawnGraph(UNLINKED))).toBe(false) // Epinephrine's variables too
+    expect(onlyTexts(drawnGraph(TEXT))).toBe(false)
   })
 
   it('get one words node per words, and the node is no concept (not grouped, counted or bundled)', () => {
