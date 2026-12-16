@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { bundleRange, EVEN_WEIGHT, toElements } from './elements'
-import { ASTHMA, CAMP, STUDIES } from '../test-fixtures'
+import { drawnLines, toElements } from './elements'
+import { BAND_WIDTH, bandWidth } from './marks'
+import { ASTHMA, CAMP, current, MF4, RELATED, STUDIES } from '../test-fixtures'
+import { drawnGraph } from '../model/drawn'
 import type { KgGraph } from '../model/types'
 
 describe('toElements', () => {
@@ -65,31 +67,84 @@ describe('toElements', () => {
       expect(els.filter((e) => e.group === 'nodes').map((e) => e.data.id)).toEqual(['C', 'D', 'S', 'T'])
       const edges = els.filter((e) => e.group === 'edges')
       expect(edges.map((e) => [e.data.id, e.classes])).toEqual([
-        ['C->D', 'relation'],
+        ['rel:C->D', 'relation fwd'],
         ['bundle:C->S', 'bundle'],
         ['bundle:C->T', 'bundle'],
       ])
       expect(edges[1].data).toMatchObject({ concept: 'C', study: 'S', variables: ['v', 'w'], count: 2 })
     })
 
-    it('weights bundles in proportion: their variables over the largest bundle', () => {
-      const weight = (es: typeof els, id: string) => es.find((e) => e.data.id === id)?.data.weight
-      expect(bundleRange(graph)).toEqual({ smallest: 1, largest: 2 })
-      expect(weight(els, 'bundle:C->S')).toBe(1) // 2 variables: the largest
-      expect(weight(els, 'bundle:C->T')).toBe(0.5) // 1 variable: half
-      // another graph's range (before a filter): this graph's bundles scale to it
-      expect(weight(toElements(graph, true, { smallest: 1, largest: 8 }), 'bundle:C->S')).toBe(0.25)
+    it('sizes bundles by count on one log scale, the same in every graph', () => {
+      const width = (es: typeof els, id: string) => es.find((e) => e.data.id === id)?.data.width
+      expect(width(els, 'bundle:C->S')).toBe(bandWidth(2))
+      expect(width(els, 'bundle:C->T')).toBe(BAND_WIDTH.min) // 1 variable: the thinnest
     })
 
-    it('draws bundles mid-width when they all have the same count: nothing to compare', () => {
-      const bundleWeights = (es: typeof els) => es.filter((e) => e.classes === 'bundle').map((e) => e.data.weight)
-      const single = toElements({ ...graph, edges: graph.edges.filter((e) => e.source !== 'w') }, true)
-      expect(bundleWeights(single)).toEqual([EVEN_WEIGHT, EVEN_WEIGHT])
-      // real asthma studies: 3 variables each
-      expect(new Set(bundleWeights(toElements(STUDIES, true)))).toEqual(new Set([EVEN_WEIGHT]))
-      // even before a filter, so still even after it
-      expect(bundleWeights(toElements(graph, true, { smallest: 2, largest: 2 }))).toEqual([EVEN_WEIGHT, EVEN_WEIGHT])
-      expect(bundleRange({ nodes: [], edges: [] })).toEqual({ smallest: 0, largest: 0 })
+    it("counts Dug's variables where it gives them (real asthma studies: CAMP has 124, 3 drawn)", () => {
+      const camp = toElements(STUDIES, true).find((e) => e.data.id === `bundle:${ASTHMA}->${CAMP}`)?.data
+      expect(camp).toMatchObject({ count: 124, width: bandWidth(124) })
+      expect(camp?.variables).toHaveLength(3)
     })
+  })
+})
+
+describe('bandWidth', () => {
+  it('is log10 of the count: 1 thinnest, 1000 and more widest', () => {
+    expect([0, 1, 10, 1000, 5000].map(bandWidth)).toEqual([1.5, 1.5, 5, 12, 12])
+  })
+})
+
+describe('tier marks', () => {
+  it("class a variable's weaker concept links (real MF4: Examination tier 2, Exam tier 1)", () => {
+    const edges = toElements(MF4).filter((e) => e.group === 'edges')
+    const classes = (target: string) => edges.find((e) => e.data.target === target)?.classes
+    expect(classes('UMLS:C4321457')).toBe('tier2')
+    expect(classes('UMLS:C4284036')).toBeUndefined()
+  })
+
+  it('leave bundles unmarked', () => {
+    expect(toElements(MF4, true).some((e) => /tier/.test(String(e.classes ?? '')))).toBe(false)
+  })
+})
+
+describe('not-about links', () => {
+  // real asthma + COPD: 3 studies with asthma variables whose descriptions mention COPD only
+  const drawn = drawnGraph(current.find_studies_multi)
+  const notAbout = (bundled: boolean) => toElements(drawn, bundled).filter((e) => e.classes === 'not-about')
+
+  it('are drawn beside bundles and with variables alike', () => {
+    expect(notAbout(true)).toHaveLength(3)
+    expect(notAbout(false).map((e) => e.data.id)).toEqual(notAbout(true).map((e) => e.data.id))
+    expect(notAbout(true)[0].data).toMatchObject({ source: ASTHMA })
+  })
+
+  it('are none where every study is about its concepts (real asthma studies)', () => {
+    expect(toElements(drawnGraph(STUDIES), true).some((e) => e.classes === 'not-about')).toBe(false)
+  })
+})
+
+
+describe('drawnLines', () => {
+  const lines = (g: KgGraph, bundled = false) => [...drawnLines(g, bundled)].sort()
+
+  it('lists the kinds of line drawn, for a legend (real captures)', () => {
+    expect(lines(drawnGraph(STUDIES), true)).toEqual(['title-match']) // drawn by default
+    expect(lines(drawnGraph(STUDIES, { titleMatches: false }), true)).toEqual([])
+    expect(lines(drawnGraph(current.find_studies_multi), true)).toEqual(['not-about'])
+    expect(lines(drawnGraph(RELATED))).toEqual(['relation'])
+    expect(lines(drawnGraph(current.find_studies_title))).toEqual([])
+  })
+
+  it('has tiers with variables only, not with bundles (real MF4, Examination not grouped with Exam)', () => {
+    const g = drawnGraph(MF4, { groupSynonyms: false })
+    expect(lines(g)).toContain('tier2')
+    expect(lines(g, true)).not.toContain('tier2')
+    expect(lines(drawnGraph(MF4))).not.toContain('tier2') // grouped: the best tier
+  })
+
+  it('follows the draw options (real text matches)', () => {
+    const g = current.find_variables_text
+    expect(lines(drawnGraph(g, { textMatches: true }), true)).toContain('text-match')
+    expect(lines(drawnGraph(g, { textMatches: false }), true)).not.toContain('text-match')
   })
 })

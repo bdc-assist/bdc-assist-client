@@ -6,16 +6,32 @@ documents the API as it is; this file is the target it moves towards. Items mark
 
 ## 1. What the data guarantees
 
-Three node types and three edge types, nothing else:
+Three node types, as sent; the views add a fourth, the **words** node (below and §3), for words a search
+resolved to no concept. An edge carries what Dug states about it, its **statements** (`KgEdge.statements`): each
+with `via`, how Dug found it, and Dug's own fields as `attributes` (evidence, score, source…),
+passed through verbatim by the server.
 
-| Edge | Stated by |
-|---|---|
-| variable → concept | find_studies, find_cohort, find_variables, get_variable |
-| variable → study | find_studies, find_cohort, find_variables, get_variable |
-| concept → concept, with predicates: an **inter-concept link** | explain_concept |
+| Edge | `via` | Means | Stated by |
+|---|---|---|---|
+| variable → concept | (none: a mention) | Dug links the variable to the concept, with evidence (tier, score) | find_studies, find_cohort, find_variables, get_variable |
+| variable → concept | `text_match` | the term's words are in the variable's text; **not** a concept link. The server links it to the concept the query itself resolved to; when the query resolved to none (with `concepts=` too, or split into several terms) it sends the variable with `attributes.text_match` and no such edge | find_variables (with a query) |
+| variable → study | | the variable's study | all but explain_concept |
+| study → concept | `study_mentions` | the study's description mentions the concept (`study_evidence`) | find_studies |
+| study → concept | `title_match` | the term's words are in the study's title; it may have no variables | find_studies (with a query) |
+| concept → concept | | an **inter-concept link**: statements with subject, object, predicate, `negated`, source, level, publications | explain_concept |
 
-So a concept reaches a study **only** through variables, and a study is never linked to
-anything but variables. Views can rely on this.
+**Counting.** A concept's variables, bundles, "shared" and the List count **variable mentions
+only**: never text matches, study links or relations. So a bundle still stands for variables
+Dug linked to both ends.
+
+**Samples.** Each call gives a sample (find_studies: 5 of `total` studies, each with a few of
+its `n_variables`). Counts and widths use Dug's numbers where it gives them, else the drawn
+variables, and say "shown of total" ("124 on asthma · 3 shown", "5 of 99 studies"):
+model/counts.ts.
+
+**Terms.** Dug resolves each term the user asked about to one or more concepts (`calls[].attributes`);
+a term's concepts are drawn as one node, labelled with the concept and, when they differ, the
+user's words (model/terms.ts). Group splits it back.
 
 **Collapsing paths.** Any path through variables can be drawn as one link between its
 ends (concept–study, concept–concept): it summarises edges Dug stated, so it isn't
@@ -61,15 +77,18 @@ may want another.
 
 | View | Needs | Shows | Leaves out |
 |---|---|---|---|
-| Radial | a seed | seeds in the middle, studies around them joined by bundles (with Variables on: variables in between) | — |
 | Force | — | everything: concepts and studies joined by bundles, or individual variables with Variables on | — |
-| Flow | studies | concept → study bands, width = variable count | inter-concept links |
-| List | — | studies → concepts → variables; no variables (star): the concepts, seeds first (grouped by predicate: parked) | inter-concept links |
+| Flow | studies, with variables on concepts | concept → study bands, width = variable count; not-about marks | inter-concept links, title and text matches (a note says how many) |
+| List | — | studies → concepts → variables, then title matches and text matches; no studies (a star): relationships by Dug's predicate and direction ("treats asthma · 3 of 11"), negated last | — |
+
+**Radial** was retired as a view (2026-12-12): with Force the default for every shape it added
+little. `arrangeRadial` stays as Force's start, and as a `mountGraph` layout; a saved Radial pick
+falls back to Force.
 
 Matrix (studies × concepts) was built and then parked: with the data we have it added
 little over Flow and List (see Parked below).
 
-Columns (concepts | variables | studies) has been dropped (step 6). Radial and Force can show
+Columns (concepts | variables | studies) has been dropped (step 6). Force can show
 individual variables.
 
 **Variables without a study:** Dug gives every variable its study, so a variable without
@@ -78,7 +97,7 @@ node-link still draws it. Nothing is inferred.
 
 Unavailable views stay in the picker, greyed out, with the reason as their native
 tooltip (`title`; some browsers don't show it on an `<option>`): "Needs a concept that
-was asked about", "Needs studies".
+was asked about", "Needs studies", "Needs variables on concepts".
 
 **Default view:** Force, for every shape. It's always available, and it's the only
 node-link view that shows everything in a mixed graph. The user's pick carries over
@@ -88,12 +107,12 @@ when switching "Show", as long as it's available there.
 look the same: inline, in the maximized dialog, and after a reload. How (`arrangeForce`
 in views/graph.ts):
 
-- it starts from Radial (seeds in the middle) in a fixed box, not the container's, and
+- it starts from the radial arrangement (seeds in the middle) in a fixed box, not the container's, and
   runs d3-force from there (views/force.ts). d3-force is deterministic (its own fixed random
   generator), so the same start gives the same result, and seeds tend to stay central
 - each piece is settled on its own and turned wide (not to the container's shape, so
   it doesn't matter which view lays it out), then the pieces are packed side by side,
-  in Radial's order, a fixed gap apart. Settled together they'd drift apart: nothing
+  in the radial arrangement's order, a fixed gap apart. Settled together they'd drift apart: nothing
   links them
 - if every node already has a place, nothing moves: Shared only turned on (it only
   hides nodes), drags, and maximizing (inline and maximized share their positions,
@@ -109,25 +128,27 @@ in views/graph.ts):
   positions, which are set on the nodes
 
 **Mixed graphs:** every view that's available shows the part it can, without a note
-on what it leaves out (the notes were dropped 2026-10-15). Only Radial and
-Force show inter-concept links.
+on what it leaves out (the notes were dropped 2026-10-15). Only Force shows inter-concept
+links.
 
 ### Collapsed links in node-link
 
-Radial and Force draw bundles by default: one link per concept and study, instead of
+Force draws bundles by default: one link per concept and study, instead of
 the variables between them.
 
 - **Toggle:** a "Variables" checkbox, off by default, next to Group. Turning it on draws
-  individual variables as now. The setting is shared by Radial and Force, and between
-  the inline panel and the dialog.
+  individual variables as now. The setting is shared between the inline panel and the
+  tool view.
 - **Clicking a bundle** focuses the concept × study pair, the same as a Flow band, and the details list its variables. A bundle doesn't expand in place:
   that would add nodes and move the layout. The toggle is how you see all variables.
 - **Not drawn by default:** halos on shared *variables*. Shared studies keep their halo. The legend follows the toggle, and the
   view: it lists only what the view draws, as the view draws it: variables are a band
   swatch in Flow and with bundles. Each entry is a swatch and a name, with what it
   means in a tooltip. "Queried" (a highlighted label) stands for the seeds, and its
-  tooltip covers the shared halo too. Inter-concept links aren't listed: hovering one
-  names it.
+  tooltip covers the shared halo too. The kinds of line besides plain links and bundles
+  (relationship, doesn't hold, not in description, title match, text match, weaker and
+  weakest match) are listed when the view draws them (`drawnLines`); a words node gets a "Words"
+  entry in the node-link graph.
 - **Highlighting** is computed on the full graph and mapped to bundles: a concept
   lights up its bundles and their studies, and a study lights up its bundles and their
   concepts. It matches the other views.
@@ -137,12 +158,88 @@ the variables between them.
   edges listing their variables (`toElements(graph, true)`; `variables` option). A bundle edge is drawn in the bundle style (mid-blue,
   width = count, §4), so it's never confused with an edge from Dug.
 
+### What Dug found besides variables
+
+Decided in the 2026-12 design revisit, for the server's new attributes:
+
+- **About / not about** (model/about.ts): a study whose description (`study_evidence`) doesn't
+  mention a concept it has variables on gets its own **not-about** link beside the bundle (§4),
+  in both node-link modes; Flow draws it along the band's centre. "About" itself is unmarked;
+  details say "Its description mentions “asthma” (exact)", the List tags the exception "not in
+  its description". Cohort studies carry no evidence: unknown, unmarked.
+- **Title matches** (model/titles.ts): studies found only by the words in their title. Drawn by
+  default with thin dashed study-colour links, behind a "Title matches" toggle; always in the List
+  and the concept's details. Flow notes them ("6 more studies with “asthma” in their title"). A
+  query that matched no concept draws them alone, with a line saying so.
+- **Text matches** (model/texts.ts): variables with the term's words in their text, not linked to
+  a concept. Drawn off the term's concept with thin dashed concept-colour links (bundled: one per
+  study), behind a "Text matches" toggle, on by default only for a term Dug closest-matched; always
+  in the List. Never in bundles, counts or Flow.
+- **Text matches linked to no concept** (decided 2026-12-15): the query resolved to no concept, so
+  there's nothing to draw them off. They're drawn off one **words node** per words matched
+  (`wordsNodes`: Dug's `fts_terms`, e.g. “inhaler”), on by default: bundled, a dashed text-match link
+  from it to each study; with Variables, from each variable to it (and a plain one to its study);
+  with no study, the node on its own. It stands for the words, not a concept: Dug says each variable
+  was found by them, so nothing is inferred. It's a term that resolved to nothing, as a concept node
+  labelled "≈ words" is one that resolved to a concept (B). Not used for text matches that do have a
+  concept: those stay off it (a separate term node was rejected 2026-12-13), nor a grouped variable
+  node per study (rejected: it doesn't say why they're there). The List groups text matches by words;
+  with nothing else, a line says "No concept matched “inhaler”; 3 variables have the words in their
+  text" (onlyTexts). design/text-matches.html shows each case.
+- **Evidence** (model/evidence.ts): every variable–concept link's evidence in the details; with
+  Variables on, a link weaker than tier 1 is dashed (tier 2) or dotted (tier 3 or weaker). Bundles
+  aren't marked.
+- **Relationships** (model/relations.ts, explain_concept): per pair one link for the statements
+  that hold and one for those Dug says don't; arrowheads at each statement's object; the focused
+  node's links show their predicates. Clicking a link focuses it (§5) and the details give its
+  statements as sentences with source, level and publications.
+
+### The graph's line (decided 2026-12-16)
+
+The line under the graph card's name in the thread, also the tool view's header (the host's
+`headerLine`, src/lib/kg-notes.ts; design/header-lines.html compares it with the other options for
+every case). It says **what was searched and how well it went**, measured in concepts and studies, by
+one rule for every tool: *searched*: *X type, Y type*.
+
+- **Searched:** each term Dug resolved, in the user's words ("COPD", not its concepts' names; a closest
+  match "Epinephrine (≈ “asthma inhaler”)"); then the seeds no term covers (explain_concept's concept,
+  get_variable's variable); then words that matched only titles or text, quoted (“inhaler”). Taken
+  from the graph as sent, not as drawn: a concept asked about is named even when nothing of it is drawn.
+- **Found:** the nodes that weren't searched, by type: concepts and studies whenever there are any;
+  variables only when there's neither, or when Dug gives their total.
+- **Numbers:** Dug's total for that type where it gives one (dugTotal), else what's drawn, with "+"
+  when the graph is a sample (isSample): "body mass index: 4+ studies, 195 variables".
+- **Matches** are never counted in, only noted after ("asthma: 99 studies · also 6 by title"); with
+  nothing else they're the result ("“inhaler”: 3 variables by text").
+- It follows Grouped only, not the panel's other toggles (it's also on the closed card). Shared
+  studies are left out: they're counted from the sample, not by Dug.
+
+Replaced the count of everything drawn ("Epinephrine · 1 concept · 6 of 64 variables · 4 studies"),
+which counted title and text matches, so its "of N" could put them over a total that leaves them out.
+
+Open (revisit):
+- find_studies with two terms ("asthma, COPD: 128 studies": either) and find_cohort ("asthma, COPD:
+  3 studies": both) read alike. The graph doesn't say either or both; the server's label does (a
+  separator from the call, or the label in a tooltip).
+- Totals aren't uniform: one type for one call (dugTotal); explain_concept has only totals per kind of
+  relationship (used only for the "+"); several calls have no single total. The clean fix: each call
+  sends a total per node type it can count (server).
+- find_variables gives no study count, so its studies are always a "+" sample (§7).
+- A concept searched with nothing drawn (COPD in a two-term find_studies, whose only links are study
+  mentions) is named in the line but not in the graph: should a seed always be drawn, alone?
+- The searched names need Dug's terms (optional): without them, concept names and no "≈".
+- Shared studies could come back as "· N with both" if Dug counts them.
+- The email's caption still counts as before ("2 studies, 3 of 64 variables (Epinephrine); also …").
+- How each term of a multi-term find_studies did needs Dug's study count per term (§7).
+
 ### Parked (revisit later)
 
 - **Seed-combination chart (UpSet-style), for 2+ seeds:** one bar per combination of
   seeds, giving how many studies cover exactly that combination ("asthma and COPD: 5").
   This is what "shared" approximates.
-- **Predicate sectors:** Radial for a concept star, with neighbours grouped around the
+- **Clickable relationship types:** a List heading ("treats asthma") highlighting all its
+  concepts; needs a focus that is a set of nodes.
+- **Predicate sectors:** a radial layout for a concept star, with neighbours grouped around the
   seed by predicate. It's the node-link version of the List grouped by predicate.
 - **Matrix** (built, then parked 2026-10-15: little benefit over Flow and List with the
   data we have; worth another look with many studies per answer). The design:
@@ -182,8 +279,15 @@ Each meaning gets one encoding, and each encoding means one thing in every view.
 | Category | Blue `--kg-variable`, small circle | variable | node-link with Variables on, List |
 | Category | Mid-blue `--kg-band` | a bundle: a summary of variables | Flow bands, node-link bundles |
 | Category | Solid grey line | a stated variable edge | node-link |
-| Category | Solid light-amber line (amber mixed towards the background) | an inter-concept link: concept → concept, with Dug's predicates | node-link |
-| Amount | Size / width | variable count (bundles only) | Flow band width, node-link bundle width (in proportion: the graph's largest bundle before Shared only at 1.5 × a study's radius, 12px; never below 1.5px; all mid-width, 6px, when every bundle has the same count. A fixed scale, e.g. 2px × √count, is the alternative if relative widths keep misleading) |
+| Category | Solid light-amber line (amber mixed towards the background), amber arrowhead at each statement's object | an inter-concept link: concept → concept, with Dug's predicates (labelled on the focus's links) | node-link |
+| Category | The same, dashed, with a dark slash; curved apart when the pair has both | a relationship Dug says doesn't hold (`negated`) | node-link |
+| Category | Thin dashed grey curve with a dark slash, beside the bundle | not about: the study's description doesn't mention the concept | node-link (both modes); Flow: dashed along the band's centre |
+| Category | Thin dashed green line | a title match: the study found by the words in its title | node-link |
+| Category | Thin dashed amber line (curved off a bundle on the same pair, the other side from not-about) | a text match: variables with the words in their text, no concept link | node-link |
+| Category | Hollow circle, dashed amber outline; “words” and a count on two lines | a words node: words the search resolved to no concept; the text matches found by them hang off it | node-link |
+| Category | Dashed / dotted variable link | evidence weaker than tier 1: tier 2 / tier 3 or weaker | node-link with Variables on |
+| Category | Second label line "(words)", "(≈ words)" | the user's words for a concept, when not its name; ≈: Dug's closest match | node-link, Flow |
+| Amount | Size / width | variable count (bundles only): Dug's count where given, else drawn | Flow band width, node-link bundle width, on one fixed log scale for every graph: 1.5px for 1, 12px for 1000 and more (`bandWidth`, decided 2026-12-11) |
 | Query | Wide halo `--kg-halo` | seed: what a call asked about, of any type | all |
 | Query | Highlighted label: `--kg-halo` behind the label text | seed | node-link, Flow, List |
 | Query | Narrow halo `--kg-halo` | shared: connects two or more seeds | node-link, Flow, List (on the swatch) |
@@ -201,7 +305,10 @@ Each meaning gets one encoding, and each encoding means one thing in every view.
   or white text, whichever reads on it over the background. Bold in the legend.
 - **Selection ring:** 2px, 3px outside the shape, so the border stays free for the
   category layer: Cytoscape's `outline-*` in node-link, a separate rect in Flow.
-- **Inter-concept link:** 55% amber, 45% background, 1.5px.
+- **Inter-concept link:** 55% amber, 45% background, 1.5px; arrowheads in full amber. A pair
+  with both kinds curves them 12px apart, positive below.
+- **Thin dashed links** (not-about, title match, text match): 1.2px, beside a bundle 22px off it.
+- **Words node:** 22px, no fill, a 1.5px dashed `--kg-concept` outline; its label 11px.
 - **Variables:** dark blue `#1e40af`; light blue `#93c5fd` on dark backgrounds, for
   contrast. Bands are `#5983d6`, halfway between the two, in both themes. (A light-to-dark
   ramp by Dug's `related_concepts_count` went with the previous server, which sent it.)
@@ -224,6 +331,9 @@ Each meaning gets one encoding, and each encoding means one thing in every view.
 - **Labels:** every node's label is shown, truncated; the full label is in the native
   `title` inside a canvas. Shadcn tooltips only label controls; popovers hold links and
   lists.
+- **Dashed means less than a stated variable link:** weaker evidence, words only (title, text),
+  or not so (with a slash). Hue says which: grey not-about, green title, amber text. A slash
+  always means "not".
 - **Words:** use only Dug's vocabulary. Say "type", not "kind". Show predicates and
   categories verbatim.
 
@@ -232,7 +342,7 @@ Each meaning gets one encoding, and each encoding means one thing in every view.
 There is one focus, kept by the host and shared by every view.
 
 ```ts
-type KgFocus = { node: string } | { concept: string; study: string }
+type KgFocus = { node: string } | { concept: string; study: string } | { link: [string, string] }
 ```
 
 - **What lights up** comes from one place, `focusConnections` (model/focus.ts), and every
@@ -251,6 +361,8 @@ type KgFocus = { node: string } | { concept: string; study: string }
   moves to its group or merged release, and a group split apart moves to its first
   member or release. It clears when the node is gone (hidden by "Shared only") or a
   pair has no variables left. Switching the source is another graph, so it clears.
+- **Links:** a relationship link (either direction, held or not) focuses as `{ link }`: its two
+  concepts and the edges it stands for light up, and its predicates are labelled.
 - **Pairs as bundles:** a pair is exactly a concept–study bundle, so Flow bands and
   node-link bundles all focus as pairs. **(open)** For concept–concept bundles,
   generalise the pair to `{ a, b }`, meaning two nodes and the variables on both.
@@ -263,19 +375,34 @@ type KgFocus = { node: string } | { concept: string; study: string }
   calls' seeds. "Show" picks one call's graph or the merged "All results".
 - **Shape:** worked out from the graph shown (§2). Views are never chosen per tool.
 - **Disconnected parts:** separate calls can give separate pieces (e.g. find_variables
-  with explain_concept: body mass index and asthma share no node). Radial gives each piece its own centre, its seeds (or,
+  with explain_concept: body mass index and asthma share no node). The radial arrangement gives each piece its own centre, its seeds (or,
   without seeds, its concepts), and puts the pieces side by side: seeded pieces first,
   then the bigger, each as wide as √(its nodes) (`arrangeRadial`, views/radial.ts). Force
   starts from that and packs its pieces side by side the same way.
-- **Uneven coverage:** if Dug returns only the top N results per call, counts from
-  different calls look comparable but aren't. Ask Dug.
+- **Uneven coverage:** Dug returns a sample per call, with totals (§1). Counts say "shown of
+  total" for a single call; merged calls show what's drawn (the graph's line: "9+ studies", §3).
 - **Provenance:** which call a node came from. This is parked; "Show" could become a
   filter that combines calls instead of a single switch.
 
 ## 7. Questions for Dug
 
+Sent 2026-12-14; answers go here when they come.
+
+- Requests: `top_variables` per concept (with two concepts all 15 were asthma's);
+  `n_variables` and `n_tier1` per concept, not per study; a distinct variable count per term.
+- Is `study_evidence` complete (not-about assumes it is)?
+- The full list of `match.method` values; does the order of `resolved_concepts` mean anything?
+- Title and text matches come only with a `query`: which term are they for, with several?
+- "asthma COPD" is resolved as one phrase: intended?
+- Example calls with `negated` relationships and with `about_concept` false.
 - Real concept categories.
-- Are results capped per call, and how?
+
+Not sent yet (2026-12-16, from the graph's line, §3):
+
+- A distinct study count for find_variables, and per term for a multi-term find_studies.
+- A total per node type for every call (explain_concept: related concepts, not only per relationship kind).
+- A concept's `n_variables` differs by tool: chronic obstructive pulmonary disease 449 in find_studies,
+  9 in find_cohort (asthma 1150 and 1149). Counted differently, or captured on different days?
 
 ## 8. Build order
 
@@ -292,3 +419,8 @@ type KgFocus = { node: string } | { concept: string; study: string }
    concepts in step 5; grouping it by predicate is parked.
 7. ~~Matrix~~: built, then parked (§3).
 8. Parked views from §3 (seed-combination chart, predicate sectors, Matrix), if they're picked up again.
+9. ~~New Dug data~~ (done 2026-12, client K1–K11): statements and attributes, Dug's counts and
+   fixed-log widths, terms, Radial retired, evidence and tiers, about / not-about, title and text
+   matches, relationships, server study links, legend and email.
+10. ~~Text matches linked to no concept~~ (done 2026-12-15): the words node (§3).
+11. ~~The graph's line~~ (done 2026-12-16): what was searched and what it found, one rule (§3).

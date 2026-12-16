@@ -64,7 +64,8 @@ describe('collapseVersions', () => {
   })
 
   it('gives every study and variable its versions, and concepts none (real Dug results)', () => {
-    for (const n of [RELEASES, ...Object.values(current)].flatMap((g) => collapseVersions(g).nodes)) {
+    const graphs = Object.values(current).filter((g) => g !== null) // a title match only: no graph (yet)
+    for (const n of [RELEASES, ...graphs].flatMap((g) => collapseVersions(g).nodes)) {
       if (n.type === 'concept') expect(n.versions).toBeUndefined()
       else expect(n.versions?.length).toBeGreaterThan(0)
     }

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Graph header line: options per case</title>
+<!-- Design scratch page, not part of the app build. Open via the dev server:
+     npm run dev, then /design/header-lines.html. The graph card's summary line (also the tool view's header) for
+     every kind of graph the app gets, under each option for what the line is for. Every case is a real capture
+     (src/kg/fixtures/graph) or made from one; every line is worked out with the app's own functions. -->
+<style>
+  :root {
+    --bg: #ffffff; --fg: #0a0a0a; --muted: #737373; --line: #e5e5e5; --panel: #fafafa; --border: #e5e5e5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 24px 48px; background: var(--bg); color: var(--fg);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 28px 0 2px; padding-top: 12px; border-top: 1px solid var(--line); }
+  p { margin: 0 0 6px; max-width: 80em; }
+  code { font-size: 12px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .controls {
+    position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 0;
+    display: flex; gap: 18px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line);
+  }
+  .controls label { display: flex; gap: 6px; align-items: center; }
+  .options { margin: 8px 0 0; padding-left: 0; list-style: none; max-width: 80em; }
+  .options li { margin: 3px 0; }
+  .key { display: inline-block; min-width: 4.2em; font-weight: 600; }
+  table { border-collapse: collapse; margin-top: 8px; }
+  td { vertical-align: top; padding: 4px 12px 4px 0; }
+  td.name { width: 11em; font-weight: 600; font-size: 13px; padding-top: 10px; }
+  td.name span { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  td.full { font-size: 12px; color: var(--muted); max-width: 34em; padding-top: 10px; }
+  .flag { color: #b91c1c; display: block; }
+  tr.rule td { background: #fef9c3; }
+  tr.rule td:first-child { border-radius: 6px 0 0 6px; padding-left: 6px; }
+  /* the app's ToolCard, closed: icon, name, Explore graph; the summary under it, cut to one line */
+  .card { border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--bg); }
+  .card .row { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 12px; }
+  .card .row svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  .card .row b { font-weight: 500; }
+  .card .row .grow { flex: 1; }
+  .card .row .open { border: 1px solid var(--border); border-radius: 6px; font-size: 12px; padding: 1px 8px; white-space: nowrap; }
+  .card .summary { margin: -6px 0 0; padding: 0 12px 8px; font-size: 12px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<h1>Graph header line: options per case</h1>
+<p class="muted">
+  The line under a graph card's name in the thread (and the tool view's header when it's open). Until 2026-12-16 it
+  was the asked terms, then a count of every concept, variable and study drawn by default, with Dug's total where the
+  graph is one call that gives one ("5 of 99"), then the shared studies (<b>Before</b>). Title and text matches are
+  drawn by default now, so they were counted, and the "of N" could put them over a total that leaves them out. The app
+  now uses <b>the rule</b> (highlighted): what was searched, and how it went, in concepts and studies. Each case below
+  shows the line under every option, in a card as wide as the control says (the app cuts the line to one line).
+  Hover a card for the whole line.
+</p>
+<ul class="options">
+  <li><span class="key">Rule</span> <b>the app now</b> (headerLine in src/lib/kg-notes.ts): <i>searched</i>: <i>X type, Y type</i>, the same for every tool.
+    Searched: Dug's term words (a closest match “≈”), seeds no term covers, words that matched only titles or text (quoted); as sent, not as drawn.
+    Found: what isn't searched, concepts and studies whenever any, variables only when neither or when Dug gives their total.
+    Dug's total where it gives one, else the drawn count with “+” when the graph is a sample. Matches never counted in, noted after
+    (“also 6 by title”); with nothing else they're the result. Follows Grouped only.</li>
+  <li><span class="key">Before</span> the app until 2026-12-16: everything drawn by default (only Grouped changes it), "of N" where Dug gives a total.</li>
+  <li><span class="key">Email</span> the email's caption today (graphSummary + its notes), for comparison: not a header option as such.</li>
+  <li><span class="key">1</span> what Dug linked: title and text matches never counted. Lines only for a graph of nothing but matches.</li>
+  <li><span class="key">1+</span> 1, then how many matches there are as well, without counting them in.</li>
+  <li><span class="key">2</span> what's drawn, the matches counted apart: "+ 3 by text", "+ 8 by title".</li>
+  <li><span class="key">3</span> what's drawn, all counted together; no "of N" when any match is drawn.</li>
+  <li><span class="key">L</span> a label only: the server's label for each call (what the panel's source picker shows).</li>
+  <li><span class="key">L+R</span> the label, then Dug's result in Dug's own numbers (its totals, what a term resolved to), then the matches and shared studies; nothing counted from the drawing.</li>
+</ul>
+<p class="muted">The other options leave out a type with none ("0 studies"); Before keeps them.</p>
+
+<div class="controls">
+  <label>Card width
+    <select id="width">
+      <option value="360">360px (narrow window)</option>
+      <option value="560" selected>560px</option>
+      <option value="760">760px (wide thread)</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="grouped" checked /> Grouped</label>
+  <label><input type="checkbox" id="titleMatches" checked /> Title matches</label>
+  <label>Text matches
+    <select id="textMatches">
+      <option value="closest" selected>not picked (default)</option>
+      <option value="off">unticked</option>
+      <option value="on">ticked</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="sharedOnly" /> Shared only</label>
+  <label><input type="checkbox" id="follow" /> Header follows these (Before, 2, 3; 1 and 1+ follow only Shared only; the rule follows only Grouped)</label>
+</div>
+
+<div id="cases"></div>
+
+<script type="module">
+import findStudies from '/src/kg/fixtures/graph/find_studies.json'
+import findStudiesMulti from '/src/kg/fixtures/graph/find_studies_multi.json'
+import findCohort from '/src/kg/fixtures/graph/find_cohort.json'
+import findVariables from '/src/kg/fixtures/graph/find_variables.json'
+import findVariablesText from '/src/kg/fixtures/graph/find_variables_text.json'
+import findStudiesTitle from '/src/kg/fixtures/graph/find_studies_title.json'
+import explainConcept from '/src/kg/fixtures/graph/explain_concept.json'
+import getVariable from '/src/kg/fixtures/graph/get_variable.json'
+import kgStudies from '/src/kg/fixtures/kg/find_studies.json'
+import kgVariables from '/src/kg/fixtures/kg/find_variables.json'
+import { bridges, drawnGraph, drawnNode, dugTotal, fromKgList, isClosest, onlyTexts, onlyTitles } from '/src/kg/index.ts'
+import { isTextMatch } from '/src/kg/model/query.ts'
+import { headerLine, onlyTextsLine, onlyTitlesLine, textNote, titleNote } from '/src/lib/kg-notes.ts'
+
+// ---- the cases ----
+
+// Steven's live case, made from the "asthma inhaler" capture as design/text-matches.html does: find_variables
+// concepts=["asthma"], query="inhaler"; Asthma's variables are Epinephrine's renamed, the text matches by "inhaler"
+// resolved to no concept (no text_match link)
+const ASTHMA = 'MONDO:0004979'
+const byInhaler = (a) => (a?.text_match ? { ...a, text_match: { ...a.text_match, fts_terms: 'inhaler' } } : a)
+const TEXT_VARIABLES = findVariablesText.edges.filter(isTextMatch).map((e) => e.source)
+const steven = {
+  nodes: findVariablesText.nodes.map((n) =>
+    n.id === 'CHEBI:28918' ? { ...n, id: ASTHMA, label: 'Asthma', concept_type: 'biolink:Disease' } : { ...n, attributes: byInhaler(n.attributes) },
+  ),
+  edges: findVariablesText.edges.filter((e) => !isTextMatch(e)).map((e) => ({ ...e, target: e.target === 'CHEBI:28918' ? ASTHMA : e.target })),
+  calls: findVariablesText.calls.map((c) => ({
+    ...c,
+    label: 'asthma variables, inhaler',
+    args: { concepts: ['asthma'], query: 'inhaler', limit: 3 },
+    attributes: {
+      total: 64,
+      warnings: [],
+      terms: [{ term: 'asthma', concepts: [{ id: ASTHMA, name: 'Asthma', match: { method: 'local_exact', field: 'name' }, n_variables: 64, hub: false }] }],
+    },
+  })),
+}
+// nothing but the text matches: query="inhaler" resolved to nothing, and they have no study
+const alone = {
+  nodes: steven.nodes.filter((n) => TEXT_VARIABLES.includes(n.id)),
+  edges: [],
+  calls: steven.calls.map((c) => ({ ...c, label: 'inhaler variables', args: { query: 'inhaler', limit: 3 }, attributes: { total: 0, warnings: [], terms: [] } })),
+}
+// two calls in one answer: the panel shows them merged (and each on its own from its source picker)
+const twoCalls = fromKgList([...kgStudies.kg, ...kgVariables.kg])
+
+const CASES = [
+  { title: 'Studies on a concept, with title matches', graph: findStudies, when: 'find_studies <code>query="asthma"</code>: 5 of 99 studies, and 6 more found only by “asthma” in their title.' },
+  { title: 'Studies on two concepts', graph: findStudiesMulti, when: 'find_studies <code>concepts=["asthma","COPD"]</code>: 5 of 128 studies. None of the variables sent is on COPD; three studies only mention it in their description (a mark on the study, not a line), so COPD isn\'t drawn, and the asked terms, taken from what\'s drawn, leave it out.' },
+  { title: 'A cohort', graph: findCohort, when: 'find_cohort <code>groups=[["asthma"],["COPD"]]</code>: the 3 studies with variables on both.' },
+  { title: 'Variables on a concept with synonyms', graph: findVariables, when: 'find_variables <code>concepts=["body mass index"]</code>: 10 of 195 variables; the term resolved to three concepts (grouped into one).' },
+  { title: 'Variables on a closest-match concept, with text matches', graph: findVariablesText, when: 'find_variables <code>query="asthma inhaler"</code>: Dug took the closest concept, Epinephrine (3 of its 64 variables), and found 3 more variables by the words in their text (drawn by default: the match is a closest one).' },
+  { title: 'Variables on a concept, text matches linked to no concept', graph: steven, when: 'find_variables <code>concepts=["asthma"]</code>, <code>query="inhaler"</code> (made from the capture): 3 of Asthma\'s 64 variables, and 3 found by “inhaler”, which resolved to no concept (the words node).' },
+  { title: 'Nothing but title matches', graph: findStudiesTitle, when: 'find_studies <code>query="asthma COPD"</code>: no concept matched; 1 study has the words in its title.' },
+  { title: 'Nothing but text matches', graph: alone, when: 'find_variables <code>query="inhaler"</code> (made up): no concept matched; 3 variables have the word in their text, in no study.' },
+  { title: 'A concept\'s relationships', graph: explainConcept, when: 'explain_concept on asthma: 29 related concepts drawn, up to 3 per kind of relationship, of the totals Dug gives per kind.' },
+  { title: 'One variable', graph: getVariable, when: 'get_variable MF4: the variable, its study and its 2 concepts.' },
+  { title: 'Two calls in one answer', graph: twoCalls, when: 'find_studies "asthma" and find_variables "body mass index" in one answer: merged into one graph (no single total).' },
+]
+
+// ---- the lines ----
+
+const counted = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
+const TYPES = [['concept', 'concept', 'concepts'], ['variable', 'variable', 'variables'], ['study', 'study', 'studies']]
+const ofType = (g, type) => g.nodes.filter((n) => n.type === type)
+const labelOf = (call) => call.label || call.tool.replace(/_/g, ' ')
+
+// the app's summary() (components/bdc/knowledge-graph/index.tsx) as it was until 2026-12-16, kept to compare
+function appSummary(g) {
+  const total = dugTotal(g)
+  const count = (t, one, many) => {
+    const n = ofType(g, t).length
+    return total?.type === t && total.total > n ? `${n} of ${counted(total.total, one, many)}` : counted(n, one, many)
+  }
+  return TYPES.map(([t, one, many]) => count(t, one, many)).join(' · ')
+}
+// the email's graphSummary (lib/email-export.tsx), as it is: email-export is a .tsx module, so copied, not imported
+function emailSummary(raw, options) {
+  const drawn = drawnGraph(raw, { ...options, titleMatches: false, textMatches: false })
+  if (onlyTitles(drawn)) return onlyTitlesLine(drawn)
+  if (onlyTexts(drawn)) return onlyTextsLine(drawn)
+  const total = dugTotal(drawn)
+  const count = (type, one, many) => {
+    const n = ofType(drawn, type).length
+    return total?.type === type && total.total > n ? `${n} of ${counted(total.total, one, many)}` : counted(n, one, many)
+  }
+  const found = drawn.nodes.some((n) => n.type !== 'concept')
+  const counts = found ? [count('study', 'study', 'studies'), count('variable', 'variable', 'variables')] : [count('concept', 'concept', 'concepts')]
+  const asked = drawn.nodes.filter((n) => n.seed).map((n) => n.label)
+  const notes = onlyTitles(drawn) || onlyTexts(drawn) ? [] : [drawn.titleOnly?.length && titleNote(drawn), drawn.textMatches?.length && textNote(drawn)].filter(Boolean)
+  return counts.join(', ') + (asked.length ? ` (${asked.join(', ')})` : '') + (notes.length ? `; also ${notes.join('; ')}` : '')
+}
+
+// counts of some types, "n of N" where Dug's total is for that type and `withTotal`; none-of-a-type left out
+function countLine(g, total, withTotal = true) {
+  return TYPES.flatMap(([t, one, many]) => {
+    const n = ofType(g, t).length
+    if (!n) return []
+    return withTotal && total?.type === t && total.total > n ? [`${n} of ${counted(total.total, one, many)}`] : [counted(n, one, many)]
+  }).join(' · ')
+}
+const join = (...parts) => parts.filter(Boolean).join(' · ')
+const sharedOf = (g) => {
+  const ids = bridges(g)
+  const n = g.nodes.filter((x) => x.type === 'study' && ids.has(x.id)).length
+  return n ? `${n} shared` : ''
+}
+// how many matches there are, short: "also 3 variables by text", "also 8 studies by title"
+function alsoMatches(linked) {
+  const titles = linked.titleOnly?.length ?? 0
+  const texts = new Set((linked.textMatches ?? []).map((t) => t.variable.id)).size
+  return [titles && `also ${counted(titles, 'study', 'studies')} by title`, texts && `also ${counted(texts, 'variable', 'variables')} by text`]
+    .filter(Boolean)
+    .join(', ')
+}
+// Dug's result for one call, in Dug's numbers: its total, what a term closest-matched; explain_concept: its relationships
+function dugResult(call) {
+  const total = typeof call.attributes?.total === 'number' ? call.attributes.total : undefined
+  const what = { find_studies: ['study', 'studies'], find_cohort: ['study', 'studies'], find_variables: ['variable', 'variables'] }[call.tool]
+  const parts = []
+  if (call.tool === 'explain_concept') {
+    const rels = call.attributes?.relationships ?? []
+    const n = rels.reduce((sum, r) => sum + (r.total ?? 0), 0)
+    if (n) parts.push(`${counted(n, 'relationship', 'relationships')} in ${rels.length} kinds`)
+  } else if (what && total) parts.push(counted(total, ...what))
+  for (const t of call.attributes?.terms ?? []) {
+    const closest = (t.concepts ?? []).filter((c) => isClosest(c.match))
+    if (closest.length) parts.push(`“${t.term}” ≈ ${closest.map((c) => c.name).join(', ')}`)
+  }
+  return parts
+}
+
+/** Every option's line for a raw graph, as the panel's settings `s` stand. */
+function lines(raw, s) {
+  const grouping = s.grouped ? {} : { collapseVersions: false, groupSynonyms: false }
+  const shared = sharedOf(drawnGraph(raw, grouping)) // as the app: on the graph before Shared only
+  const open = { ...grouping, sharedOnly: s.sharedOnly, titleMatches: s.titleMatches, textMatches: s.textMatches }
+  const drawn = drawnGraph(raw, s.follow ? open : grouping) // what's drawn: by default, or as the panel's set
+  const linked = drawnGraph(raw, { ...grouping, ...(s.follow && { sharedOnly: s.sharedOnly }), titleMatches: false, textMatches: false })
+  const asked = (g) => g.nodes.filter((n) => n.seed).map((n) => n.label).join(', ')
+  const total = dugTotal(raw)
+  const nothingLinked = onlyTitles(linked) ? onlyTitlesLine(linked) : onlyTexts(linked) ? onlyTextsLine(linked) : ''
+  const out = {}
+
+  // the rule: the app's line now
+  out.rule = headerLine(raw, grouping)
+
+  // Before: the app's summaryLine until 2026-12-16
+  out.now = join(asked(drawn), appSummary(drawn), shared)
+  const mixed = TYPES.filter(([t]) => total?.type === t && ofType(drawn, t).length > ofType(linked, t).length)
+  out.nowFlag = mixed.length ? `“of ${total.total}” is Dug's count of linked ${mixed[0][2]}; ${ofType(drawn, mixed[0][0]).length - ofType(linked, mixed[0][0]).length} drawn ones aren't in it` : ''
+
+  out.email = emailSummary(raw, { ...grouping, sharedOnly: s.sharedOnly })
+
+  // 1, 1+: what Dug linked
+  out.one = nothingLinked || join(asked(linked), countLine(linked, total), shared)
+  out.onePlus = nothingLinked || join(asked(linked), countLine(linked, total), alsoMatches(linked), shared)
+
+  // 2: drawn, the matches apart
+  if (onlyTitles(drawn) || onlyTexts(drawn)) out.two = onlyTitles(drawn) ? onlyTitlesLine(drawn) : onlyTextsLine(drawn)
+  else {
+    const has = new Set(linked.nodes.map((n) => n.id))
+    // as drawn: a study merged from versions is drawn under another id
+    const titleIds = new Set((drawn.titleOnly ?? []).map((t) => drawnNode(drawn, t.study.id)?.id))
+    const extra = (t) => ofType(drawn, t).filter((n) => !has.has(n.id))
+    const studyExtra = extra('study')
+    const byTitle = studyExtra.filter((n) => titleIds.has(n.id)).length
+    const byText = studyExtra.length - byTitle
+    const varText = extra('variable').length
+    const part = (t, one, many, more) => {
+      const n = ofType(linked, t).length
+      const base = n ? (total?.type === t && total.total > n ? `${n} of ${counted(total.total, one, many)}` : counted(n, one, many)) : ''
+      const plus = more.filter(Boolean).join(' + ')
+      return base && plus ? `${base} + ${plus}` : base || (plus && `${plus.replace(/^(\d+)/, `$1 ${many}`)}`)
+    }
+    out.two = join(
+      asked(drawn),
+      part('concept', 'concept', 'concepts', []),
+      part('variable', 'variable', 'variables', [varText && `${varText} by text`]),
+      part('study', 'study', 'studies', [byText && `${byText} by text`, byTitle && `${byTitle} by title`]),
+      shared,
+    )
+  }
+
+  // 3: drawn, together; no "of N" once a match is drawn
+  const anyMatch = drawn.nodes.length > linked.nodes.length || drawn.nodes.some((n) => n.type === 'words')
+  out.three = onlyTitles(drawn) ? onlyTitlesLine(drawn) : onlyTexts(drawn) ? onlyTextsLine(drawn) : join(asked(drawn), countLine(drawn, total, !anyMatch), shared)
+
+  // L, L+R
+  const calls = raw.calls ?? []
+  out.label = calls.map(labelOf).join('; ')
+  out.labelResult = nothingLinked
+    ? join(out.label, nothingLinked)
+    : join(calls.map((c) => join(labelOf(c), ...dugResult(c))).join('; '), alsoMatches(linked), shared)
+  return out
+}
+
+
+// ---- render (DOM) ----
+
+const OPTIONS = [
+  ['rule', 'Rule', 'the app now'],
+  ['now', 'Before', 'the app until 12-16'],
+  ['email', 'Email', 'caption today'],
+  ['one', '1', 'what Dug linked'],
+  ['onePlus', '1+', 'linked, then matches'],
+  ['two', '2', 'drawn, matches apart'],
+  ['three', '3', 'drawn, together'],
+  ['label', 'L', 'label only'],
+  ['labelResult', 'L+R', "label, Dug's result"],
+]
+const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.3 8.2l4.4 7.6M17.7 8.2l-4.4 7.6"/></svg>'
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
+const card = (text, width) => `
+  <div class="card" style="width:${width}px" title="${esc(text)}">
+    <div class="row">${ICON}<b>Knowledge graph</b><span class="grow"></span><span class="open">Explore graph ›</span></div>
+    ${text ? `<p class="summary">${esc(text)}</p>` : ''}
+  </div>`
+
+const state = () => ({
+  grouped: document.getElementById('grouped').checked,
+  titleMatches: document.getElementById('titleMatches').checked,
+  textMatches: { closest: 'closest', off: false, on: true }[document.getElementById('textMatches').value],
+  sharedOnly: document.getElementById('sharedOnly').checked,
+  follow: document.getElementById('follow').checked,
+})
+
+function render() {
+  const s = state()
+  const width = Number(document.getElementById('width').value)
+  document.getElementById('cases').innerHTML = CASES.map((c) => {
+    const l = lines(c.graph, s)
+    const rows = OPTIONS.map(
+      ([key, name, sub]) => `
+        <tr class="${key === 'rule' ? 'rule' : ''}">
+          <td class="name">${name}<span>${sub}</span></td>
+          <td>${card(l[key], width)}</td>
+          <td class="full">${esc(l[key] || '(no line)')}${key === 'now' && l.nowFlag ? `<span class="flag">${esc(l.nowFlag)}</span>` : ''}</td>
+        </tr>`,
+    ).join('')
+    return `<h2>${c.title}</h2><p class="muted">${c.when}</p><table>${rows}</table>`
+  }).join('')
+}
+for (const id of ['width', 'grouped', 'titleMatches', 'textMatches', 'sharedOnly', 'follow']) document.getElementById(id).addEventListener('change', render)
+render()
+</script>
+</body>
+</html>

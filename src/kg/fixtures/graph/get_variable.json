@@ -5,12 +5,19 @@
    "label": "MF4",
    "type": "variable",
    "description": "relative weight, exam 1",
+   "attributes": {
+    "relevance_score": 0.899,
+    "dug_id": "phv00000479.v1.p1"
+   },
    "seed": true
   },
   {
    "id": "phs000007.v35.p1",
    "label": "Framingham Cohort",
-   "type": "study"
+   "type": "study",
+   "attributes": {
+    "link": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs000007.v35.p1"
+   }
   },
   {
    "id": "UMLS:C4284036",
@@ -30,11 +37,52 @@
   },
   {
    "source": "phv00000479.v1.p1",
-   "target": "UMLS:C4284036"
+   "target": "UMLS:C4284036",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "exam"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "exact",
+      "confidence_tier": 1,
+      "score": 0.899
+     }
+    }
+   ]
   },
   {
    "source": "phv00000479.v1.p1",
-   "target": "UMLS:C4321457"
+   "target": "UMLS:C4321457",
+   "statements": [
+    {
+     "attributes": {
+      "via": "mentions",
+      "matched_spans": [
+       "exam"
+      ],
+      "span_fields": [
+       "description"
+      ],
+      "lexical_support": "none",
+      "confidence_tier": 2,
+      "score": 0.398
+     }
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "tool": "get_variable",
+   "label": "MF4 variable",
+   "args": {
+    "variable_id": "phv00000479"
+   }
   }
  ]
 }

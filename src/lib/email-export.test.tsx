@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { drawnGraph, studyList } from '@/kg'
-import { MIXED, RELATED } from '@/kg/test-fixtures'
+import { drawnGraph, studyList, type KgGraph } from '@/kg'
+import { current, MIXED, RELATED, STUDIES } from '@/kg/test-fixtures'
 import {
   BLOCKED_PART,
   FOLLOWUPS_PART,
@@ -14,6 +14,7 @@ import {
 import {
   graphCount,
   graphsOf,
+  graphNotes,
   graphSummary,
   toEmail,
   turnsOf,
@@ -110,9 +111,10 @@ describe('toEmail', () => {
     const graph = vi.fn()
     const { html, text: plain } = toEmail([turn('Q?', text('A.'), graphPart)], options({ graphs: false, graph }))
     expect(graph).not.toHaveBeenCalled()
-    expect(html).toContain(`A knowledge graph of ${graphSummary(MIXED)} was shown here in BDC Assist.`)
+    const also = '; also 6 more studies with “asthma” in their title'
+    expect(html).toContain(`A knowledge graph of ${graphSummary(MIXED)} was shown here in BDC Assist${also}.`)
     expect(html).not.toContain('<img')
-    expect(plain).toContain(`[Knowledge graph: ${graphSummary(MIXED)}]`)
+    expect(plain).toContain(`[Knowledge graph: ${graphSummary(MIXED)}${also}]`)
   })
 
   it('puts in a graph image, at most 640 wide, with its view in the caption', () => {
@@ -130,6 +132,35 @@ describe('toEmail', () => {
     const studies = studyList(drawnGraph(MIXED))
     expect(html.match(/<tr>/g)).toHaveLength(studies.length + 1) // + the header row
     expect(html).toContain(studies[0].study!.id)
+  })
+
+  it("counts and lists as its panel draws it (the embed's options)", () => {
+    const part = data(GRAPH_PART, { graph: MIXED, parts: [] } satisfies GraphPartData)
+    const email = (options: EmailOptions['graph']) => toEmail([turn('Q?', part)], { ...options_, graph: options })
+    const options_ = options()
+    const grouped = email(() => ({ table: true }))
+    const apart = email(() => ({ table: true, options: { collapseVersions: false, groupSynonyms: false } }))
+    expect(grouped.text).toContain(graphSummary(MIXED))
+    expect(apart.text).toContain(graphSummary(MIXED, { collapseVersions: false, groupSynonyms: false }))
+    expect(graphSummary(MIXED, { sharedOnly: true })).toMatch(/^3 studies/)
+  })
+
+  const tableOf = (graph: KgGraph) =>
+    toEmail([turn('Q?', data(GRAPH_PART, { graph, parts: [] }))], options({ graph: () => ({ table: true }) })).html
+
+  it("says a concept its study's description doesn't mention (real asthma + COPD)", () => {
+    expect(tableOf(current.find_studies_multi)).toContain('>asthma (not in its description)</td>')
+  })
+
+  it('says how many variables a study has on a concept, when more than shown (real asthma)', () => {
+    expect(tableOf(STUDIES)).toMatch(/>asthma \(3 of \d+\)<\/td>/)
+  })
+
+  it("puts in explain_concept's List as its relationships by kind (real asthma)", () => {
+    const html = tableOf(RELATED)
+    expect(html).toContain('>Relationship</th>')
+    expect(html).toMatch(/>treats asthma<span[^>]*> · 3 of 11<\/span><\/td><td[^>]*>Albuterol, Theophylline, Norepinephrine</)
+    expect(html).toMatch(/>asthma related to<span/)
   })
 
   it('asks for each graph in order through the turns', () => {
@@ -194,10 +225,40 @@ const textOfTurn = (t: EmailTurn) => t.answer.map((p) => p.text).join('')
 
 describe('graphSummary', () => {
   it('counts studies and variables as drawn, and names what was asked about', () => {
-    const drawn = drawnGraph(MIXED)
+    const drawn = drawnGraph(MIXED, { titleMatches: false })
     const n = (type: string) => drawn.nodes.filter((x) => x.type === type).length
     const asked = drawn.nodes.filter((x) => x.seed).map((x) => x.label)
     expect(asked.length).toBeGreaterThan(0)
     expect(graphSummary(MIXED)).toBe(`${n('study')} studies, ${n('variable')} variables (${asked.join(', ')})`)
+  })
+
+  it("gives Dug's total where the graph is one call (real captures)", () => {
+    expect(graphSummary(STUDIES)).toBe('5 of 99 studies, 15 variables (asthma)')
+    expect(graphSummary(current.find_variables)).toBe('4 studies, 10 of 195 variables (body mass index + 2 more)')
+  })
+
+  it('counts concepts where there are no studies or variables (real explain_concept)', () => {
+    expect(graphSummary(RELATED)).toBe('30 concepts (asthma)')
+  })
+
+  it('says only the title matches where that is all there is (real find_studies_title)', () => {
+    expect(graphSummary(current.find_studies_title)).toBe('No concept matched “asthma COPD”; 1 study has the words in its title')
+    expect(graphNotes(current.find_studies_title)).toEqual([])
+  })
+
+  it('says only the text matches where that is all there is (the query matched no concept)', () => {
+    const t = current.find_variables_text
+    const texts = new Set(t.nodes.filter((n) => n.attributes?.text_match).map((n) => n.id))
+    const alone: KgGraph = { ...t, nodes: t.nodes.filter((n) => texts.has(n.id)), edges: [] }
+    expect(graphSummary(alone)).toBe('No concept matched “asthma inhaler”; 3 variables have the words in their text')
+    expect(graphNotes(alone)).toEqual([])
+  })
+})
+
+describe('graphNotes', () => {
+  it('says what was found by title or text, not counted (real captures)', () => {
+    expect(graphNotes(STUDIES)).toEqual(['6 more studies with “asthma” in their title'])
+    expect(graphNotes(current.find_variables_text)).toEqual(['3 variables with “asthma inhaler” in their text'])
+    expect(graphNotes(RELATED)).toEqual([])
   })
 })

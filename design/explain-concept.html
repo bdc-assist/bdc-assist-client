@@ -94,6 +94,16 @@
 <script type="module">
 import { mountGraph } from '/src/kg/views/graph.ts'
 
+// fitted when mounted, but the box can change size after (the grid settles as panels are added, the
+// window resizes): refit on every change, as the app does (graph-body.tsx); stops when the view is destroyed
+function keepFitted(el, view) {
+  const observer = new ResizeObserver(() => el.isConnected && view.resize())
+  observer.observe(el)
+  const destroy = view.destroy
+  view.destroy = () => (observer.disconnect(), destroy())
+  return view
+}
+
 // Dug's, from the raw capture: id → [name, category, n_variables]; [predicate, direction, total, shown];
 // statements [subject, object, predicate, primary source, knowledge level, n_publications, first publications]
 const NODES = {"MONDO:0004979":["asthma","Disease",1149],"CHEBI:2549":["Albuterol","SmallMolecule",109],"CHEBI:5134":["Fluticasone","SmallMolecule",0],"CHEBI:28177":["Theophylline","SmallMolecule",33],"CHEBI:100241":["Ciprofloxacin","SmallMolecule",0],"CHEBI:15365":["Aspirin","SmallMolecule",309],"CHEBI:15854":["Quinine","SmallMolecule",35],"UBERON:0000004":["nose","GrossAnatomicalStructure",43],"UBERON:0000011":["parasympathetic nervous system","GrossAnatomicalStructure",0],"UBERON:0000482":["Basal lamina","AnatomicalEntity",0],"CHEBI:6804":["Methacholine","SmallMolecule",17],"CHEBI:15355":["Acetylcholine","SmallMolecule",2],"CHEBI:18357":["Norepinephrine","SmallMolecule",12],"CHEBI:16469":["Estradiol","SmallMolecule",9],"CHEBI:17026":["Progesterone","SmallMolecule",115],"CHEBI:17263":["Estrone","SmallMolecule",11],"HP:0000118":["Phenotypic abnormality","PhenotypicFeature",0],"HP:0002086":["Abnormality of the respiratory system","PhenotypicFeature",0],"HP:0002715":["Abnormality of the immune system","PhenotypicFeature",0],"HP:0002094":["Dyspnea","PhenotypicFeature",124],"HP:0012735":["Cough","PhenotypicFeature",1250],"HP:0030828":["Wheezing","PhenotypicFeature",269],"CHEBI:17245":["Carbon monoxide","SmallMolecule",13],"CHEBI:16480":["Nitric Oxide","SmallMolecule",16],"CHEBI:17632":["Nitrate","SmallMolecule",71],"HP:0012042":["Aspirin-induced asthma","PhenotypicFeature",0],"HP:0012652":["Exercise-induced asthma","Disease",0],"UBERON:0002185":["bronchus","GrossAnatomicalStructure",10],"CHEBI:28918":["Epinephrine","SmallMolecule",64],"UBERON:0001707":["nasal cavity","AnatomicalEntity",2]}
@@ -182,12 +192,13 @@ function draw() {
       predicates: [...new Set(p.list.filter((st) => !st.neg).map((st) => st.p))] })),
   }
   const el = document.getElementById('cy')
-  view = mountGraph(el, graph, { layout: 'force', onFocus: (f) => { focusNode = f?.node ?? null; typeShown = null; markType(); labels(); showNode(focusNode) } })
+  view = keepFitted(el, mountGraph(el, graph, { layout: 'force', onFocus: (f) => { focusNode = f?.node ?? null; typeShown = null; markType(); labels(); showNode(focusNode) } }))
   cy = el._cyreg.cy
   const tint = cy.edges('.relation').first().style('line-color') // the app's relation colour, for every curve
   cy.batch(() => {
+    // the app's own relation links (it now draws these too: K9): this page draws its own
+    cy.edges('.relation').addClass('pairhidden')
     for (const p of pairs.values()) {
-      cy.getElementById(`${p.source}->${p.target}`).addClass('pairhidden')
       const pos = p.list.filter((st) => !st.neg)
       const neg = p.list.filter((st) => st.neg)
       const both = pos.length && neg.length

@@ -1,26 +1,37 @@
 import { sankey, sankeyLinkHorizontal, type SankeyLink, type SankeyNode } from 'd3-sankey'
 
 import { bridges } from '../model/bridges'
+import { notAbout } from '../model/about'
 import { bundles } from '../model/bundle'
-import { AMOUNTS, haloOf, HALO_PAD, KG_CSS } from './marks'
+import { variablesShown } from '../model/counts'
+import { askedText } from '../model/terms'
+import { AMOUNTS, bandWidth, haloOf, HALO_PAD, KG_CSS } from './marks'
 import { rasterize } from './raster'
 import { DRAW_DEFAULTS, DRAW_OPTIONS, drawnGraph } from '../model/drawn'
-import { carryFocus, focusConnections, isPair, sameFocus, type KgFocus } from '../model/focus'
-import type { KgGraph, KgNode } from '../model/types'
+import { carryFocus, focusConnections, focusedNode, sameFocus, type KgFocus } from '../model/focus'
+import { edgeId, type KgGraph, type KgNode } from '../model/types'
 import type { KgView, KgViewOptions } from './view'
 
 export type FlowNode = { id: string; node: KgNode } // a concept or a study
-export type FlowLink = { source: string; target: string; variables: string[] } // concept → study
+// concept → study; `notAbout`: the study's description doesn't mention the concept (see notAbout)
+export type FlowLink = { source: string; target: string; variables: string[]; count: number; notAbout?: true }
 export type FlowData = { nodes: FlowNode[]; links: FlowLink[] }
 
 /**
  * The graph as flows from concepts to studies: one link per concept and study,
- * carrying the study's variables on that concept (its width). A variable on two
- * concepts counts in both. Only studies with variables appear; concepts and links
+ * carrying the study's drawn variables on that concept and how many it has (`count`,
+ * Bundle's: its width). A variable on two concepts counts in both. Only studies with variables appear; concepts and links
  * keep graph order.
  */
 export function flowData(graph: KgGraph): FlowData {
-  const links = bundles(graph).map((b) => ({ source: b.concept, target: b.study, variables: b.variables }))
+  const not = new Set(notAbout(graph).map((b) => edgeId(b.concept, b.study)))
+  const links = bundles(graph).map((b) => ({
+    source: b.concept,
+    target: b.study,
+    variables: b.variables,
+    count: b.count,
+    ...(not.has(edgeId(b.concept, b.study)) && { notAbout: true as const }),
+  }))
   const used = new Set(links.flatMap((l) => [l.source, l.target]))
   const nodes: FlowNode[] = graph.nodes.filter((n) => used.has(n.id)).map((n) => ({ id: n.id, node: n }))
   return { nodes, links }
@@ -42,7 +53,8 @@ const RING = 3 // the focus's ring: this far outside its bar
 /**
  * Draw `graph` into `container` (which needs a size) as a Sankey diagram: concepts
  * on the left, studies on the right, each concept → study band as wide as the
- * study's variables on that concept (layout by d3-sankey, drawn as plain SVG).
+ * study's variables on that concept, on bandWidth's log scale, as node-link's bundles
+ * (layout by d3-sankey, drawn as plain SVG).
  * Clicking a concept or study focuses it, a band its concept × study pair; what the
  * focus connects stays, the rest fades (see focusConnections); clicking the
  * background clears it. Same interface as mountGraph, so a host can switch between
@@ -96,8 +108,14 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
       ])
     const { nodes, links } = layout({
       nodes: data.nodes.map((n) => ({ ...n })),
-      links: data.links.map((l) => ({ ...l, value: l.variables.length })),
+      links: data.links.map((l) => ({ ...l, value: bandWidth(l.count) })),
     })
+    // a bar's variables: its bands' counts and drawn variables, added up (bar heights are on
+    // the log scale, so they can't be read back as counts)
+    const totals = (id: string): [number, number] =>
+      data.links
+        .filter((l) => l.source === id || l.target === id)
+        .reduce<[number, number]>(([c, v], l) => [c + l.count, v + l.variables.length], [0, 0])
     const path = sankeyLinkHorizontal()
     const g = (cls: string) => {
       const el = svg.appendChild(document.createElementNS(SVG, 'g'))
@@ -111,7 +129,27 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
       el.setAttribute('d', path(l) ?? '')
       Object.assign(el.dataset, { concept: s.id, study: t.id })
       Object.assign(el.style, { fill: 'none', stroke: KG_CSS.band, strokeOpacity: String(AMOUNTS.flowBand), strokeWidth: String(Math.max(1, l.width ?? 1)), cursor: 'pointer' })
-      title(el, `${s.node.label} → ${t.node.label}: ${l.value} variable${l.value === 1 ? '' : 's'}`)
+      title(el, `${s.node.label} → ${t.node.label}: ${variablesShown(l.count, l.variables.length)}`)
+    }
+    // not about the concept: a thin dashed line along the band's centre, a slash at its middle
+    // (as node-link's not-about link), faded with its band; clicks go to the band
+    const marks = g('kg-flow-not-about')
+    for (const l of (links as SLink[]).filter((l) => l.notAbout)) {
+      const [s, t] = [l.source as SNode, l.target as SNode]
+      const [x0, x1, y0, y1] = [s.x1 ?? 0, t.x0 ?? 0, l.y0 ?? 0, l.y1 ?? 0]
+      const line = marks.appendChild(document.createElementNS(SVG, 'path'))
+      line.setAttribute('d', path(l) ?? '')
+      Object.assign(line.dataset, { concept: s.id, study: t.id })
+      Object.assign(line.style, { fill: 'none', stroke: KG_CSS.label, strokeWidth: '1.2', strokeDasharray: '4 3', pointerEvents: 'none' })
+      // the curve's slope at its middle: the slash crosses it there on the slant
+      const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2]
+      const angle = (Math.atan2(1.5 * (y1 - y0), 0.75 * (x1 - x0)) * 180) / Math.PI
+      const slash = marks.appendChild(document.createElementNS(SVG, 'text'))
+      Object.assign(slash.dataset, { concept: s.id, study: t.id })
+      for (const [k, v] of Object.entries({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: `rotate(${angle} ${x} ${y})` }))
+        slash.setAttribute(k, String(v))
+      Object.assign(slash.style, { fill: KG_CSS.selected, fontSize: '16px', fontWeight: '700', pointerEvents: 'none' })
+      slash.textContent = '/'
     }
     const boxes = g('kg-flow-nodes')
     const halo = haloOf(container)
@@ -142,9 +180,12 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
       })
       ring.dataset.ring = ''
       const gap = 6 + pad
+      // the words that found a concept, when they aren't its name: a second line, under it
+      const asked = n.node.asked && askedText(n.node.asked)
+      const y = (y0 + y1) / 2 - (asked ? 6 : 0)
       const text = item.appendChild(document.createElementNS(SVG, 'text'))
       text.setAttribute('x', String(isConcept ? x0 - gap : x1 + gap))
-      text.setAttribute('y', String((y0 + y1) / 2))
+      text.setAttribute('y', String(y))
       text.setAttribute('dominant-baseline', 'middle')
       text.setAttribute('text-anchor', isConcept ? 'end' : 'start')
       Object.assign(text.style, { fill: KG_CSS.label, fontSize: isConcept ? '12px' : '10px', fontWeight: isConcept ? '600' : '400' })
@@ -160,7 +201,14 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
         })
         item.insertBefore(marker, text)
       }
-      title(item, `${n.node.label} (${n.value} variable${n.value === 1 ? '' : 's'})`)
+      if (asked) {
+        const words = item.appendChild(document.createElementNS(SVG, 'text'))
+        for (const a of ['x', 'dominant-baseline', 'text-anchor']) words.setAttribute(a, text.getAttribute(a) ?? '')
+        words.setAttribute('y', String(y + 14))
+        Object.assign(words.style, { fill: KG_CSS.label, fontSize: '11px' })
+        words.textContent = clip(asked, ((isConcept ? left : right) - gap - 4) / 6)
+      }
+      title(item, `${n.node.label}${asked ? ` ${asked}` : ''}: ${variablesShown(...totals(n.id))}`)
     }
     highlight()
   }
@@ -169,7 +217,7 @@ export function mountFlow(container: HTMLElement, graph: KgGraph, options: FlowO
   // both its ends do, which for a pair is just its own band.
   function highlight() {
     const linked = focused ? focusConnections(drawn, focused).nodes : null
-    const outlined = focused && !isPair(focused) ? focused.node : null
+    const outlined = focusedNode(focused) ?? null
     svg.querySelectorAll<SVGElement>('.kg-flow-nodes [data-id]').forEach((el) => {
       el.style.opacity = linked && !linked.has(el.dataset.id ?? '') ? KG_CSS.faded : ''
       const ring = el.querySelector<SVGElement>('[data-ring]')

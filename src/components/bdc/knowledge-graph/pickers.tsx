@@ -3,7 +3,6 @@ import { KG_VIEWS, type KgViewName } from '@/kg'
 import type { GraphBodyProps } from './graph-body'
 
 const VIEW_LABELS: Record<KgViewName, string> = {
-  radial: 'Radial',
   force: 'Force',
   flow: 'Flow',
   list: 'List',

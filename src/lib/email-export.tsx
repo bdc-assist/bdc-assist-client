@@ -3,8 +3,21 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { drawnGraph, studyList, type KgGraph } from '@/kg'
+import {
+  conceptList,
+  drawnGraph,
+  dugTotal,
+  onlyTexts,
+  onlyTitles,
+  relationGroups,
+  studyList,
+  type DrawOptions,
+  type KgGraph,
+  type ListConceptGroup,
+  type RelationGroup,
+} from '@/kg'
 import { BLOCKED_PART, GRAPH_PART, UNAVAILABLE_PART, type GraphPartData } from '@/lib/bdc-adapter'
+import { onlyTextsLine, onlyTitlesLine, relationCount, relationHeading, textNote, titleNote } from '@/lib/kg-notes'
 
 // "Copy for email" (design/email-export.html): a conversation, or one question and answer, as
 // an email to paste: HTML for the mail client, plain text for those that only take text.
@@ -19,9 +32,13 @@ export type AnswerPart = { readonly type: string; readonly text?: string; readon
 /** One question and its answer. `ended`: the answer was stopped, or failed, part way. */
 export type EmailTurn = { question: string; answer: readonly AnswerPart[]; ended?: 'stopped' | 'failed' }
 
-/** How a graph goes into the email: a picture of the view it shows (Force, Radial, Flow),
- * or for List a table of its studies. */
-export type EmailGraph = { image: { src: string; width: number; height: number }; view: string } | { table: true }
+/** How a graph goes into the email: a picture of the view it shows (Force, Flow),
+ * or for List a table of its studies. `options`: its panel's (what's merged, filtered, drawn), so
+ * the counts and the table match it; none: drawnGraph's defaults. */
+export type EmailGraph = (
+  | { image: { src: string; width: number; height: number }; view: string }
+  | { table: true }
+) & { options?: DrawOptions }
 
 export type EmailOptions = {
   title: string // the conversation's
@@ -107,37 +124,110 @@ const MARKDOWN: Components = {
   td: styled('td', S.cell),
 }
 
-/** What a graph shows, in a few words: "12 studies, 48 variables (asthma, COPD)". As drawn by
- * default (releases merged, synonyms grouped), so the numbers match the app. */
-export function graphSummary(graph: KgGraph): string {
-  const drawn = drawnGraph(graph)
-  const count = (type: string) => drawn.nodes.filter((n) => n.type === type).length
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-  const counts = [plural(count('study'), 'study', 'studies'), plural(count('variable'), 'variable', 'variables')]
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** What a graph shows, in a few words: "5 of 99 studies, 48 variables (asthma, COPD)", "29 concepts
+ * (asthma)" without studies or variables; what was found instead when the words matched no concept
+ * (onlyTitlesLine, onlyTextsLine). Counted as drawn with `options` (its panel's), as the
+ * app counts, Dug's total where the graph is one call that gives it; title and text matches
+ * aren't counted (graphNotes says them). */
+export function graphSummary(graph: KgGraph, options: DrawOptions = {}): string {
+  const drawn = drawnGraph(graph, { ...options, titleMatches: false, textMatches: false })
+  if (onlyTitles(drawn)) return onlyTitlesLine(drawn)
+  if (onlyTexts(drawn)) return onlyTextsLine(drawn)
+  const total = dugTotal(drawn)
+  const count = (type: 'concept' | 'variable' | 'study', one: string, many: string) => {
+    const n = drawn.nodes.filter((x) => x.type === type).length
+    return total?.type === type && total.total > n ? `${n} of ${plural(total.total, one, many)}` : plural(n, one, many)
+  }
+  const found = drawn.nodes.some((n) => n.type !== 'concept')
+  const counts = found
+    ? [count('study', 'study', 'studies'), count('variable', 'variable', 'variables')]
+    : [count('concept', 'concept', 'concepts')]
   const asked = drawn.nodes.filter((n) => n.seed).map((n) => n.label)
   return counts.join(', ') + (asked.length ? ` (${asked.join(', ')})` : '')
 }
 
+/** What else Dug found that the summary doesn't count: studies by their title only, variables by
+ * their text ("6 more studies with “asthma” in their title"). */
+export function graphNotes(graph: KgGraph, options: DrawOptions = {}): string[] {
+  const drawn = drawnGraph(graph, { ...options, titleMatches: false, textMatches: false })
+  if (onlyTitles(drawn) || onlyTexts(drawn)) return []
+  return [drawn.titleOnly?.length && titleNote(drawn), drawn.textMatches?.length && textNote(drawn)].filter(
+    (n): n is string => !!n,
+  )
+}
+
 const viewName = (view: string) => view.charAt(0).toUpperCase() + view.slice(1)
 
-function StudyTable({ graph }: { graph: KgGraph }) {
+// a List view's graph as a table, as the List shows it: its studies, or else explain_concept's
+// relationships by kind, or else its concepts
+function GraphTable({ graph, options }: { graph: KgGraph; options?: DrawOptions }) {
+  const drawn = drawnGraph(graph, options)
+  const studies = studyList(drawn)
+  const relations = relationGroups(drawn)
+  const label = (id: string) => drawn.nodes.find((n) => n.id === id)?.label ?? id
+  const head = (...cells: string[]) => (
+    <thead>
+      <tr>
+        {cells.map((c) => (
+          <th key={c} style={S.cell}>
+            {c}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  )
+  if (!studies.length && relations.length) {
+    const row = (g: RelationGroup) => (
+      <tr key={`${g.concept} ${g.negated} ${g.direction} ${g.predicate}`}>
+        <td style={S.cell}>
+          {relationHeading(g, label(g.concept))}
+          <span style={{ color: GREY }}> · {relationCount(g)}</span>
+        </td>
+        <td style={S.cell}>{g.neighbours.map(label).join(', ')}</td>
+      </tr>
+    )
+    return (
+      <table style={{ ...S.table, margin: '4px 0 6px' }}>
+        {head('Relationship', 'Concepts')}
+        <tbody>{relations.map(row)}</tbody>
+      </table>
+    )
+  }
+  if (!studies.length) {
+    return (
+      <table style={{ ...S.table, margin: '4px 0 6px' }}>
+        {head('Concept')}
+        <tbody>
+          {conceptList(drawn).map((c) => (
+            <tr key={c.id}>
+              <td style={S.cell}>{c.label}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  // a concept with more variables in the study than shown says so, and one its description
+  // doesn't mention says that
+  const concept = (g: ListConceptGroup) => {
+    if (!g.concept) return []
+    const more = g.count > g.variables.length ? `${g.variables.length} of ${g.count}` : ''
+    const notes = [more, g.about === false && 'not in its description'].filter(Boolean).join('; ')
+    return [notes ? `${g.concept.label} (${notes})` : g.concept.label]
+  }
   return (
     <table style={{ ...S.table, margin: '4px 0 6px' }}>
-      <thead>
-        <tr>
-          <th style={S.cell}>Study</th>
-          <th style={S.cell}>Concepts</th>
-          <th style={S.cell}>Variables</th>
-        </tr>
-      </thead>
+      {head('Study', 'Concepts', 'Variables')}
       <tbody>
-        {studyList(drawnGraph(graph)).map((s) => (
+        {studies.map((s) => (
           <tr key={s.study.id}>
             <td style={S.cell}>
               {s.study.label}
               <span style={{ display: 'block', color: GREY }}>{s.study.id}</span>
             </td>
-            <td style={S.cell}>{s.concepts.map((c) => c.label).join(', ')}</td>
+            <td style={S.cell}>{s.byConcept.flatMap(concept).join(', ')}</td>
             <td style={{ ...S.cell, textAlign: 'right' }}>{s.variables.length}</td>
           </tr>
         ))}
@@ -146,15 +236,22 @@ function StudyTable({ graph }: { graph: KgGraph }) {
   )
 }
 
+// the caption's end: what else was found ("; also 6 more studies with … in their title")
+const also = (notes: string[]) => (notes.length ? `; also ${notes.join('; ')}` : '')
+
 function Graph({ data, embed }: { data: GraphPartData; embed: EmailGraph | null | undefined }) {
-  const summary = graphSummary(data.graph)
-  if (!embed) return <p style={S.note}>A knowledge graph of {summary} was shown here in BDC Assist.</p>
+  const summary = graphSummary(data.graph, embed?.options)
+  const notes = also(graphNotes(data.graph, embed?.options))
+  if (!embed) return <p style={S.note}>A knowledge graph of {summary} was shown here in BDC Assist{notes}.</p>
   if ('table' in embed) {
     // the caption under it, as under an image
     return (
       <>
-        <StudyTable graph={data.graph} />
-        <p style={S.note}>Knowledge graph (List view): {summary}</p>
+        <GraphTable graph={data.graph} options={embed.options} />
+        <p style={S.note}>
+          Knowledge graph (List view): {summary}
+          {notes}
+        </p>
       </>
     )
   }
@@ -171,6 +268,7 @@ function Graph({ data, embed }: { data: GraphPartData; embed: EmailGraph | null 
       />
       <p style={S.note}>
         Knowledge graph ({viewName(embed.view)} view): {summary}
+        {notes}
       </p>
     </>
   )
@@ -198,6 +296,13 @@ export function toEmail(turns: readonly EmailTurn[], options: EmailOptions): Ema
   const footer = `Generated by BDC Assist on ${date}.`
 
   let graphIndex = 0
+  // each graph's embed, asked for once, in order through the turns (the HTML and the text both use it)
+  const embeds = turns.map((turn) =>
+    dataOf(turn.answer, GRAPH_PART).map((part) => {
+      const data = graphData(part.data)
+      return { data, embed: options.graphs ? options.graph?.(data, graphIndex++) : null }
+    }),
+  )
   const html = renderToStaticMarkup(
     <div style={S.wrap}>
       <p style={S.title}>{subject.replace(/^BDC Assist: /, 'BDC Assist · ')}</p>
@@ -219,11 +324,9 @@ export function toEmail(turns: readonly EmailTurn[], options: EmailOptions): Ema
                 {answer}
               </Markdown>
             )}
-            {dataOf(turn.answer, GRAPH_PART).map((part, j) => {
-              const data = graphData(part.data)
-              const index = graphIndex++
-              return <Graph key={j} data={data} embed={options.graphs ? options.graph?.(data, index) : null} />
-            })}
+            {embeds[i].map(({ data, embed }, j) => (
+              <Graph key={j} data={data} embed={embed} />
+            ))}
             {notes.map((note) => (
               <p key={note} style={S.note}>
                 ({note})
@@ -238,12 +341,12 @@ export function toEmail(turns: readonly EmailTurn[], options: EmailOptions): Ema
 
   // plain text: the answer's markdown reads fine as it is
   const lines = [subject.replace(/^BDC Assist: /, 'BDC Assist · '), '']
-  for (const turn of turns) {
+  for (const [i, turn] of turns.entries()) {
     lines.push(`Question: ${turn.question}`, '')
     const answer = textOf(turn.answer).trim()
     if (answer) lines.push(answer, '')
-    for (const part of dataOf(turn.answer, GRAPH_PART)) {
-      lines.push(`[Knowledge graph: ${graphSummary(graphData(part.data).graph)}]`, '')
+    for (const { data, embed } of embeds[i]) {
+      lines.push(`[Knowledge graph: ${graphSummary(data.graph, embed?.options)}${also(graphNotes(data.graph, embed?.options))}]`, '')
     }
     if (turn.ended) lines.push(`(${ENDED[turn.ended]})`, '')
     if (dataOf(turn.answer, BLOCKED_PART).length) lines.push(`(${BLOCKED})`, '')

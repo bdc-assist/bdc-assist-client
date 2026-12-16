@@ -1,0 +1,33 @@
+{
+ "nodes": [
+  {
+   "id": "phs004732.v1.p1",
+   "label": "Trial of Roflumilast in Asthma Management (TRIM-BioLINCC)",
+   "type": "study",
+   "attributes": {
+    "link": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs004732.v1.p1",
+    "programs": [
+     "BioLINCC"
+    ],
+    "title_match": true
+   }
+  }
+ ],
+ "edges": [],
+ "calls": [
+  {
+   "tool": "find_studies",
+   "label": "asthma COPD studies",
+   "args": {
+    "query": "asthma COPD",
+    "limit": 5
+   },
+   "attributes": {
+    "total": 0,
+    "warnings": [
+     "no exact concept with variables for 'asthma COPD'"
+    ]
+   }
+  }
+ ]
+}

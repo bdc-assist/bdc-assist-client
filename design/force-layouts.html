@@ -251,6 +251,8 @@ const panels = LAYOUTS.map((l) => {
   $('panels').append(el)
   const container = el.querySelector('.cy')
   const cy = cytoscape({ container, style: styleFor(container), boxSelectionEnabled: false, minZoom: 0.1, maxZoom: 4 })
+  // refit when the box changes size (the window, other panels shown or hidden), as the app does
+  new ResizeObserver(() => container.isConnected && !el.hidden && (cy.resize(), cy.fit(undefined, PADDING))).observe(container)
   // its toggle: hidden, it isn't laid out (ELK is slow); shown again, it catches up
   const toggle = document.createElement('label')
   toggle.innerHTML = `<input type="checkbox" checked /> ${l.name}`

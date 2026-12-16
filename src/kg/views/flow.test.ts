@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { flowData } from './flow'
-import { ASTHMA, CAMP, COPD, COPD_EARLY, ICARE, MIXED, ROMICAT, STUDIES } from '../test-fixtures'
+import { ASTHMA, CAMP, COPD, COPD_EARLY, current, ICARE, MIXED, ROMICAT, STUDIES } from '../test-fixtures'
+import { drawnGraph } from '../model/drawn'
 
 describe('flowData', () => {
   it('one concept: a link to each study, as wide as its variables (real asthma studies)', () => {
@@ -25,7 +26,7 @@ describe('flowData', () => {
     expect(into(CAMP)).toEqual([ASTHMA])
     // every variable–concept edge is counted once
     const type = new Map(MIXED.nodes.map((n) => [n.id, n.type]))
-    const onConcepts = MIXED.edges.filter((e) => type.get(e.target) === 'concept').length
+    const onConcepts = MIXED.edges.filter((e) => type.get(e.source) === 'variable' && type.get(e.target) === 'concept').length
     expect(links.reduce((a, l) => a + l.variables.length, 0)).toBe(onConcepts)
   })
 
@@ -72,6 +73,15 @@ describe('flowData', () => {
       ],
     })
     expect(nodes.map((n) => n.id)).toEqual(['C', 'S'])
-    expect(links).toEqual([{ source: 'C', target: 'S', variables: ['v'] }])
+    expect(links).toEqual([{ source: 'C', target: 'S', variables: ['v'], count: 1 }])
   })
 })
+
+describe('flowData not-about', () => {
+  it('flags the bands whose study is not about their concept (real asthma + COPD)', () => {
+    const { links } = flowData(drawnGraph(current.find_studies_multi))
+    expect(links.filter((l) => l.notAbout)).toHaveLength(3)
+    expect(flowData(drawnGraph(STUDIES)).links.some((l) => l.notAbout)).toBe(false)
+  })
+})
+

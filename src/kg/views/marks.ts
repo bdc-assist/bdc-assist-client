@@ -23,6 +23,18 @@ type ColorKey = keyof typeof KG_PROPERTIES
 // a number, not a colour: pale halos need more on light backgrounds, less on dark ones
 const HALO_OPACITY = ['--kg-halo-opacity', 0.45] as const
 
+/** A bundle's width (px; node-link's links, and Flow's bands in proportion) on one fixed
+ * scale, not relative to the graph's largest: log10 of its variables, 1 at `min`, `full`
+ * (1000) and more at `max` (1.5 × a study's radius: bundles end at studies). So the same
+ * count is the same width in every graph, and 3 drawn of 124 is drawn as 124. */
+export const BAND_WIDTH = { min: 1.5, max: 12, full: 1000 } as const
+
+/** BAND_WIDTH's width for `count` variables. */
+export function bandWidth(count: number): number {
+  const { min, max, full } = BAND_WIDTH
+  return min + (max - min) * Math.min(1, Math.log10(Math.max(1, count)) / Math.log10(full))
+}
+
 /** How much of what: mixes (0..1 of the second colour) and opacities. */
 export const AMOUNTS = {
   relation: 0.55, // an inter-concept link: the same
@@ -49,6 +61,9 @@ export const KG_CSS = {
   label: v('label'),
   selected: v('selected'),
   variable: v('variable'),
+  edge: v('edge'), // plain links
+  /** Inter-concept links: the concept colour, lighter (the views mix it into the background). */
+  relation: `color-mix(in srgb, ${v('concept')} ${percent(AMOUNTS.relation)}, transparent)`,
   band, // node-link's bundles
   flowBand: `color-mix(in srgb, ${band} ${percent(AMOUNTS.flowBand)}, transparent)`,
   /** The halo at its opacity: seeds' and shared nodes' halos, seeds' label highlight. */

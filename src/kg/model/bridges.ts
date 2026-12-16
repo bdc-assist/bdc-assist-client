@@ -9,13 +9,15 @@ import { type KgGraph } from './types'
  * Use it on the graph as drawn: merging releases can make a study a bridge.
  */
 export function bridges(graph: KgGraph): Set<string> {
-  const { type, seeds, targets, studyOf } = lookup(graph)
+  const { type, seeds, targets, studyOf, conceptsOf: mentioned } = lookup(graph)
   const conceptsOf = new Map<string, Set<string>>() // variable or study → its seeds
   const add = (id: string, concept: string) => conceptsOf.set(id, (conceptsOf.get(id) ?? new Set()).add(concept))
-  // variables only: a seed related to other concepts isn't a bridge between them
+  // variables only: a seed related to other concepts isn't a bridge between them; and only the
+  // concepts a variable mentions (a text match isn't on the concept)
   for (const [source, ts] of targets) {
     if (type.get(source) !== 'variable') continue
-    for (const t of ts) if (seeds.has(t)) add(source, t)
+    const on = (t: string) => type.get(t) !== 'concept' || !!mentioned.get(source)?.includes(t)
+    for (const t of ts) if (seeds.has(t) && on(t)) add(source, t)
   }
   for (const [variable, study] of studyOf) for (const c of conceptsOf.get(variable) ?? []) add(study, c)
   return new Set([...conceptsOf].filter(([, cs]) => cs.size >= 2).map(([id]) => id))
@@ -35,6 +37,7 @@ export function sharedOnly(graph: KgGraph): KgGraph {
     return t === 'variable' && shared.has(studyOf.get(id) ?? '')
   }
   return {
+    ...graph,
     nodes: graph.nodes.filter((n) => keep(n.id)),
     edges: graph.edges.filter((e) => keep(e.source) && keep(e.target)),
   }
