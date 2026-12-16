@@ -5,37 +5,14 @@ import { BMI, COHORT, current, MF4, MIXED, RELATED, STUDIES } from '@/kg/test-fi
 import { headerLine, searched } from './kg-notes'
 
 const TEXT = current.find_variables_text // "asthma inhaler": closest Epinephrine, 3 text matches
-const EPINEPHRINE = 'CHEBI:28918'
-const textMatched = new Set(TEXT.nodes.filter((n) => n.attributes?.text_match).map((n) => n.id))
-
-// concepts=["asthma"], query="inhaler" (Steven's live case), made from TEXT: the concept resolved exactly
-// from "asthma", the text matches by "inhaler", which resolved to none (no text_match link)
-const byInhaler: KgGraph = {
-  nodes: TEXT.nodes.map((n) =>
-    n.attributes?.text_match
-      ? { ...n, attributes: { ...n.attributes, text_match: { score: 0.2, fts_terms: 'inhaler' } } }
-      : n,
-  ),
-  edges: TEXT.edges.filter((e) => !(textMatched.has(e.source) && e.target === EPINEPHRINE)), // their text_match links
-  calls: TEXT.calls!.map((c) => ({
-    ...c,
-    args: { concepts: ['asthma'], query: 'inhaler', limit: 3 },
-    attributes: {
-      ...c.attributes,
-      terms: [
-        {
-          term: 'asthma',
-          concepts: [{ id: EPINEPHRINE, name: 'Epinephrine', match: { method: 'local_exact', field: 'name' } }],
-        },
-      ],
-    },
-  })),
-}
+// concepts=["epinephrine"], query="inhaler" (made up from TEXT, as Steven saw live): Epinephrine resolved exactly,
+// the text matches by "inhaler", which resolved to none (no text_match link)
+const WORDS = current.find_variables_words
 // query="inhaler" alone: nothing but the text matches, in no study
 const textsAlone: KgGraph = {
-  nodes: byInhaler.nodes.filter((n) => n.attributes?.text_match),
+  nodes: WORDS.nodes.filter((n) => n.attributes?.text_match),
   edges: [],
-  calls: byInhaler.calls!.map((c) => ({
+  calls: WORDS.calls!.map((c) => ({
     ...c,
     args: { query: 'inhaler', limit: 3 },
     attributes: { total: 0, terms: [] },
@@ -65,8 +42,8 @@ describe('headerLine', () => {
   })
 
   it('names words that resolved to no concept', () => {
-    expect(searched(byInhaler)).toEqual(['asthma', '“inhaler”'])
-    expect(headerLine(byInhaler)).toBe('asthma, “inhaler”: 2+ studies, 64 variables · also 3 by text')
+    expect(searched(WORDS)).toEqual(['epinephrine', '“inhaler”'])
+    expect(headerLine(WORDS)).toBe('epinephrine, “inhaler”: 2+ studies, 64 variables · also 3 by text')
   })
 
   it('gives the matches as the result when there\'s nothing else', () => {
