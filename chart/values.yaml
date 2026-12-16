@@ -1,0 +1,15 @@
+# bdc-assist-client's defaults; an environment overrides them in bdc-assist/deploy envs/<env>/<release>.yaml.
+# Contract: bdc-assist/ci charts/common/README.md.
+image:
+  repository: ghcr.io/bdc-assist/bdc-assist-client
+  digest: ""            # set per environment; the render fails without a sha256 digest
+processes:
+  web:
+    port: 8080          # deploy/nginx.conf listens on 8080 (nginx ignores PORT)
+    health: /healthz
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 128Mi}
+# Per environment, the app's runtime config (README: Container image and /config.json):
+# configFiles:
+#   /usr/share/nginx/html/config.json: '{"apiUrl": "https://<bdc-assist>", "sidePanelUrl": "https://<bdc-side-panel>"}'

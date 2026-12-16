@@ -1,0 +1,5 @@
+# Values for chart-check's test render only.
+image:
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+configFiles:
+  /usr/share/nginx/html/config.json: '{"apiUrl": "/api"}'

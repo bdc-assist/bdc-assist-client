@@ -45,6 +45,11 @@ Outside dev, a missing file, a reply that isn't a JSON object, or no answer with
 with a console warning. Browsers never cache the file, but a running pod only serves a changed one after a
 restart (a ConfigMap file mounted with `subPath` doesn't update), so the chart restarts the pod on a config change.
 
+A merge whose PR title is `feat:`, `fix:` or breaking (`!`) is also released: tag `vX.Y.Z`, a GitHub Release,
+image tags `X.Y.Z` / `X.Y` on the same digest, and the Helm chart in `chart/` (on the bdc-assist/ci `common`
+chart; `configFiles` mounts `/config.json`) as `oci://ghcr.io/bdc-assist/charts/bdc-assist-client`.
+Environments live in the private `bdc-assist/deploy` repo.
+
 ```bash
 docker run -p 8080:8080 -v "$PWD/config.json:/usr/share/nginx/html/config.json:ro" <image>
 ```
