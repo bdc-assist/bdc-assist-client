@@ -194,6 +194,44 @@ Decided in the 2026-12 design revisit, for the server's new attributes:
   node's links show their predicates. Clicking a link focuses it (§5) and the details give its
   statements as sentences with source, level and publications.
 
+### The graph's line (decided 2026-12-16)
+
+The line under the graph card's name in the thread, also the tool view's header (the host's
+`headerLine`, src/lib/kg-notes.ts; design/header-lines.html compares it with the other options for
+every case). It says **what was searched and how well it went**, measured in concepts and studies, by
+one rule for every tool: *searched*: *X type, Y type*.
+
+- **Searched:** each term Dug resolved, in the user's words ("COPD", not its concepts' names; a closest
+  match "Epinephrine (≈ “asthma inhaler”)"); then the seeds no term covers (explain_concept's concept,
+  get_variable's variable); then words that matched only titles or text, quoted (“inhaler”). Taken
+  from the graph as sent, not as drawn: a concept asked about is named even when nothing of it is drawn.
+- **Found:** the nodes that weren't searched, by type: concepts and studies whenever there are any;
+  variables only when there's neither, or when Dug gives their total.
+- **Numbers:** Dug's total for that type where it gives one (dugTotal), else what's drawn, with "+"
+  when the graph is a sample (isSample): "body mass index: 4+ studies, 195 variables".
+- **Matches** are never counted in, only noted after ("asthma: 99 studies · also 6 by title"); with
+  nothing else they're the result ("“inhaler”: 3 variables by text").
+- It follows Grouped only, not the panel's other toggles (it's also on the closed card). Shared
+  studies are left out: they're counted from the sample, not by Dug.
+
+Replaced the count of everything drawn ("Epinephrine · 1 concept · 6 of 64 variables · 4 studies"),
+which counted title and text matches, so its "of N" could put them over a total that leaves them out.
+
+Open (revisit):
+- find_studies with two terms ("asthma, COPD: 128 studies": either) and find_cohort ("asthma, COPD:
+  3 studies": both) read alike. The graph doesn't say either or both; the server's label does (a
+  separator from the call, or the label in a tooltip).
+- Totals aren't uniform: one type for one call (dugTotal); explain_concept has only totals per kind of
+  relationship (used only for the "+"); several calls have no single total. The clean fix: each call
+  sends a total per node type it can count (server).
+- find_variables gives no study count, so its studies are always a "+" sample (§7).
+- A concept searched with nothing drawn (COPD in a two-term find_studies, whose only links are study
+  mentions) is named in the line but not in the graph: should a seed always be drawn, alone?
+- The searched names need Dug's terms (optional): without them, concept names and no "≈".
+- Shared studies could come back as "· N with both" if Dug counts them.
+- The email's caption still counts as before ("2 studies, 3 of 64 variables (Epinephrine); also …").
+- How each term of a multi-term find_studies did needs Dug's study count per term (§7).
+
 ### Parked (revisit later)
 
 - **Seed-combination chart (UpSet-style), for 2+ seeds:** one bar per combination of
@@ -342,7 +380,7 @@ type KgFocus = { node: string } | { concept: string; study: string } | { link: [
   then the bigger, each as wide as √(its nodes) (`arrangeRadial`, views/radial.ts). Force
   starts from that and packs its pieces side by side the same way.
 - **Uneven coverage:** Dug returns a sample per call, with totals (§1). Counts say "shown of
-  total" for a single call; merged calls show what's drawn.
+  total" for a single call; merged calls show what's drawn (the graph's line: "9+ studies", §3).
 - **Provenance:** which call a node came from. This is parked; "Show" could become a
   filter that combines calls instead of a single switch.
 
@@ -358,6 +396,13 @@ Sent 2026-12-14; answers go here when they come.
 - "asthma COPD" is resolved as one phrase: intended?
 - Example calls with `negated` relationships and with `about_concept` false.
 - Real concept categories.
+
+Not sent yet (2026-12-16, from the graph's line, §3):
+
+- A distinct study count for find_variables, and per term for a multi-term find_studies.
+- A total per node type for every call (explain_concept: related concepts, not only per relationship kind).
+- A concept's `n_variables` differs by tool: chronic obstructive pulmonary disease 449 in find_studies,
+  9 in find_cohort (asthma 1150 and 1149). Counted differently, or captured on different days?
 
 ## 8. Build order
 
@@ -378,3 +423,4 @@ Sent 2026-12-14; answers go here when they come.
    fixed-log widths, terms, Radial retired, evidence and tiers, about / not-about, title and text
    matches, relationships, server study links, legend and email.
 10. ~~Text matches linked to no concept~~ (done 2026-12-15): the words node (§3).
+11. ~~The graph's line~~ (done 2026-12-16): what was searched and what it found, one rule (§3).

@@ -243,6 +243,7 @@ the views draw.
 | `viewChoices(graph)` | `views/view.ts` | which views suit the graph (`views`: `true` or why not, for each of `KG_VIEWS`) and the `default` (Force so far); work it out before `sharedOnly` |
 | `isLayout(view)` | `views/view.ts` | whether a view (`KgViewName`) is one of `mountGraph`'s layouts, rather than Flow or a list |
 | `dugTotal`, `dugCounts`, `pairCount`, `variablesShown` | `model/counts.ts` | Dug's counts where it gives them: "5 of 99 studies", a pair's "124 variables (3 shown)" |
+| `isSample` | `model/counts.ts` | whether the graph shows only some of what Dug found (a call's total is more than the graph has of its type): a "4+ studies" |
 | `graphTerms`, `termsOf`, `termConcept`, `askedText`, `matchText`, `isClosest` | `model/terms.ts` | what was asked about as Dug resolved it: each term's concepts and how they matched |
 | `studyAbout`, `isAbout`, `notAbout`, `aboutText` | `model/about.ts` | what a study's description mentions; the bundles whose study isn't about their concept |
 | `evidenceOf`, `tierOf`, `isWeak`, `evidenceText`, `variableEvidence` | `model/evidence.ts` | why Dug links a variable to a concept |
