@@ -386,23 +386,52 @@ type KgFocus = { node: string } | { concept: string; study: string } | { link: [
 
 ## 7. Questions for Dug
 
-Sent 2026-12-14; answers go here when they come.
+Sent 2026-12-14. Some are answered by dug-mcp's review response (bdc-assist/dug-mcp#10, merged
+2026-12; its `docs/decisions/0002-v2-server.md` and tool descriptions). It needs a graph rebuilt
+by dug-kg-builder#4: our captures are from the older build.
 
 - Requests: `top_variables` per concept (with two concepts all 15 were asthma's);
   `n_variables` and `n_tier1` per concept, not per study; a distinct variable count per term.
-- Is `study_evidence` complete (not-about assumes it is)?
+  **Not answered.** find_variables pages now take each study's best variable in turn (more
+  studies per page), but nothing is per concept or per term. `n_variables` is the concept's
+  variables linked at tier 1–2; `hub` counts only Dug's annotator links.
+- Is `study_evidence` complete (not-about assumes it is)? **Not answered.**
 - The full list of `match.method` values; does the order of `resolved_concepts` mean anything?
+  **Answered:** `local_exact` (exact name or synonym), `local_closest` (no exact match: the name
+  with all the words and the fewest extra ones), `local_subphrase` (exact match on part of the
+  term; the warning names the words left as text), `curie`, `name_resolution`, `sapbert`.
+  `local_fts` now comes only from search_concepts. Order: exact matches first, then most variables.
+  Our `isClosest` knows only `local_fts` and `name_resolution`, so the new closest kinds show as
+  exact (no "≈", text matches off by default) until it's updated.
 - Title and text matches come only with a `query`: which term are they for, with several?
-- "asthma COPD" is resolved as one phrase: intended?
-- Example calls with `negated` relationships and with `about_concept` false.
-- Real concept categories.
+  **Partly.** Text matches still don't name a term. They now also come **without** a query, when
+  concept links cover a term poorly ("thin coverage": a warning, `text_matches` and `text_total`).
+  Their `fts_terms` is then a full-text query over the term and the concept names
+  (`"copd" | "chronic obstructive pulmonary disease"`), so the words node's label needs the phrases
+  read out of it. Title matches are studies whose **name or description** has the words (our "in
+  its title" is too narrow), plus, new, a program's 5 largest studies when the query's words are
+  all in the program's description, marked no differently.
+- "asthma COPD" is resolved as one phrase: intended? **Yes**, terms aren't split. find_studies
+  with `query=` stays exact-only, so it finds no concept; the other tools fall back to one part of
+  the term (the longest, rightmost sub-phrase) and warn. Our "asthma inhaler" capture (Epinephrine,
+  closest) is the case they fixed: it needs a new capture.
+- Example calls with `negated` relationships and with `about_concept` false. **Not answered.**
+- Real concept categories. **Partly:** `biolink:Publication` on a concept is usually an index,
+  score or form (e.g. the BODE index), not a paper.
+
+Also in the response: explain_concept lists `has_adverse_event` (FAERS reporting associations)
+last, with a warning.
 
 Not sent yet (2026-12-16, from the graph's line, §3):
 
 - A distinct study count for find_variables, and per term for a multi-term find_studies.
-- A total per node type for every call (explain_concept: related concepts, not only per relationship kind).
-- A concept's `n_variables` differs by tool: chronic obstructive pulmonary disease 449 in find_studies,
-  9 in find_cohort (asthma 1150 and 1149). Counted differently, or captured on different days?
+- A total per node type for every call (explain_concept: related concepts, not only per relationship
+  kind). find_variables' new `text_total` is one, for text matches only.
+- ~~A concept's `n_variables` differs by tool~~ **Answered** (dug-mcp#10): chronic obstructive
+  pulmonary disease's 9 (find_cohort) was the older graph, whose annotator missed "COPD"; the
+  rebuild links 450.
+- New: a field saying how each title match was found (name, description or program), and which term
+  (or concept) each text match is for.
 
 ## 8. Build order
 
